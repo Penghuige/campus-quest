@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ClaimDetailView } from "@/features/submissions/ClaimDetailView";
 
 export const metadata: Metadata = {
-  title: "我的任务 · CampusQuest",
+  title: "我的任务 · 智汇华师",
   description: "任务领取详情：分配的平台与关键词、提交、校验与修改进度",
 };
 
@@ -18,5 +18,9 @@ interface ClaimDetailPageProps {
  */
 export default async function ClaimDetailPage({ params }: ClaimDetailPageProps) {
   const { claimId } = await params;
-  return <ClaimDetailView claimId={claimId} />;
+  return (
+    <div className="home-poster poster-plain">
+      <ClaimDetailView claimId={claimId} />
+    </div>
+  );
 }

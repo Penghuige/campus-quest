@@ -274,7 +274,7 @@ test.describe("teacher workspace (brief: create -> import -> publish)", () => {
     await expect(
       other.getByText("任务不存在，或您不是该任务的所有者 / 协作者，无法访问。"),
     ).toBeVisible();
-    await expect(other.getByRole("link", { name: "返回任务管理" })).toBeVisible();
+    await expect(other.getByRole("link", { name: "返回项目管理" })).toBeVisible();
     await context.close();
 
     // The import path keeps its coverage on a UNITS-LESS draft (minted

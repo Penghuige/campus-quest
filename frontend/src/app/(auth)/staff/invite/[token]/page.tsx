@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { StaffInviteAccept } from "@/features/auth/StaffInviteAccept";
 
 export const metadata: Metadata = {
-  title: "接受员工邀请 · CampusQuest",
+  title: "接受员工邀请 · 智汇华师",
   description: "教师设置密码（可选）即完成激活；管理员设置密码并绑定动态口令（TOTP）",
 };
 

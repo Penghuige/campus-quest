@@ -74,7 +74,7 @@ _V2_BODY = "新版副本：《{task_title}》——{review_comment}"
 _SMS_V1_TITLE = "短信修改通知"
 _SMS_V1_BODY = "《{task_title}》需修改：{review_comment}"
 _SMS_V2_TITLE = "短信修改通知（新版）"
-_SMS_V2_BODY = "【CampusQuest】《{task_title}》——{review_comment}"
+_SMS_V2_BODY = "【智汇华师】《{task_title}》——{review_comment}"
 
 
 def _student(username: str, *, phone: str | None, email: str | None) -> User:
@@ -433,7 +433,7 @@ async def test_channel_snapshot_is_immutable_across_edits(
 
     for key, expected_body in (
         (key_a, "《校园咖啡店客流记录》需修改：第3行缺少时间戳。"),
-        (key_b, "【CampusQuest】《校园咖啡店客流记录》——第3行缺少时间戳。"),
+        (key_b, "【智汇华师】《校园咖啡店客流记录》——第3行缺少时间戳。"),
     ):
         deliveries = await _deliveries(db_session, key, student.id)
         sms = next(d for d in deliveries if d.channel == "SMS")

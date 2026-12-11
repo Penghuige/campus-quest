@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { PasswordResetForm } from "@/features/auth/PasswordResetForm";
 
 export const metadata: Metadata = {
-  title: "找回密码 · CampusQuest",
-  description: "通过绑定手机号的验证码重置 CampusQuest 密码",
+  title: "找回密码 · 智汇华师",
+  description: "通过绑定手机号的验证码重置智汇华师密码",
 };
 
 export default function ForgotPasswordPage() {

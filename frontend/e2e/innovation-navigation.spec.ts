@@ -12,9 +12,9 @@ test.skip(process.env.CQ_E2E !== "1", "CQ_E2E=1 with an isolated real backend wo
 test("R2: the campus entry opens the landing page with the project-library and talent doors", async ({ page }) => {
   await ensureStudentLogin(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${BASE_URL}/`);
-  const navigation = page.getByRole("navigation", { name: "主导航", exact: true }).filter({ visible: true });
-  await navigation.getByRole("link", { name: "创新创业", exact: true }).click();
+  // The 创新创业 hub no longer owns a folder tab (its sections were pulled
+  // out as first-class tabs); the hub is reached by URL or the child crumbs.
+  await page.goto(`${BASE_URL}/innovation`);
   await expect(page.getByRole("heading", { name: "创新创业", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "双创板块入口", exact: true }).getByRole("link", { name: "项目库", exact: true })).toHaveAttribute("href", "/innovation/projects");
   await expect(page.getByRole("region", { name: "双创板块入口", exact: true }).getByRole("link", { name: "人才库 · 找同学", exact: true })).toHaveAttribute("href", "/innovation/talents");

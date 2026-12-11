@@ -7,7 +7,7 @@ import {
 } from "@/features/rankings/leaderboardView";
 
 export const metadata: Metadata = {
-  title: "排行榜 · CampusQuest",
+  title: "排行榜 · 智汇华师",
   description: "今日榜、本月榜、总榜与我的附近",
 };
 
@@ -30,12 +30,12 @@ export default async function RankingsPage({ searchParams }: RankingsPageProps) 
   );
 
   return (
-    <>
+    <div className="home-poster poster-plain">
       <div className="page-head">
         <h1 className="page-title">排行榜</h1>
         <p className="page-subtitle">今日榜、本月榜、总榜与我的附近</p>
       </div>
       <Leaderboard key={period} period={period} />
-    </>
+    </div>
   );
 }

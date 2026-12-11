@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { RedemptionsAdmin } from "@/features/admin/RedemptionsAdmin";
 
 export const metadata: Metadata = {
-  title: "兑换审核 · CampusQuest 管理后台",
+  title: "兑换审核 · 智汇华师 管理后台",
   description: "兑换申请审核队列（通过 / 拒绝 / 发放）",
 };
 

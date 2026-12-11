@@ -9,8 +9,8 @@ import "./discovery.css";
 import { DESIGN_TOKENS, oklchToHex } from "@/lib/designTokens";
 
 export const metadata: Metadata = {
-  title: "CampusQuest",
-  description: "校园任务平台：领任务、攒积分、兑奖励",
+  title: "智汇华师",
+  description: "校园项目平台：领项目、攒积分、兑奖励",
 };
 
 /**

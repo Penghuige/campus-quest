@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "页面不存在 · CampusQuest",
+  title: "页面不存在 · 智汇华师",
 };
 
 /**
@@ -17,7 +17,7 @@ export default function NotFound() {
     <div className="app-shell" data-shell="not-found">
       <header className="app-topbar">
         <div className="app-topbar-inner">
-          <span className="app-brand">CampusQuest</span>
+          <span className="app-brand">智汇华师</span>
         </div>
       </header>
       <main className="app-main">

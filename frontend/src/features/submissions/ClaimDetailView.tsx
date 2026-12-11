@@ -283,21 +283,23 @@ function ClaimDetailReady({
 
   return (
     <div className="claim-detail">
-      <Link className="link back-link" href="/tasks">
-        返回任务列表
-      </Link>
-      <div>
-        <h1 className="task-detail-title">{claim.task_title}</h1>
-        <div className="task-detail-badges">
-          <span className={`badge badge-${status.tone}`}>{status.label}</span>
-          {urgency === "near" && !revision ? (
-            <span className="badge badge-warning">临近截止</span>
-          ) : null}
-          {urgency === "closed" && !revision ? (
-            <span className="badge badge-danger">已截止</span>
-          ) : null}
+      <div className="page-head">
+        <div className="page-head-copy">
+          <h1 className="task-detail-title page-title">{claim.task_title}</h1>
+          <div className="task-detail-badges">
+            <span className={`badge badge-${status.tone}`}>{status.label}</span>
+            {urgency === "near" && !revision ? (
+              <span className="badge badge-warning">临近截止</span>
+            ) : null}
+            {urgency === "closed" && !revision ? (
+              <span className="badge badge-danger">已截止</span>
+            ) : null}
+          </div>
+          <ClaimSteps status={claim.status} />
         </div>
-        <ClaimSteps status={claim.status} />
+        <Link className="link back-link" href="/tasks">
+          返回任务列表
+        </Link>
       </div>
 
       {/* Plan 11 mid-pass review P1: when a revision is required, the

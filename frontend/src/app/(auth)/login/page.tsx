@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { UnifiedLoginPanel } from "@/features/auth/UnifiedLoginPanel";
 
 export const metadata: Metadata = {
-  title: "登录 · CampusQuest",
-  description: "使用手机号、邮箱或学号登录 CampusQuest",
+  title: "登录 · 智汇华师",
+  description: "使用手机号、邮箱或学号登录智汇华师",
 };
 
 interface LoginPageProps {
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <>
       <div className="auth-head">
-        <h1 className="auth-title">登录 CampusQuest</h1>
+        <h1 className="auth-title">登录智汇华师</h1>
         <p className="auth-subtitle">使用手机号、邮箱或学号登录</p>
       </div>
       {reset ? (

@@ -235,6 +235,11 @@ Business logic emits events; the Notification module owns delivery (spec §25). 
 - `REWARD_REDEMPTION_APPROVED`
 - `REWARD_REDEMPTION_REJECTED`
 - `ACCOUNT_SECURITY`
+- `IE_ACHIEVEMENT_APPROVED`
+- `IE_ACHIEVEMENT_RETURNED`
+- `IE_RECRUITMENT_CONFIRMATION_DUE`
+- `IE_MENTOR_APPLICATION_APPROVED`
+- `IE_MENTOR_APPLICATION_REJECTED`
 
 The spec §25 list is "at least"; `SUBMISSION_VALIDATION_FAILED` is the Plan 07 addition and is part of the frozen set. New events require updating this document first.
 

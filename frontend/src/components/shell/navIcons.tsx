@@ -49,6 +49,25 @@ export function TasksIcon(props: IconProps) {
   );
 }
 
+/** 协作广场 — an explore compass (kept distinct from 人才库's people mark). */
+export function PlazaIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="10" cy="10" r="6.5" />
+      <path d="M12.8 7.2 11.2 11.2 7.2 12.8 8.8 8.8Z" />
+    </StrokeIcon>
+  );
+}
+
+/** 项目库 — a folder holding the project collection. */
+export function FolderIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h3.2l1.6 2H15a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5V6.5Z" />
+    </StrokeIcon>
+  );
+}
+
 export function ReviewIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
@@ -87,11 +106,33 @@ export function UserIcon(props: IconProps) {
   );
 }
 
+/** 我的导师档案 — an ID card, distinct from the plain 个人信息 person. */
+export function ProfileCardIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect x="3" y="4.5" width="14" height="11" rx="1.5" />
+      <circle cx="7.2" cy="9" r="1.6" />
+      <path d="M4.8 13c.4-1.2 1.3-1.8 2.4-1.8s2 .6 2.4 1.8" />
+      <path d="M12 8.5h2.5M12 11.5h2.5" />
+    </StrokeIcon>
+  );
+}
+
 export function InboxIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
       <path d="M3.5 10.5 5.5 4h9l2 6.5v4a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-4Z" />
       <path d="M3.5 10.5H8a2 2 0 0 0 4 0h4.5" />
+    </StrokeIcon>
+  );
+}
+
+/** 校内成果 — an award rosette (kept distinct from the 排行榜 trophy). */
+export function RibbonIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="10" cy="7.5" r="3.5" />
+      <path d="M8 10.4l-1.5 6.1L10 14.6l3.5 1.9-1.5-6.1" />
     </StrokeIcon>
   );
 }

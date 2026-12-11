@@ -22,9 +22,9 @@ import { DESIGN_TOKENS, oklchToHex } from "@/lib/designTokens";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "CampusQuest",
-    short_name: "CampusQuest",
-    description: "校园任务平台：领取任务、累积积分、兑换奖励",
+    name: "智汇华师",
+    short_name: "智汇华师",
+    description: "校园项目平台：领取项目、累积积分、兑换奖励",
     lang: "zh-CN",
     start_url: "/",
     display: "standalone",

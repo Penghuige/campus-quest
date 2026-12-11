@@ -20,15 +20,20 @@
  * session answers (no speculative polling).
  */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 
 import { SectionError } from "@/components/ui/sectionStates";
 import { useSection } from "@/components/ui/useSection";
 import { BottomNav } from "@/components/shell/BottomNav";
+import { BrandLockup } from "@/components/shell/BrandLockup";
+import { PosterWaitFrame } from "@/components/shell/PosterWaitFrame";
+import { ShellBackdrop } from "@/components/shell/ShellBackdrop";
 import { SwitchAccountButton } from "@/components/shell/SwitchAccountButton";
-import { WorkspaceSidebar, navItemActive, type SideNavItem } from "@/components/shell/WorkspaceSidebar";
-import { BellIcon, GiftIcon, HomeIcon, InboxIcon, ReviewIcon, TasksIcon, TrophyIcon, UserIcon } from "@/components/shell/navIcons";
+import { WorkspaceFolderTabs } from "@/components/shell/WorkspaceFolderTabs";
+import { PRIMARY_NAV } from "@/components/shell/primaryNav";
+import { BellIcon, GiftIcon, HomeIcon, PlazaIcon, TrophyIcon, UserIcon } from "@/components/shell/navIcons";
+import { nicknameInitial } from "@/components/shell/nicknameInitial";
 import { useSession, type MeProfile } from "@/features/auth/session";
 import { NicknameNudge } from "@/features/auth/NicknameNudge";
 import { ApprovalPendingBanner } from "@/features/auth/ApprovalPendingBanner";
@@ -40,93 +45,41 @@ import { getInnovationCapabilities } from "@/features/innovation/operationsApi";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { getAuthEpoch } from "@/lib/accessToken";
 
-/* Plan 11 Task 3 — desktop sidebar primary + secondary, narrow bottom nav.
+/* The desktop navigation contract (owner direction 2026-11-23):
+ * primary + secondary destinations in ONE horizontal folder-tab strip
+ * below the topbar; the narrow band keeps its fixed 5-slot bottom nav.
  * 我的任务 stays anchored on the dashboard (its only list surface);
- * 社区 stays anchored on task detail — V1 has neither route.
- * The narrow shell keeps five slots, but 创新创业 must be reachable from
- * the student workspace: it replaces 排行榜, which remains available from
- * the dashboard's rank section and the wider navigation bands. */
-const SIDEBAR_PRIMARY = [
-  { href: "/", label: "首页", icon: <HomeIcon /> },
-  { href: "/tasks", label: "任务", icon: <TasksIcon /> },
-  { href: "/innovation", label: "创新创业", icon: <ReviewIcon /> },
-  { href: "/rankings", label: "排行榜", icon: <TrophyIcon /> },
-  { href: "/rewards", label: "积分奖励", icon: <GiftIcon /> },
-] as const;
-
-const SIDEBAR_SECONDARY = [
-  { href: "/notifications", label: "通知", icon: <InboxIcon /> },
-  { href: "/profile", label: "我的", icon: <UserIcon /> },
-] as const;
-
-const SIDEBAR_GROUPS = [
-  { label: "主导航", items: SIDEBAR_PRIMARY },
-  { label: "个人", items: SIDEBAR_SECONDARY },
-] as const;
-
-/* Medium band (40–64rem): the horizontal top nav keeps every
- * destination — no reachability is lost between sidebar and bottom. */
-const MEDIUM_NAV = [
-  { href: "/", label: "首页" },
-  { href: "/tasks", label: "任务" },
-  { href: "/innovation", label: "创新创业" },
-  { href: "/rankings", label: "排行榜" },
-  { href: "/rewards", label: "奖励" },
-  { href: "/notifications", label: "通知" },
-  { href: "/profile", label: "我的" },
-] as const;
-
+ * 社区 stays anchored on task detail — V1 has neither route. */
 const BOTTOM_NAV = [
   { href: "/", label: "首页", icon: <HomeIcon /> },
-  { href: "/tasks", label: "任务", icon: <TasksIcon /> },
-  { href: "/innovation", label: "双创", icon: <ReviewIcon /> },
+  { href: "/tasks", label: "协作广场", icon: <PlazaIcon /> },
+  { href: "/rankings", label: "排行榜", icon: <TrophyIcon /> },
   { href: "/rewards", label: "积分奖励", icon: <GiftIcon /> },
   { href: "/profile", label: "我的", icon: <UserIcon /> },
 ] as const;
 
-/* Audit #4: one grapheme-safe initial helper (nicknames are validated
- * per grapheme cluster; Array.from splits ZWJ emoji in half). */
-function nicknameInitial(nickname: string): string {
-  const segmenter = new Intl.Segmenter("zh-CN", { granularity: "grapheme" });
-  const first = segmenter.segment(nickname)[Symbol.iterator]().next();
-  return first.done ? "同" : first.value.segment;
-}
+/* Audit #4: one grapheme-safe initial helper — see components/shell/nicknameInitial.
+ * Nicknames are validated per grapheme cluster; Array.from splits ZWJ emoji. */
 
-/** The medium band's horizontal top nav — shared by the authenticated
- * shell and the optimistic pre-resolve frame so the two cannot drift. */
-function MediumTopNav({ pathname, extra = [] }: { pathname: string; extra?: readonly SideNavItem[] }) {
-  const items = extra.length ? [...MEDIUM_NAV, ...extra] : MEDIUM_NAV;
+/** Routes whose pages mount the poster theme (owner 2026-11-27). The
+ *  pre-resolve frame needs them too: `.home-poster` only exists after the
+ *  session answers, so without this flag every refresh flashed the old
+ *  blue chrome for the resolve window. */
+const POSTER_ROUTES = new Set(["/", "/tasks", "/rankings", "/rewards", "/notifications", "/profile"]);
+
+function isPosterRoute(pathname: string): boolean {
   return (
-    <nav className="app-nav" aria-label="主导航">
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          aria-current={navItemActive(pathname, item.href) ? "page" : undefined}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </nav>
+    POSTER_ROUTES.has(pathname) ||
+    pathname.startsWith("/tasks/") ||
+    pathname.startsWith("/claims/") ||
+    pathname.startsWith("/profile/") ||
+    pathname.startsWith("/innovation")
   );
 }
 
-/** The rail footer's account slot while the session resolves: the
- * real avatar + nickname are user data, so the optimistic frame holds
- * their geometry with rail-toned placeholders instead. */
-function RailAccountPlaceholder() {
-  return (
-    <div className="rail-account" data-loading="true" aria-hidden="true">
-      <span className="rail-avatar skeleton" />
-      <span className="rail-account-name-slot skeleton skeleton-line" />
-    </div>
-  );
-}
-
-/**
- * The optimistic workspace frame: the authenticated shell's geometry
- * (rail, degraded topbar strip with its actions pill, bottom nav)
- * with the session-dependent slots as placeholders. Serves the
+/** The optimistic workspace frame: the authenticated shell's geometry
+ * (folder tabs, degraded topbar strip with its actions pill, bottom
+ * nav) with the session-dependent slots as placeholders. Serves the
  * loading frame (skeleton content) and the session-outage frame
  * (retryable error card) — a resolve or a retry then settles into
  * the authenticated shell WITHOUT a layout jump.
@@ -134,23 +87,22 @@ function RailAccountPlaceholder() {
 function OptimisticWorkspaceShell({
   state,
   main,
+  poster = false,
 }: {
   state: "loading" | "error";
   main: ReactNode;
+  poster?: boolean;
 }) {
-  const pathname = usePathname();
   return (
     <div className="app-shell" data-shell={state}>
-      <WorkspaceSidebar
-        brand={{ href: "/", label: "CampusQuest" }}
-        groups={SIDEBAR_GROUPS}
-        footer={<RailAccountPlaceholder />}
-      />
-      <div className="app-body">
+      <div
+        className="app-body app-body--wash"
+        data-poster-wait={poster ? "true" : undefined}
+      >
+        <ShellBackdrop />
         <header className="app-topbar">
           <div className="app-topbar-inner">
-            <span className="app-brand">CampusQuest</span>
-            <MediumTopNav pathname={pathname} />
+            <BrandLockup />
             <div className="app-topbar-actions" aria-hidden="true">
               {/* The bell's glyph at rest — the real NotificationBell
                * polls, so it mounts only once the session answers. */}
@@ -163,6 +115,7 @@ function OptimisticWorkspaceShell({
             </div>
           </div>
         </header>
+        <WorkspaceFolderTabs items={PRIMARY_NAV} label="主导航" />
         <main className="app-main" aria-busy={state === "loading" ? "true" : undefined}>
           {main}
         </main>
@@ -180,7 +133,7 @@ function MinimalShell({ state, children }: { state: string; children?: ReactNode
     <div className="app-shell" data-shell={state}>
       <div className="app-topbar">
         <div className="app-topbar-inner">
-          <span className="app-brand">CampusQuest</span>
+          <BrandLockup />
         </div>
       </div>
       <main className="app-main" aria-busy={state === "loading" ? "true" : undefined}>
@@ -206,18 +159,36 @@ export function StudentShell({
 }) {
   const { state, refresh } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
+  const posterWait = isPosterRoute(pathname);
+
+  // Start page (owner 2026-11-24): an anonymous visitor who lands on the
+  // dashboard goes to /welcome. The no-evidence FIRST visit is already
+  // redirected server-side by the layout; this effect covers the stale
+  // path (a leftover csrf cookie whose /me answers 401). Other student
+  // routes keep their existing sign-in card.
+  useEffect(() => {
+    if (state.status === "anonymous" && pathname === "/") {
+      router.replace("/welcome");
+    }
+  }, [state.status, pathname, router]);
 
   if (state.status === "loading") {
     if (shellChromeFor("loading", sessionCookiePresent, shellHint) === "workspace") {
       return (
         <OptimisticWorkspaceShell
           state="loading"
+          poster={posterWait}
           main={
-            <>
-              <span className="skeleton skeleton-line" style={{ width: "40%" }} />
-              <span className="skeleton skeleton-line" />
-              <span className="skeleton skeleton-block" />
-            </>
+            posterWait ? (
+              <PosterWaitFrame />
+            ) : (
+              <>
+                <span className="skeleton skeleton-line" style={{ width: "40%" }} />
+                <span className="skeleton skeleton-line" />
+                <span className="skeleton skeleton-block" />
+              </>
+            )
           }
         />
       );
@@ -245,14 +216,26 @@ export function StudentShell({
   }
 
   if (state.status === "anonymous") {
+    // The dashboard hands an anonymous visitor to the start page (see
+    // the effect above) — show the neutral skeleton for that one frame
+    // instead of flashing the sign-in card.
+    if (pathname === "/") {
+      return (
+        <MinimalShell state="loading">
+          <span className="skeleton skeleton-line" style={{ width: "40%" }} />
+          <span className="skeleton skeleton-line" />
+          <span className="skeleton skeleton-block" />
+        </MinimalShell>
+      );
+    }
     return (
       <div className="app-shell" data-shell="anonymous">
         <main className="auth-shell">
           <div className="auth-card">
             <div className="auth-head">
-              <h1 className="auth-title">登录 CampusQuest</h1>
+              <h1 className="auth-title">登录智汇华师</h1>
               <p className="auth-subtitle">
-                领取任务单元、累积积分并兑换奖励
+                领取项目单元、累积积分并兑换奖励
               </p>
             </div>
             <Link className="btn btn-primary btn-block" href="/login">
@@ -273,7 +256,7 @@ export function StudentShell({
   if (state.status === "error") {
     const errorCard = <SectionError error={state.error} onRetry={refresh} retryLabel="重新加载" />;
     if (shellChromeFor("error", sessionCookiePresent, shellHint) === "workspace") {
-      return <OptimisticWorkspaceShell state="error" main={errorCard} />;
+      return <OptimisticWorkspaceShell state="error" poster={posterWait} main={errorCard} />;
     }
     if (shellHint === "staff") {
       // A /me failure under a staff hint: the error frame lives INSIDE
@@ -313,7 +296,6 @@ export function StudentShell({
     <AuthenticatedWorkspaceShell
       key={`${state.me.id}:${getAuthEpoch()}`}
       me={state.me}
-      pathname={pathname}
     >
       {children}
     </AuthenticatedWorkspaceShell>
@@ -330,11 +312,9 @@ export function StudentShell({
  */
 function AuthenticatedWorkspaceShell({
   me,
-  pathname,
   children,
 }: {
   me: MeProfile;
-  pathname: string;
   children: ReactNode;
 }) {
   const { state: capabilities, retry } = useSection(() =>
@@ -343,34 +323,16 @@ function AuthenticatedWorkspaceShell({
       : Promise.resolve(false),
   );
   const operationsEnabled = capabilities.status === "ready" && capabilities.data;
-  const groups = operationsEnabled
-    ? [...SIDEBAR_GROUPS, { label: "双创运营", items: [OPERATIONS_NAV] }]
-    : SIDEBAR_GROUPS;
+  const tabItems = operationsEnabled
+    ? [...PRIMARY_NAV, OPERATIONS_NAV]
+    : PRIMARY_NAV;
   return (
     <div className="app-shell" data-shell="workspace">
-      <WorkspaceSidebar
-        brand={{ href: "/", label: "CampusQuest" }}
-        groups={groups}
-        footer={
-          // Review round 2: the account lives in the rail footer — a
-          // purposeful bottom anchor for the dark rail, and one less
-          // floating generic-admin element at the top.
-          <Link className="rail-account" href="/profile" title="我的账户">
-            <span className="rail-avatar" aria-hidden="true">
-              {nicknameInitial(me.nickname)}
-            </span>
-            <span className="rail-account-name">{me.nickname}</span>
-          </Link>
-        }
-      />
-      <div className="app-body">
+      <div className="app-body app-body--wash">
+        <ShellBackdrop />
         <header className="app-topbar">
           <div className="app-topbar-inner">
-            <span className="app-brand">CampusQuest</span>
-            <MediumTopNav
-              pathname={pathname}
-              extra={operationsEnabled ? [OPERATIONS_NAV] : []}
-            />
+            <BrandLockup />
             <div className="app-topbar-actions">
               <SwitchAccountButton />
               <NotificationBell />
@@ -385,6 +347,7 @@ function AuthenticatedWorkspaceShell({
             </div>
           </div>
         </header>
+        <WorkspaceFolderTabs items={tabItems} label="主导航" />
         <main className="app-main">
           {capabilities.status === "error" ? (
             <SectionError

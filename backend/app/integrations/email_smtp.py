@@ -50,21 +50,21 @@ logger = logging.getLogger(__name__)
 
 #: The identity verification email's subject (provider-side
 #: presentation, like the SMS adapter's sign name).
-_VERIFICATION_SUBJECT = "CampusQuest 邮箱验证"
+_VERIFICATION_SUBJECT = "智汇华师邮箱验证"
 
 #: The staff login-code email (V1.1 §2.1): the code and its TTL are the
 #: whole message — no links, no account hints (anti-enumeration).
-_LOGIN_CODE_SUBJECT = "CampusQuest 登录验证码"
+_LOGIN_CODE_SUBJECT = "智汇华师登录验证码"
 
 
 def _login_code_body(variables: Mapping[str, Any]) -> str:
     code = variables.get("code", "")
     ttl_minutes = variables.get("ttl_minutes", "")
     return (
-        "你正在登录 CampusQuest。\n\n"
+        "您正在登录智汇华师。\n\n"
         f"登录验证码：{code}\n\n"
-        f"验证码 {ttl_minutes} 分钟内有效，如非本人操作请忽略本邮件。\n\n"
-        "CampusQuest 团队"
+        f"验证码 {ttl_minutes} 分钟内有效；如非本人操作，请忽略本邮件。\n"
+        "\n—— 智汇华师"
     )
 
 
@@ -72,10 +72,10 @@ def _verification_body(variables: Mapping[str, Any]) -> str:
     token = variables.get("token", "")
     ttl_hours = variables.get("ttl_hours", "")
     return (
-        "你正在验证 CampusQuest 账号邮箱。\n\n"
-        f"验证令牌：{token}\n\n"
-        f"令牌 {ttl_hours} 小时内有效，如非本人操作请忽略本邮件。\n\n"
-        "CampusQuest 团队"
+        "您正在验证智汇华师账号邮箱。\n\n"
+        f"验证码/令牌：{token}\n\n"
+        f"令牌 {ttl_hours} 小时内有效；如非本人操作请忽略本邮件。\n"
+        "\n—— 智汇华师"
     )
 
 
@@ -140,7 +140,7 @@ class SmtpEmailSender:
             )
 
         message = EmailMessage()
-        message["From"] = formataddr(("CampusQuest", self._from_address))
+        message["From"] = formataddr(("智汇华师", self._from_address))
         message["To"] = to
         message["Subject"] = subject
         message.set_content(body, subtype="plain", charset="utf-8")

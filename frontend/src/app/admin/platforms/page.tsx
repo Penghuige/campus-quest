@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PlatformsAdmin } from "@/features/platforms/PlatformsAdmin";
 
 export const metadata: Metadata = {
-  title: "平台管理 · CampusQuest 管理后台",
+  title: "平台管理 · 智汇华师 管理后台",
   description: "任务平台的注册表管理：新增、改名、排序与启停（无删除）",
 };
 

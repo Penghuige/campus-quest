@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { OwnerQualificationAdmin } from "@/features/innovation/OwnerQualificationAdmin";
 
-export const metadata: Metadata = { title: "负责人资格 · CampusQuest 管理后台" };
+export const metadata: Metadata = { title: "负责人资格 · 智汇华师 管理后台" };
 
 export default function OwnerQualificationsPage() {
   return <>

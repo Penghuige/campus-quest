@@ -17,7 +17,9 @@ import { Button } from "@/components/ui/button";
 
 import {
   fetchAdminOverview,
+  fetchInnovationOverview,
   type AdminOverviewDto,
+  type InnovationOverviewDto,
 } from "./adminPowersApi";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -43,6 +45,151 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 
 type Phase = "loading" | "ready" | "error";
 
+const CATALOGUE_ITEMS = [
+  { key: "projects", label: "项目", color: "var(--catalogue-accent-1)" },
+  { key: "mentors", label: "导师", color: "var(--catalogue-accent-2)" },
+  { key: "talents", label: "人才", color: "var(--catalogue-accent-3)" },
+  { key: "achievements", label: "校内成果", color: "var(--catalogue-accent-4)" },
+] as const;
+
+type CatalogueKey = (typeof CATALOGUE_ITEMS)[number]["key"];
+
+const DONUT_RADIUS = 56;
+const DONUT_STROKE = 16;
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+/** Visible air between slices; the round caps eat half a stroke each side. */
+const DONUT_GAP = 6;
+const DONUT_LIFT = 7;
+
+/**
+ * The catalogue ring (owner 2026-12-11): four independent totals as a
+ * colourful donut. The legend doubles as the control surface — picking a
+ * row lifts that slice out of the ring and swaps the centre readout to
+ * its own count; the ring is aria-hidden because every number it encodes
+ * is spelled out in the legend below.
+ */
+function CatalogueDonut({ data }: { data: InnovationOverviewDto }) {
+  const [activeKey, setActiveKey] = useState<CatalogueKey | null>(null);
+  const items = [...CATALOGUE_ITEMS].sort((a, b) => data[b.key] - data[a.key]);
+  const total = items.reduce((sum, item) => sum + data[item.key], 0);
+
+  let cursor = 0;
+  const segments = items.map((item) => {
+    const value = data[item.key];
+    const length = total > 0 ? (value / total) * DONUT_CIRCUMFERENCE : 0;
+    const start = cursor;
+    cursor += length;
+    // Leave a readable gap between slices (a segment smaller than the gap
+    // keeps its full length so tiny values stay visible).
+    const dash =
+      length > DONUT_STROKE + DONUT_GAP + 1
+        ? length - (DONUT_STROKE + DONUT_GAP)
+        : Math.max(length, 0.8);
+    // The lift is applied inside the rotated ring group, so the angle is
+    // the slice's own mid-angle measured along the ring path.
+    const midAngle = ((start + length / 2) / DONUT_CIRCUMFERENCE) * 2 * Math.PI;
+    return {
+      ...item,
+      value,
+      dash,
+      offset: -start,
+      liftX: Math.cos(midAngle) * DONUT_LIFT,
+      liftY: Math.sin(midAngle) * DONUT_LIFT,
+    };
+  });
+
+  const active = items.find((item) => item.key === activeKey) ?? null;
+
+  return (
+    <div className="catalogue-chart">
+      <div className="catalogue-donut">
+        <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+          <g transform="rotate(-90 80 80)">
+            {total === 0 ? (
+              <circle
+                cx="80"
+                cy="80"
+                r={DONUT_RADIUS}
+                fill="none"
+                stroke="var(--surface-2)"
+                strokeWidth={DONUT_STROKE}
+              />
+            ) : (
+              segments
+                .filter((segment) => segment.value > 0)
+                .map((segment) => (
+                  <g
+                    key={segment.key}
+                    className="catalogue-donut-seg"
+                    style={{
+                      transform:
+                        activeKey === segment.key
+                          ? `translate(${segment.liftX}px, ${segment.liftY}px)`
+                          : undefined,
+                    }}
+                  >
+                    <circle
+                      cx="80"
+                      cy="80"
+                      r={DONUT_RADIUS}
+                      fill="none"
+                      stroke={segment.color}
+                      strokeWidth={
+                        activeKey === segment.key
+                          ? DONUT_STROKE + 3
+                          : DONUT_STROKE
+                      }
+                      strokeLinecap="round"
+                      strokeDasharray={`${segment.dash} ${DONUT_CIRCUMFERENCE - segment.dash}`}
+                      strokeDashoffset={segment.offset}
+                      opacity={
+                        activeKey !== null && activeKey !== segment.key
+                          ? 0.35
+                          : 1
+                      }
+                    />
+                  </g>
+                ))
+            )}
+          </g>
+        </svg>
+        <div className="catalogue-donut-center">
+          <span className="catalogue-donut-value">
+            {active ? data[active.key] : total}
+          </span>
+          <span className="catalogue-donut-caption">
+            {active ? active.label : "合计"}
+          </span>
+        </div>
+      </div>
+      <ul className="catalogue-legend" aria-label="目录数量对比">
+        {items.map((item) => (
+          <li key={item.key}>
+            <button
+              type="button"
+              className="catalogue-legend-item"
+              aria-pressed={activeKey === item.key}
+              onClick={() =>
+                setActiveKey((current) =>
+                  current === item.key ? null : item.key,
+                )
+              }
+            >
+              <span
+                className="catalogue-legend-dot"
+                style={{ background: item.color }}
+                aria-hidden="true"
+              />
+              <span className="catalogue-legend-label">{item.label}</span>
+              <span className="catalogue-legend-value">{data[item.key]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="metric">
@@ -66,10 +213,15 @@ export function AdminDashboard() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [data, setData] = useState<AdminOverviewDto | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [cataloguePhase, setCataloguePhase] = useState<Phase>("loading");
+  const [catalogue, setCatalogue] = useState<InnovationOverviewDto | null>(null);
+  const [catalogueError, setCatalogueError] = useState<unknown>(null);
 
   const load = useCallback(() => {
     setPhase("loading");
     setError(null);
+    setCataloguePhase("loading");
+    setCatalogueError(null);
   }, []);
 
   useEffect(() => {
@@ -95,6 +247,30 @@ export function AdminDashboard() {
       cancelled = true;
     };
   }, [phase]);
+
+  useEffect(() => {
+    if (cataloguePhase !== "loading") {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const overview = await fetchInnovationOverview();
+        if (!cancelled) {
+          setCatalogue(overview);
+          setCataloguePhase("ready");
+        }
+      } catch (cause) {
+        if (!cancelled) {
+          setCatalogueError(cause);
+          setCataloguePhase("error");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cataloguePhase]);
 
   return (
     <section className="section" aria-label="管理台概览">
@@ -154,6 +330,18 @@ export function AdminDashboard() {
               />
             ))}
           </dl>
+
+          {cataloguePhase === "loading" ? (
+            <SectionSkeleton lines={2} />
+          ) : cataloguePhase === "error" ? (
+            <SectionError
+              error={catalogueError}
+              onRetry={() => setCataloguePhase("loading")}
+              retryLabel="重新加载目录统计"
+            />
+          ) : catalogue === null ? null : (
+            <CatalogueDonut data={catalogue} />
+          )}
         </>
       )}
     </section>
