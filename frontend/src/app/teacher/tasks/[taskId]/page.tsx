@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { TeacherTaskDetailView } from "@/features/admin/TeacherTaskDetailView";
 
 export const metadata: Metadata = {
-  title: "任务工作台 · CampusQuest",
+  title: "任务工作台 · 智汇华师",
   description: "任务配置、任务单元导入、统计、协作者与社区管理",
 };
 

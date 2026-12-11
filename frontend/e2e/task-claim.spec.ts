@@ -93,7 +93,7 @@ test.describe("student task claim", () => {
     // the count races the data load and reads 0.
     await page.goto(`${BASE_URL}/`);
     await expect(
-      page.locator(".claim-rows .claim-row").first().or(page.getByText("还没有进行中的任务")),
+      page.locator(".claim-rows .claim-row").first().or(page.getByText("还没有进行中的项目")),
     ).toBeVisible({ timeout: 15_000 });
     const claimsBefore = await page.locator(".claim-rows .claim-row").count();
 

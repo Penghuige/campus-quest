@@ -186,6 +186,8 @@
      reduced motion keeps fades, drops movement. */
   --motion-in: 220ms;
   --motion-out: 140ms;
+  /* 登录成功后的撕纸转场留给眼睛的读秒（业主 2026-11-22）。 */
+  --motion-tear: 640ms;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --stagger: 40ms;
   /* The skeleton sweep is the product's only animation loop. */
@@ -204,6 +206,54 @@
 
   /* Modal scrim: foreground-tinted translucency (dialog/popover only). */
   --overlay-scrim: oklch(26% 0.015 75 / 0.3);
+
+  /* Cartoon pop palette (owner 2026-11-24 hero refresh), re-tuned to the
+     owner's mockup (paste-files/72f51b3c…): values sampled directly from
+     the reference image. `--cq-pop-blue` is the royal-blue status accent
+     (tab bar, status tags, outline CTA, done steps); `--cq-pop-yellow` is
+     the key-guidance accent (onboarding tag, filled CTA, current step);
+     `--shell-wash-*` carry the page-ground gradient; `--cq-*-soft` carry
+     the pale bubble/wave tints; `--hero-shadow-blue` is the soft blue
+     card projection. Hex kept for fidelity to the sampled target. */
+  --cq-pop-blue: #1b4bd6;
+  --cq-pop-blue-deep: #163bb0;
+  --cq-pop-blue-ink: #2a3350;
+  --cq-pop-yellow: #ffc53d;
+  --cq-pop-amber: #e0a82e;
+  --cq-blue-soft: #d6e4ff;
+  --cq-yellow-soft: #ffe7a3;
+  --shell-wash-yellow: #fef6dd;
+  --shell-wash-mid: #ffffff;
+  --shell-wash-blue: #e9edf3;
+  --hero-shadow-blue: rgba(27, 75, 214, 0.14);
+  /* Start splash (ink reference): paper cream, ink title, entry ink,
+   * arrow ink, focus ring. Illustration-only — no product surface uses
+   * these. */
+  --welcome-paper: #f5f3ec;
+  --welcome-ink: #18221f;
+  --welcome-entry: #254657;
+  --welcome-entry-hover: #152f3d;
+  --welcome-arrow: #383835;
+  --welcome-focus: #385d97;
+  /* Landing intro / seal scenes (owner 2026-11-24). The muted copy tone,
+   * the cursor hint, the deep ink stage and the card/paper surfaces keep
+   * the reference palette inside tokens. */
+  --welcome-muted: #535350;
+  --welcome-hint: #7c817a;
+  --welcome-deep: #040a0a;
+  --welcome-deep-ink: #cbd8d2;
+  --welcome-deep-muted: #a5b7b9;
+  --welcome-seal-card: rgba(9, 19, 22, 0.9);
+  --welcome-seal-card-active: rgba(14, 32, 38, 0.96);
+  --welcome-seal-card-line: rgba(196, 216, 220, 0.2);
+  --welcome-seal-paper: #f5f3ec;
+  --welcome-seal-reading: #344b41;
+  --welcome-seal-reading-label: #69756d;
+  --welcome-seal-stamp-ink: #662a1c;
+  /* Scroll-cue ink as RGB channels so the reference alpha values stay
+   * declarative (rgba(var(--welcome-cue-…), 0.82)). */
+  --welcome-cue-light: 255, 255, 255;
+  --welcome-cue-ink: 13, 13, 13;
 }
 
 /* --- base ----------------------------------------------------------------- */
@@ -311,6 +361,85 @@ body {
   place-items: center;
   padding: var(--space-5);
   background: var(--background);
+}
+
+/* Auth pages share one background illustration; the card keeps its own
+ * opaque surface so forms stay readable over the busy artwork. */
+.auth-shell--image {
+  background-image: url("/auth/login-background.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* --- 登录成功后的撕纸转场（业主 2026-11-22 / 撕口对齐 2026-11-23） --------
+ *
+ * 覆盖层是登录海报本身的左右两半：两半各自铺同一张 cover 图；撕口不是
+ * 画出来的锯齿，而是**原图自己的撕裂边缘**——loginReveal.ts 取
+ * loginTearContour.ts 里从海报上采样出的轮廓，按当前视口的 cover 映射
+ * 写成两条互补的 clip-path（内联 style）。撕开时两半沿这条真实轮廓向
+ * 两侧平移，露出已经就绪的下一页。纯装饰，aria-hidden，不接收焦点。 */
+.login-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  cursor: progress;
+}
+
+.login-reveal__half {
+  position: absolute;
+  inset: 0;
+  background-color: var(--surface-1);
+  background-image: url("/auth/login-background.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  will-change: transform;
+  filter: drop-shadow(0 0 1.5rem var(--overlay-scrim));
+}
+
+.login-reveal--tear .login-reveal__half--left {
+  animation: cq-tear-left var(--motion-tear) var(--ease-in-out) forwards;
+}
+
+.login-reveal--tear .login-reveal__half--right {
+  animation: cq-tear-right var(--motion-tear) var(--ease-in-out) forwards;
+}
+
+/* reduced-motion 的落点：原地淡出（设计系统 §11：更少、更轻，而非零）。 */
+.login-reveal--reduced {
+  animation: cq-fade-out var(--motion-out) var(--ease-standard) forwards;
+}
+
+@keyframes cq-tear-left {
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes cq-tear-right {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes cq-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Portrait screens crop the wide artwork to the blue half when centered,
+ * so anchor left to keep the paper side (and the school mark) in view —
+ * the reveal halves follow the same anchor, or the cover would visibly
+ * differ from the page it is replacing. */
+@media (orientation: portrait) {
+  .auth-shell--image,
+  .login-reveal__half {
+    background-position: left center;
+  }
 }
 
 .auth-card {
@@ -530,6 +659,7 @@ body {
 
 .field {
   display: grid;
+  align-content: start; /* multi-column rows: keep shorter fields top-aligned */
   gap: var(--space-1);
 }
 
@@ -979,6 +1109,94 @@ a:visited {
   color: var(--subtle-foreground);
   font-size: var(--text-sm);
   font-weight: 500;
+}
+
+/* Folder-tab navigation (student/teacher/innovation desktop shells):
+   the rail's ink palette turned horizontal — dark base, white labels,
+   browser-style raised tabs with the brand keyline on the active one.
+   Hidden on the narrow band, where the bottom nav / menu sheet owns
+   navigation. */
+.app-tabbar {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .app-tabbar {
+    display: block;
+    background: var(--rail-bg);
+    border-bottom: 1px solid var(--rail-border);
+  }
+
+  .app-tabbar-inner {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    max-width: 64rem;
+    margin-inline: auto;
+    padding: var(--space-2) var(--space-4) 0;
+    overflow-x: auto;
+    /* Owner 2026-12-06: the tab strip reads as a single chrome band —
+       hide the browser's horizontal bar; trackpad/wheel scrolling still
+       works when a very narrow window cannot fit every destination. */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .app-tabbar-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .folder-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    flex: none;
+    min-width: 6.5rem;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--rail-border);
+    border-bottom: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    background: var(--rail-hover);
+    color: var(--rail-foreground);
+    font-size: var(--text-sm);
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .folder-tab:hover {
+    background: color-mix(in oklab, var(--rail-foreground) 10%, var(--rail-bg));
+    color: var(--rail-foreground);
+  }
+
+  .folder-tab[aria-current="page"] {
+    background: var(--rail-active-bg);
+    color: var(--rail-foreground);
+    font-weight: 650;
+    box-shadow: inset 0 2px 0 var(--rail-active-keyline);
+    transform: translateY(1px);
+  }
+
+  .folder-tab:focus-visible {
+    outline: 2px solid var(--rail-focus-ring);
+    outline-offset: -2px;
+  }
+
+  .folder-tab .folder-tab-icon {
+    display: inline-flex;
+    color: var(--rail-muted);
+  }
+
+  .folder-tab[aria-current="page"] .folder-tab-icon {
+    color: var(--rail-foreground);
+  }
+
+  .folder-tab-disabled {
+    background: var(--rail-bg);
+    color: var(--rail-subtle);
+  }
 }
 
 /* Topbar identity cluster. The 10rem bound sits on the WHOLE cluster
@@ -1577,6 +1795,12 @@ a:visited {
       calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
   }
 
+  /* The innovation sections ride the same bar with four slots instead
+     of the student shell's five. */
+  .app-bottomnav.app-bottomnav--sections {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .app-bottomnav a {
     display: grid;
     justify-items: center;
@@ -1598,6 +1822,30 @@ a:visited {
   .app-bottomnav a:focus-visible {
     outline: 2px solid var(--rail-focus-ring);
     outline-offset: -2px;
+  }
+
+  /* Cartoon palette: the narrow bottom bar mirrors the desktop tabbar —
+   * royal-blue ground, white pill for the active slot. Scoped through the
+   * shell (the nav renders as a sibling of `.app-body`, so the wash class
+   * cannot reach it directly), which also leaves any future non-student
+   * bottom nav on the frosted light bar. */
+  .app-shell:has(.app-body--wash) .app-bottomnav {
+    background: color-mix(in oklab, var(--cq-pop-blue) 96%, transparent);
+    border-top-color: var(--cq-pop-blue-deep);
+  }
+
+  .app-shell:has(.app-body--wash) .app-bottomnav a {
+    color: color-mix(in oklab, var(--surface-1) 86%, transparent);
+  }
+
+  .app-shell:has(.app-body--wash) .app-bottomnav a[aria-current="page"] {
+    background: var(--surface-1);
+    color: var(--cq-pop-blue);
+    border-radius: 999px;
+  }
+
+  .app-shell:has(.app-body--wash) .app-bottomnav a:focus-visible {
+    outline-color: var(--cq-pop-yellow);
   }
 
   /* Bottom band: the horizontal top nav and staff menu button trade
@@ -2120,6 +2368,133 @@ a:visited {
   font-size: var(--text-lg);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+/* Admin catalogue ring (owner 2026-12-11): four independent totals as a
+ * colourful donut. The legend is the control surface — picking a row lifts
+ * that slice out of the ring and swaps the centre readout to its count.
+ * The four accents are chart-local (sampled from the owner's reference),
+ * never page-wide; the legend spells out every value, so colour is never
+ * the only cue. */
+.catalogue-chart {
+  --catalogue-accent-1: oklch(72% 0.15 70);
+  --catalogue-accent-2: oklch(62% 0.17 30);
+  --catalogue-accent-3: oklch(73% 0.11 185);
+  --catalogue-accent-4: oklch(55% 0.09 190);
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.catalogue-donut {
+  position: relative;
+  width: 16rem;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.catalogue-donut svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.catalogue-donut-seg {
+  transition:
+    transform var(--duration-slow) var(--ease-standard),
+    opacity var(--duration-slow) var(--ease-standard);
+}
+
+.catalogue-donut-seg circle {
+  transition: stroke-width var(--duration-slow) var(--ease-standard);
+}
+
+.catalogue-donut-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: var(--gap-hairline);
+  text-align: center;
+  pointer-events: none;
+}
+
+.catalogue-donut-value {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalogue-donut-caption {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.catalogue-legend {
+  display: grid;
+  gap: var(--gap-hairline);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalogue-legend-item {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.catalogue-legend-item:hover,
+.catalogue-legend-item[aria-pressed="true"] {
+  background: var(--surface-2);
+}
+
+.catalogue-legend-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.catalogue-legend-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+}
+
+.catalogue-legend-label {
+  font-size: var(--text-md);
+  color: var(--muted-foreground);
+}
+
+.catalogue-legend-value {
+  font-size: var(--text-md);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow cards stack the ring above its legend. */
+@media (max-width: 40rem) {
+  .catalogue-chart {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .catalogue-legend {
+    width: 100%;
+  }
 }
 
 .metric-unit {
@@ -3555,6 +3930,3228 @@ a:visited {
   flex: 1 1 auto;
 }
 
+/* ==== 开始页 / welcome (owner 2026-11-24, ink-splash reference) ============
+ *
+ * Replaces the earlier liquid / cube-dot stage with the approved splash:
+ * paper-cream ground, school logo top-left, centred serif title, a
+ * "直接进入" text entry top-right and a down chevron that also enters.
+ * Colours come from the `--welcome-*` :root tokens, and the serif face
+ * is self-hosted from /public so the title renders the same everywhere.
+ */
+@font-face {
+  font-family: "HeroSerif";
+  src: url("/fonts/hero-serif.woff2") format("woff2");
+  font-weight: 250 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.welcome-stage {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--welcome-paper);
+}
+
+.welcome-brand {
+  position: absolute;
+  z-index: 3;
+  top: 1.75rem;
+  left: 2rem;
+}
+
+.welcome-brand img {
+  display: block;
+  width: 196px;
+  height: 53px;
+  object-fit: contain;
+  object-position: left top;
+  user-select: none;
+}
+
+.welcome-title {
+  position: absolute;
+  z-index: 2;
+  top: 31%;
+  left: 50%;
+  margin: 0;
+  padding-left: 0.12em;
+  transform: translate(-50%, -50%);
+  color: var(--welcome-ink);
+  font-family: "HeroSerif", "Noto Serif SC", "Source Han Serif SC", SimSun, serif;
+  font-size: clamp(4rem, 8.75vw, 7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.welcome-entry {
+  position: absolute;
+  z-index: 3;
+  top: 1.75rem;
+  right: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--welcome-entry);
+  font-family: "HeroSerif", "Noto Serif SC", SimSun, serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.welcome-entry:hover {
+  color: var(--welcome-entry-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.welcome-entry svg {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 10px;
+}
+
+.welcome-stage :is(button, a):focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--welcome-focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 47.9375rem) {
+  .welcome-brand {
+    top: 1.125rem;
+    left: 1rem;
+  }
+
+  .welcome-brand img {
+    width: min(196px, calc(100vw - 176px));
+    height: auto;
+  }
+
+  .welcome-entry {
+    top: 1.125rem;
+    right: 1rem;
+    padding: 0 2px;
+  }
+
+  .welcome-title {
+    top: 36%;
+    font-size: clamp(2.75rem, 13vw, 3.5rem);
+  }
+}
+
+/* ==== owner 2026-11-24: landing scenes (intro + 聚树成印) =================
+ *
+ * The approved reference site, ported scene-for-scene: the ink hero, the
+ * photo/copy intro and the 聚树成印 journey swap like the reference instead
+ * of scrolling end to end. Both decorative backdrops are the reference's own
+ * WebGL programs, vendored under /public/welcome/scene (photo trail bundle +
+ * three.js particle tree); the CSS below is their scoped host layer.
+ */
+@font-face {
+  font-family: "IntroSerif";
+  src: url("/fonts/intro-serif.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IntroSans";
+  src: url("/fonts/intro-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OrbitSerif";
+  src: url("/fonts/orbit-serif.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OrbitSans";
+  src: url("/fonts/orbit-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.welcome-landing {
+  position: relative;
+  min-height: 100svh;
+  background: var(--welcome-paper);
+}
+
+/* --- ink hero ------------------------------------------------------------ */
+
+.welcome-hero {
+  height: 100svh;
+  min-height: 100svh;
+  background: var(--welcome-paper);
+}
+
+.welcome-hero__painting {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.welcome-hero[data-mode="static"] .welcome-hero__painting {
+  opacity: 1;
+}
+
+.welcome-hero__ink {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.welcome-hero:not([data-mode="animated"]) .welcome-hero__ink {
+  display: none;
+}
+
+.welcome-cursor-hint {
+  position: absolute;
+  z-index: 3;
+  right: 1.875rem;
+  bottom: 1.5rem;
+  margin: 0;
+  color: var(--welcome-hint);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.25;
+  pointer-events: none;
+  display: none;
+}
+
+.welcome-hero[data-mode="animated"] .welcome-cursor-hint {
+  display: block;
+}
+
+/* --- scene swap chrome --------------------------------------------------- */
+
+html.welcome-doc {
+  background: var(--welcome-paper);
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+}
+
+.welcome-landing [hidden] {
+  display: none !important;
+}
+
+.welcome-landing .scene-next {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--welcome-arrow);
+  transform: translateX(-50%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.welcome-landing .scene-next svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.welcome-landing .scene-next .arrow-halo {
+  stroke: var(--welcome-paper);
+  stroke-width: 3.5;
+}
+
+.welcome-landing .scene-next:active svg {
+  transform: translateY(2px);
+}
+
+.welcome-landing .scene-next:disabled {
+  cursor: default;
+}
+
+.welcome-landing .scene-next:focus-visible,
+.welcome-landing .stamp:focus-visible,
+.welcome-landing .orbit-reading:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--welcome-focus);
+  outline-offset: 3px;
+}
+
+#scene-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--welcome-paper);
+}
+
+html.welcome-doc[data-scene-phase="out"] #scene-shade,
+html.welcome-doc[data-scene-phase="in"] #scene-shade {
+  visibility: visible;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.scene-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The landing's exit cover (owner 2026-11-25): /login paints this same poster
+ * as its shell background, so the hand-off keeps one image on screen instead
+ * of flashing white between the two documents. Sits above #scene-shade. */
+.welcome-login-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  background: var(--surface-1) url("/auth/login-background.png") center / cover no-repeat;
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  .welcome-login-cover {
+    background-position: left center;
+  }
+}
+
+/* --- intro: photo carousel + promise + WebGL photo-card trail ------------ */
+
+.welcome-landing .intro-section {
+  position: relative;
+  z-index: 1;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding: 4rem clamp(2rem, 5vw, 6rem) 6.5rem;
+  background: var(--welcome-paper);
+  touch-action: pan-y;
+}
+
+.intro-grid {
+  width: 100%;
+  max-width: 90rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  column-gap: clamp(2rem, 4vw, 4.5rem);
+  align-items: center;
+}
+
+.visual-column {
+  min-width: 0;
+}
+
+.photo-window {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.photo-window img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-standard);
+  pointer-events: none;
+  user-select: none;
+}
+
+.photo-window img[data-active="true"] {
+  z-index: 1;
+  opacity: 1;
+}
+
+.copy-zone {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: clamp(26.25rem, 62svh, 40rem);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.intro-copy {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 3rem clamp(0.75rem, 2.5vw, 3rem);
+}
+
+.intro-title {
+  margin: 0;
+  color: var(--welcome-ink);
+  font-family: "IntroSerif", "Noto Serif SC", SimSun, serif;
+  font-size: clamp(2.75rem, 4.6vw, 4.75rem);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  text-align: left;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.title-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.intro-uses {
+  list-style: none;
+  margin: 2.125rem 0 0;
+  padding: 0;
+  color: var(--welcome-muted);
+  font-family: "IntroSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: clamp(0.9375rem, 1.15vw, 1.125rem);
+  font-weight: 400;
+  line-height: 1.9;
+  letter-spacing: 0.015em;
+}
+
+@media (max-width: 47.9375rem) {
+  .welcome-landing .intro-section {
+    padding: 2.5rem 1.5rem 3.5rem;
+  }
+
+  .intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .copy-zone {
+    grid-row: 1;
+    min-height: 21.25rem;
+  }
+
+  .visual-column {
+    grid-row: 2;
+  }
+
+  .intro-copy {
+    padding: 2rem 0.75rem;
+  }
+
+  .intro-title {
+    font-size: clamp(2.5rem, 10.8vw, 3.875rem);
+    line-height: 1.32;
+  }
+
+  .intro-uses {
+    margin-top: 1.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.95;
+  }
+}
+
+/* --- seal: particle tree journey (vendored WebGL host) ------------------- */
+
+.welcome-landing #seal-experience {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  visibility: hidden;
+  overflow: hidden;
+  background: var(--welcome-deep);
+  color: var(--welcome-deep-ink);
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.welcome-landing #seal-experience #stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.welcome-landing #seal-experience canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-landing #seal-ui {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.welcome-landing #seal-ui[data-ready="true"] {
+  visibility: visible;
+}
+
+.welcome-landing #seal-ui .stamp {
+  pointer-events: auto;
+}
+
+/* The reference inspect panel stays in the DOM for the scene script's
+ * controls, but only the ?inspect=1 preview path reveals it. */
+.welcome-landing #seal-ui #tools {
+  display: none;
+}
+
+html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
+  display: block;
+}
+
+.welcome-landing #scroll-space {
+  position: relative;
+  z-index: -1;
+  height: 900svh;
+  pointer-events: none;
+}
+
+.welcome-landing .stamp {
+  position: fixed;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.welcome-landing .stamp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-landing .stamp:active {
+  transform: scale(0.985);
+}
+
+.welcome-landing #feedback {
+  position: fixed;
+  width: 100%;
+  margin: 0;
+  padding: 0 1.5rem;
+  color: var(--welcome-seal-stamp-ink);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.welcome-landing #seal-experience.paper {
+  background: var(--welcome-seal-paper);
+  color: var(--welcome-seal-reading);
+  color-scheme: light;
+}
+
+/* scroll cue */
+
+.welcome-landing #hint.scroll-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: max-content;
+  margin: 0;
+  opacity: 1;
+  pointer-events: none;
+  --cue-rgb: var(--welcome-cue-light);
+  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.welcome-landing #hint .scroll-prompt-label {
+  color: rgba(var(--cue-rgb), 0.82);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.welcome-landing #hint .scroll-prompt-track {
+  position: relative;
+  display: block;
+  width: 2px;
+  height: 36px;
+  overflow: hidden;
+  background: rgba(var(--cue-rgb), 0.24);
+}
+
+.welcome-landing #hint .scroll-prompt-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 2px;
+  height: 12px;
+  background: rgba(var(--cue-rgb), 0.9);
+  animation: rb-hint-fall 1.7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.welcome-landing #seal-experience.paper #hint.scroll-prompt {
+  --cue-rgb: var(--welcome-cue-ink);
+}
+
+.welcome-landing #seal-experience.stamping #hint.scroll-prompt,
+.welcome-landing #seal-experience.paper #hint.scroll-prompt {
+  opacity: 0;
+}
+
+.welcome-landing #seal-experience.stamping #hint .scroll-prompt-bar,
+.welcome-landing #seal-experience.paper #hint .scroll-prompt-bar {
+  animation-play-state: paused;
+}
+
+@keyframes rb-hint-fall {
+  0% {
+    transform: translateY(-14px);
+  }
+
+  to {
+    transform: translateY(38px);
+  }
+}
+
+/* orbit cards */
+
+.welcome-landing #seal-orbit {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  isolation: isolate;
+  pointer-events: none;
+  color: var(--welcome-deep-ink);
+}
+
+.welcome-landing #seal-orbit .orbit-title {
+  position: absolute;
+  left: 50%;
+  top: clamp(2rem, 10svh, 7rem);
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--welcome-deep-ink);
+  font-family: "OrbitSerif", "Noto Serif SC", SimSun, serif;
+  font-size: clamp(1.5rem, 3.125vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  white-space: nowrap;
+  will-change: opacity, transform;
+}
+
+.welcome-landing #seal-orbit .orbit-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+}
+
+.welcome-landing #seal-orbit[data-entered="true"] .orbit-char {
+  animation: orbit-character-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--char-index) * 28ms);
+}
+
+.welcome-landing #seal-orbit[data-paused="true"] .orbit-char {
+  animation-play-state: paused;
+}
+
+@keyframes orbit-character-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.welcome-landing #seal-orbit .orbit-track {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+}
+
+.welcome-landing #seal-orbit .orbit-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 228px;
+  height: 104px;
+  padding: 10px 0;
+  display: grid;
+  grid-template-rows: 18px 60px;
+  gap: 6px;
+  border-radius: 2px;
+  background: var(--welcome-seal-card);
+  box-shadow: inset 0 0 0 1px var(--welcome-seal-card-line);
+  text-align: center;
+  opacity: 0;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.welcome-landing #seal-orbit .orbit-card[data-primary="true"] {
+  background: var(--welcome-seal-card-active);
+}
+
+.welcome-landing #seal-orbit .orbit-label {
+  margin: 0;
+  color: var(--welcome-deep-muted);
+  font-family: "OrbitSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0.04em;
+}
+
+.welcome-landing #seal-orbit .orbit-sentence {
+  margin: 0;
+  color: var(--welcome-deep-ink);
+  font-family: "OrbitSerif", "Noto Serif SC", SimSun, serif;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 30px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.welcome-landing #seal-orbit .orbit-sentence span {
+  display: block;
+}
+
+/* One complete semantic copy, visible as a list only in static mode. */
+
+.welcome-landing #seal-orbit[data-mode="animated"] .orbit-reading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.welcome-landing #seal-orbit[data-mode="static"] .orbit-title,
+.welcome-landing #seal-orbit[data-mode="static"] .orbit-track {
+  display: none;
+}
+
+.welcome-landing #seal-orbit[data-mode="static"] .orbit-reading {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 2rem));
+  max-height: min(calc(58svh - 1rem), var(--static-list-height, 55svh));
+  padding: 0.25rem 0.75rem 0.75rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  color: var(--welcome-seal-reading);
+  scrollbar-width: thin;
+}
+
+.welcome-landing #seal-orbit .orbit-reading h2 {
+  margin: 0 0 1.125rem;
+  color: var(--welcome-seal-reading);
+  font-family: "OrbitSerif", SimSun, serif;
+  font-size: clamp(1.3125rem, 5.8vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.welcome-landing #seal-orbit .orbit-reading ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.875rem;
+}
+
+.welcome-landing #seal-orbit .orbit-reading li {
+  display: grid;
+  gap: 3px;
+  text-align: center;
+}
+
+.welcome-landing #seal-orbit .reading-label {
+  color: var(--welcome-seal-reading-label);
+  font-family: "OrbitSans", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.welcome-landing #seal-orbit .reading-sentence {
+  color: var(--welcome-seal-reading);
+  font-family: "OrbitSerif", SimSun, serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+@media (max-width: 47.9375rem) {
+  .welcome-cursor-hint {
+    right: 1.125rem;
+  }
+}
+
+/* ==== owner 2026-11-24: cartoon hero refresh (start-cover palette) ==========
+ *
+ * Five owner-requested changes, all scoped to the student workspace shell
+ * (`.app-body--wash`) so other routes / the gate frames are untouched:
+ *
+ *  1. the folder-tab strip recolours to the start-cover blue — the tab
+ *     SHAPE (raised geometry, active keyline, radius) is unchanged, only
+ *     the ink hue shifts to blue and the active keyline picks up yellow;
+ *  2. the hero card goes white with a two-tone hard cartoon shadow
+ *     (-4px 4px yellow 30% / +4px 4px blue 28%, zero blur);
+ *  3. tag colours split: the status eyebrow is a BLUE pill, the key
+ *     CTA is YELLOW (the "重点引导");
+ *  4. the page ground is a very faint left-yellow → right-blue wash;
+ *  5. corner bubbles + three irregular yellow→blue waves ride behind
+ *     the content at the page bottom (see components/shell/ShellBackdrop).
+ *
+ * Overrides sit AFTER the base `.app-tabbar` / `.folder-tab` / `.hero`
+ * rules (source order) and gain specificity from `.app-body--wash`. */
+.app-body--wash {
+  position: relative;
+  background: linear-gradient(
+    96deg,
+    var(--shell-wash-yellow) 0%,
+    var(--shell-wash-mid) 46%,
+    var(--shell-wash-blue) 100%
+  );
+}
+
+/* The backdrop lives behind the content: topbar / tabbar / main are
+ * lifted above it, so the bubbles and waves never occlude interactive
+ * surfaces. `overflow: hidden` keeps the corner bubbles from scrolling
+ * the page. */
+.shell-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-body--wash > .app-topbar,
+.app-body--wash > .app-tabbar,
+.app-body--wash > .app-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* The topbar hosts floating layers (the 切换账号 popover and its fixed
+ * scrim). Both it and the main column sat at z-index 1, so the later
+ * main column painted OVER the open menu and swallowed its clicks
+ * (owner report 2026-12-01). The bar must own the higher plane. */
+.app-body--wash > .app-topbar {
+  z-index: 3;
+}
+
+.shell-bubble {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  opacity: 0.85;
+}
+
+.shell-bubble--blue-tl {
+  width: 170px;
+  height: 170px;
+  top: -70px;
+  left: -50px;
+  background: radial-gradient(circle at 32% 28%, var(--cq-blue-soft), color-mix(in oklab, var(--cq-blue-soft) 70%, var(--surface-1)));
+}
+
+.shell-bubble--yellow-tr {
+  width: 150px;
+  height: 150px;
+  top: -48px;
+  right: -38px;
+  background: radial-gradient(circle at 30% 30%, var(--cq-yellow-soft), color-mix(in oklab, var(--cq-yellow-soft) 70%, var(--surface-1)));
+}
+
+.shell-bubble--yellow-mid {
+  width: 96px;
+  height: 96px;
+  top: 38%;
+  right: 4%;
+  opacity: 0.7;
+  background: radial-gradient(circle at 30% 30%, var(--cq-yellow-soft), color-mix(in oklab, var(--cq-yellow-soft) 70%, var(--surface-1)));
+}
+
+.shell-bubble--blue-br {
+  width: 200px;
+  height: 200px;
+  right: -70px;
+  bottom: 160px;
+  opacity: 0.75;
+  background: radial-gradient(circle at 32% 28%, var(--cq-blue-soft), color-mix(in oklab, var(--cq-blue-soft) 70%, var(--surface-1)));
+}
+
+@media (max-width: 40rem) {
+  .shell-bubble {
+    opacity: 0.35;
+  }
+  .shell-bubble--blue-tl { width: 120px; height: 120px; }
+  .shell-bubble--yellow-tr { width: 100px; height: 100px; }
+  .shell-bubble--blue-br { width: 140px; height: 140px; }
+}
+
+.shell-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(180px, 28vh, 360px);
+  display: block;
+}
+
+.shell-waves__layer--1 { opacity: 0.5; }
+.shell-waves__layer--2 { opacity: 0.6; }
+.shell-waves__layer--3 { opacity: 0.72; }
+
+/* --- tabbar → solid mockup royal blue; active = white pill ---------------- */
+@media (min-width: 40rem) {
+  .app-body--wash .app-tabbar {
+    background: var(--cq-pop-blue);
+    border-bottom: 1px solid var(--cq-pop-blue-deep);
+  }
+
+  .app-body--wash .folder-tab {
+    background: transparent;
+    border-color: transparent;
+    color: color-mix(in oklab, var(--surface-1) 88%, transparent);
+  }
+
+  .app-body--wash .folder-tab:hover {
+    background: color-mix(in oklab, var(--surface-1) 14%, transparent);
+    color: var(--surface-1);
+  }
+
+  /* Active tab reads as a white pill on the blue bar (mockup): white fill,
+   * blue label, fully rounded, no keyline / no raised transform. */
+  .app-body--wash .folder-tab[aria-current="page"] {
+    background: var(--surface-1);
+    color: var(--cq-pop-blue);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .app-body--wash .folder-tab:focus-visible {
+    outline-color: var(--cq-pop-yellow);
+  }
+
+  .app-body--wash .folder-tab .folder-tab-icon {
+    color: currentColor;
+  }
+
+  .app-body--wash .folder-tab[aria-current="page"] .folder-tab-icon {
+    color: var(--cq-pop-blue);
+  }
+
+  .app-body--wash .folder-tab-disabled {
+    background: transparent;
+    color: color-mix(in oklab, var(--surface-1) 45%, transparent);
+  }
+}
+
+/* --- hero card → white + soft blue projection (mockup) ---------------------
+ * Tag colour split (owner spec): BLUE = status, YELLOW = key guidance.
+ *   - `.hero-eyebrow` default = blue status text; add `--guidance` for the
+ *     onboarding/empty hero's yellow guidance label.
+ *   - `.hero-cta` default = blue outline button; add `--guidance` for the
+ *     onboarding hero's filled yellow CTA.
+ *   - mini-rail: done = blue, current = yellow (the step to act on),
+ *     future = quiet grey. */
+.hero {
+  background: var(--surface-1);
+  box-shadow: 0 6px 18px var(--hero-shadow-blue);
+  border: 1px solid color-mix(in oklab, var(--cq-pop-blue) 12%, var(--surface-1));
+}
+
+/* Eyebrow = coloured text with a small dot marker (no pill). `currentColor`
+ * keeps the dot and text in lockstep; `--guidance` flips both to yellow. */
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--cq-pop-blue);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.hero-eyebrow::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.hero-eyebrow--guidance {
+  color: var(--cq-pop-yellow);
+}
+
+/* Preview-only ordinal badge (①/②/③) replaces the dot so the 3-up review
+ * mirrors the mockup exactly; hidden on the real single hero. The NUMBER
+ * takes the eyebrow's colour (currentColor) — yellow for the guidance
+ * hero, blue for the status heroes — so the ordinal tracks the title
+ * colour; the circle is a faint tint of that same colour for shape. */
+.hero-eyebrow-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, currentColor 16%, var(--surface-1));
+  color: currentColor;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hero-eyebrow--with-badge::before {
+  display: none;
+}
+
+/* Default hero CTA = blue outline (status/active heroes). Overrides
+ * `.btn-primary`'s blue fill; keeps `.btn` geometry. */
+.hero-cta.btn-primary {
+  background: var(--surface-1);
+  color: var(--cq-pop-blue);
+  border: 1px solid var(--cq-pop-blue);
+  box-shadow: none;
+}
+
+.hero-cta.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cq-pop-blue) 8%, var(--surface-1));
+  color: var(--cq-pop-blue);
+}
+
+.hero-cta.btn-primary:active:not(:disabled) {
+  background: color-mix(in oklab, var(--cq-pop-blue) 16%, var(--surface-1));
+}
+
+/* Guidance CTA (onboarding/empty hero) = filled yellow. */
+.hero-cta--guidance.btn-primary {
+  background: var(--cq-pop-yellow);
+  color: var(--cq-pop-blue-ink);
+  border-color: var(--cq-pop-amber);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--cq-pop-amber) 55%, transparent);
+}
+
+.hero-cta--guidance.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--surface-1) 12%, var(--cq-pop-yellow));
+  color: var(--cq-pop-blue-ink);
+}
+
+.hero-cta--guidance.btn-primary:active:not(:disabled) {
+  background: color-mix(in oklab, var(--cq-pop-amber) 32%, var(--cq-pop-yellow));
+}
+
+/* Mini rail: done = blue, current = yellow (act-here guidance), future = grey. */
+.mini-rail-seg {
+  background: color-mix(in oklab, var(--cq-pop-blue) 8%, var(--surface-1));
+}
+
+.mini-rail-seg[data-state="done"] {
+  background: var(--cq-pop-blue);
+}
+
+.mini-rail-seg[data-state="current"] {
+  background: var(--cq-pop-yellow);
+}
+
+/* --- student content cards (cartoon restyle) — student shell only ----------
+ * Scoped to `.app-body--wash` so teacher / admin / campus surfaces keep
+ * their calm workstation grammar (design-system §10/§11: never gamify
+ * Admin). One card family on the wash: every grouping that is NOT itself
+ * a grid of discrete cards becomes a white card with a soft blue
+ * projection, matching the hero.
+ *
+ *   - `.section`           → the card (padding + surface + shadow + keyline)
+ *   - `.section:has(.task-grid)` → stays on the page ground: the task
+ *                            cards ARE the discrete surface there, so the
+ *                            wrapper is just a heading label (no nested
+ *                            card frame).
+ *   - `.section .section` / `.section .panel` → inner blocks go flat so a
+ *                            carded section never stacks a second card or
+ *                            doubles its padding.
+ *   - `.task-card` / top-level `.panel` → inherit the soft elevation so
+ *                            standalone cards read as the same family.
+ * Rarity accents (border + wash) are preserved: these rules touch only
+ * `box-shadow` on `.task-card`, never its `border-color` / `background`. */
+.app-body--wash .section {
+  background: var(--surface-1);
+  border: 1px solid color-mix(in oklab, var(--cq-pop-blue) 10%, var(--surface-1));
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: 0 4px 14px var(--hero-shadow-blue);
+}
+
+.app-body--wash .section:has(.task-grid) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+/* Standalone panels join the family; the `.section .panel` rule below is
+ * more specific, so a panel nested in a carded section still goes flat. */
+.app-body--wash .panel {
+  border-color: color-mix(in oklab, var(--cq-pop-blue) 10%, var(--surface-1));
+  box-shadow: 0 4px 14px var(--hero-shadow-blue);
+}
+
+.app-body--wash .section .section,
+.app-body--wash .section .panel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.app-body--wash .task-card {
+  box-shadow: 0 4px 14px var(--hero-shadow-blue);
+}
+
+.app-body--wash .task-card:hover,
+.app-body--wash .task-card:focus-within {
+  box-shadow: 0 6px 20px var(--hero-shadow-blue);
+}
+
+/* In-card accents track the cartoon palette (wash-scoped). Semantic
+ * success/warning keep their meaning (design-system §12: color never
+ * carries meaning alone — the badge text is the cue); only the
+ * `--primary`-derived status accents shift to the mockup royal blue so
+ * progress fills, info nodes, and unread dots read as one family with
+ * the hero and tabbar. */
+.app-body--wash .goal-rail {
+  background: color-mix(in oklab, var(--cq-pop-blue) 12%, var(--surface-2));
+}
+
+.app-body--wash .goal-rail-fill {
+  background: var(--cq-pop-blue);
+}
+
+.app-body--wash .goal-rail-node[data-reached="true"] {
+  background: var(--cq-pop-blue);
+}
+
+.app-body--wash .claim-row[data-tone="info"] .claim-node {
+  background: var(--cq-pop-blue);
+}
+
+.app-body--wash .dash-note[data-unread="true"] .dash-note-title::before {
+  background: var(--cq-pop-blue);
+}
+
+/* ==== owner 2026-11-26: poster-collage home (我的主页) ======================
+ *
+ * The owner's homepage design mockup (海报拼接版) applied to the REAL
+ * dashboard content. Scope: `.home-poster` wraps only (student)/page.tsx,
+ * so the tasks / rankings / rewards / teacher / admin surfaces keep the
+ * existing cartoon wash grammar. Every ribbon / watermark / vertical label
+ * is decorative (aria-hidden in the markup); no copy, section order, or
+ * loading/empty/error triad changes.
+ *
+ * Grammar taken from the mockup: cream paper + grain ground, a mint
+ * editorial band with halftone dots / taped collage photo / torn edge,
+ * glassy poster tiles with diagonal ribbons + giant serif watermarks,
+ * hard-shadow pill CTAs, and glass summary cards with circular arrows. */
+:root {
+  --poster-paper: #faf8f3;
+  --poster-mint: #e6f2ee;
+  --poster-mint-deep: #0d9488;
+  --poster-cyan: #d6f3f6;
+  --poster-cyan-deep: #0e8a96;
+  --poster-ochre: #f4b942;
+  --poster-ochre-deep: #c48814;
+  --poster-stone: #cfcbc0;
+  --poster-ink: #1a1917;
+  --poster-ink-muted: #5c5852;
+  --poster-green: #059669;
+  /* Owner 2026-11-26 state palette: 进行中=黄, 已完成=绿, 退回=蓝. */
+  --poster-yellow: #f9e7ae;
+  --poster-yellow-deep: #b8801b;
+  --poster-blue: #d8e7f7;
+  --poster-blue-deep: #3f6da6;
+  --poster-green-soft: #d8ebdf;
+  --poster-green-deep: #2f7b52;
+  --poster-serif: Georgia, "Songti SC", "SimSun", serif;
+}
+
+/* Paper ground replaces the yellow→blue wash on the homepage only; the
+ * cartoon bubbles/waves would fight the grain, so they stay home-free. */
+.app-body--wash:has(.home-poster) {
+  background: var(--poster-paper);
+  background-image: radial-gradient(rgba(26, 25, 23, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.app-body--wash:has(.home-poster) .shell-backdrop {
+  display: none;
+}
+
+.home-poster {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+  /* NEVER clip x here (owner 2026-11-26): clipping on this content-width
+   * box cut the full-bleed band back to the content edges — the layout rect
+   * still measured viewport-wide, which is why the numbers looked right
+   * while two cream strips stayed on screen. The blobs now start at 0
+   * instead, so nothing overflows and no clipping is needed. */
+  overflow: visible;
+}
+
+/* Soft ambient blobs behind the board (the mockup's glassmorphism depth). */
+.home-poster::before,
+.home-poster::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-poster::before {
+  width: 280px;
+  height: 280px;
+  top: 240px;
+  left: 0;
+  background: rgba(13, 148, 136, 0.12);
+}
+
+.home-poster::after {
+  width: 300px;
+  height: 300px;
+  top: 520px;
+  right: 0;
+  background: rgba(244, 185, 66, 0.14);
+}
+
+.home-poster > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- editorial mint band: copy + taped collage photo + torn edge ---------- */
+/* Full-bleed (owner 2026-11-26): the homepage main drops its 64rem cap and
+ * the band cancels the gutter, so the mint reaches both viewport edges as in
+ * the mockup instead of leaving two empty cream columns beside it. */
+.app-body--wash:has(.home-poster) .app-main {
+  --home-gutter: clamp(1rem, 4vw, 5rem);
+  max-width: none;
+  padding: 0 var(--home-gutter) var(--space-7);
+}
+
+/* No max-width cap on .home-poster: a cap re-insets the band on wide
+ * screens and brings back the two cream strips the owner rejected. */
+
+.home-poster .page-head {
+  position: relative;
+  overflow: hidden;
+  margin: 0 calc(-1 * var(--home-gutter, var(--space-4))) 0;
+  padding: var(--space-6) var(--home-gutter, var(--space-4)) var(--space-7);
+  background: var(--poster-mint);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+
+/* Halftone dot overlay on the right two-thirds of the band, fading in from
+ * the left so there is no hard vertical seam against the flat mint. */
+.home-poster .page-head::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 66%;
+  background-image: radial-gradient(rgba(13, 148, 136, 0.16) 1.5px, transparent 1.5px);
+  background-size: 7px 7px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  pointer-events: none;
+}
+
+.home-poster .page-head > * {
+  position: relative;
+  z-index: 1;
+}
+
+.home-poster .page-head-copy {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.home-poster .page-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: rgba(26, 25, 23, 0.75);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.home-poster .page-breadcrumb .crumb-current {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home-poster .page-breadcrumb .crumb-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--poster-mint-deep);
+}
+
+/* Mobile-only innovation entry (owner 2026-11-27): the narrow band keeps
+ * the frozen 5-slot bottom nav, so the homepage carries 创新创业 beside
+ * the 首页 crumb — the frosted capsule from the back-link reference
+ * (translucent glass fill, hairline white stroke, inset highlight, soft
+ * teal projection). Desktop never renders it: the folder-tab strip
+ * already owns this destination there. */
+.home-poster .page-breadcrumb .home-innovation-pill {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .home-poster .page-breadcrumb .home-innovation-pill {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+    border-radius: 999px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.55),
+      rgba(214, 238, 231, 0.5)
+    );
+    color: var(--poster-ink);
+    font-size: var(--text-sm);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    box-shadow:
+      0 10px 22px -12px rgba(13, 148, 136, 0.4),
+      0 2px 6px rgba(26, 25, 23, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    transition:
+      box-shadow var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .home-poster .page-breadcrumb .home-innovation-pill:hover {
+    color: var(--poster-ink);
+    text-decoration: none;
+    transform: translateY(var(--lift-hover));
+    box-shadow:
+      0 14px 26px -12px rgba(13, 148, 136, 0.46),
+      0 3px 8px rgba(26, 25, 23, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .home-poster .page-breadcrumb .home-innovation-pill:focus-visible {
+    outline: 2px solid var(--poster-ink);
+    outline-offset: 2px;
+  }
+}
+
+.home-poster .page-title {
+  color: var(--poster-ink);
+  font-size: clamp(1.85rem, 4.2vw, 2.95rem);
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.22;
+  text-wrap: pretty;
+}
+
+.home-poster .page-title .title-dot {
+  color: var(--poster-mint-deep);
+}
+
+.home-poster .page-title .serif {
+  font-family: var(--poster-serif);
+  font-weight: 500;
+}
+
+.home-poster .page-title .italic-accent {
+  font-family: var(--poster-serif);
+  font-style: italic;
+  font-weight: 700;
+}
+
+.home-poster .page-title .accent-underline {
+  text-decoration: underline;
+  text-decoration-color: var(--poster-ochre);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 4px;
+}
+
+.home-poster .page-title .title-break {
+  display: none;
+}
+
+.home-poster .page-title .title-group {
+  white-space: nowrap;
+}
+
+/* Desktop: the descriptive half stays on one line (owner 2026-11-28);
+ * the narrow band keeps natural wrapping so it cannot overflow. Avoid the
+ * welcome screen's global .title-line, which is nowrap everywhere. */
+@media (min-width: 40rem) {
+  .home-poster .page-title .poster-title-desc {
+    display: inline-block;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 40rem) {
+  .home-poster .page-title .title-break {
+    display: block;
+  }
+}
+
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+/* Mockup stacks the label above its links. */
+.quick-links-label {
+  flex-basis: 100%;
+  color: rgba(26, 25, 23, 0.7);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--poster-ink);
+  font-size: var(--text-md);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.quick-link:hover {
+  color: var(--poster-cyan-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.quick-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+}
+
+.quick-dot--ochre {
+  background: var(--poster-ochre);
+}
+
+.quick-dot--cyan {
+  background: var(--poster-cyan-deep);
+}
+
+.quick-dot--green {
+  background: var(--poster-green);
+}
+
+.collage-photo-frame {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+  justify-self: center;
+  transform: rotate(-1.8deg);
+  transition: transform 0.35s ease;
+}
+
+.collage-photo-frame:hover {
+  transform: rotate(0deg) scale(1.015);
+}
+
+.collage-photo-mat {
+  background: var(--poster-paper);
+  padding: 0.6rem;
+  border: 1px solid rgba(26, 25, 23, 0.1);
+  box-shadow: 0 18px 32px -12px rgba(26, 25, 23, 0.28);
+}
+
+.collage-photo-mat img {
+  display: block;
+  width: 100%;
+  height: 13rem;
+  object-fit: cover;
+  object-position: center;
+}
+
+.tape-strip {
+  position: absolute;
+  width: 88px;
+  height: 22px;
+  background: rgba(250, 248, 243, 0.78);
+  border: 1px solid rgba(26, 25, 23, 0.08);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+  transform: rotate(-14deg);
+  z-index: 2;
+}
+
+.tape-strip--top {
+  top: -10px;
+  left: 2rem;
+}
+
+.tape-strip--bottom {
+  bottom: -10px;
+  right: 2rem;
+  transform: rotate(8deg);
+}
+
+/* The blanket `.page-head > * { position: relative }` rule above would
+ * otherwise pull the torn edge back INTO flow (that is what made the zigzag
+ * float mid-band), so pin it with the higher-specificity child selector. */
+.home-poster .page-head > .torn-edge-wrap {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  line-height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.torn-edge-wrap svg {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+
+@media (min-width: 48rem) {
+  .home-poster .page-head {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .collage-photo-frame {
+    justify-self: end;
+  }
+}
+
+@media (min-width: 64rem) {
+  .home-poster .page-head {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .home-poster .page-head {
+    padding: var(--space-5) var(--home-gutter, var(--space-3)) var(--space-7);
+  }
+}
+
+/* --- poster tile + glass card primitives ---------------------------------- */
+.home-poster .poster-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  /* Doc parameters, verbatim: blur(16px) saturate(140%). The crystalline
+   * feel needs BOTH this filter and translucent fills — solid fills (my
+   * previous anti-grey fix) are what flattened it. Prefix order matters:
+   * the unprefixed declaration must come LAST or the build keeps only the
+   * -webkit- alias (inert in Chrome/Edge). */
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    0 14px 36px -8px rgba(13, 148, 136, 0.14),
+    0 4px 12px rgba(26, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+}
+
+.home-poster .poster-tile:hover {
+  transform: translateY(-6px);
+  box-shadow:
+    0 24px 48px -10px rgba(13, 148, 136, 0.22),
+    0 10px 20px rgba(26, 25, 23, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.home-poster .poster-ribbon {
+  position: absolute;
+  top: 1.4rem;
+  right: -3.4rem;
+  transform: rotate(24deg);
+  padding: 4px 48px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(26, 25, 23, 0.08);
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-poster .poster-watermark {
+  position: absolute;
+  right: 1.5rem;
+  bottom: -1.4rem;
+  z-index: 0;
+  color: var(--poster-ochre);
+  font-family: var(--poster-serif);
+  font-size: 7rem;
+  font-weight: 900;
+  line-height: 0.85;
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-poster .vertical-label {
+  position: absolute;
+  left: 1rem;
+  top: 1.4rem;
+  writing-mode: vertical-rl;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(26, 25, 23, 0.6);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* --- STEP 01 banner (doc #card-step-1) — always on the board --------------- */
+.home-poster .step-one {
+  padding: var(--space-6);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.home-poster .step-one-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.home-poster .step-one-copy {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+}
+
+.home-poster .step-one-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #fff6df;
+  border: 1px solid #f4b942;
+  color: #9a6700;
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.home-poster .step-one-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: clamp(1.4rem, 2.4vw, 1.875rem);
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+}
+
+.home-poster .step-one-title em {
+  font-family: var(--poster-serif);
+  font-style: italic;
+  font-weight: 700;
+  color: #c48814;
+}
+
+.home-poster .step-one-sub {
+  margin: 0;
+  color: var(--poster-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.home-poster .step-one-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: #f4b942;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 900;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.home-poster .step-one-cta:hover {
+  background: #eab035;
+}
+
+.home-poster .step-one-cta:active {
+  transform: translateY(2px);
+}
+
+.home-poster .step-one-cta svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.home-poster .step-one .poster-watermark {
+  right: 4rem;
+  bottom: -1.5rem;
+  color: var(--poster-ochre);
+  font-size: 180px;
+}
+
+.home-poster .step-one .vertical-label {
+  display: none;
+  color: #c48814;
+}
+
+@media (min-width: 48rem) {
+  .home-poster .step-one.poster-tile {
+    padding-left: 3.2rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .home-poster .step-one .poster-watermark {
+    right: 1rem;
+    font-size: 130px;
+  }
+}
+
+/* --- hero → the featured poster (one per next-action variant) ------------- */
+/* Translucent tints = doc's bg-white/75, #D6F3F6/75, #E6F2EE/80 recipe,
+ * re-hued to the owner's 黄/蓝/绿 state palette. */
+.home-poster .hero.poster-tile {
+  padding: var(--space-6);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+/* Hero status grounds follow the claim tiles (owner 2026-11-27): a lighter
+ * base with one very quiet left→right deepening — no gloss layers. */
+.home-poster .hero[data-variant="active"] {
+  background: linear-gradient(
+    90deg,
+    rgba(250, 239, 205, 0.66) 0%,
+    rgba(247, 227, 163, 0.8) 100%
+  );
+}
+
+.home-poster .hero[data-variant="revision"] {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 238, 251, 0.66) 0%,
+    rgba(207, 226, 246, 0.8) 100%
+  );
+}
+
+.home-poster [data-variant="active"] .poster-ribbon {
+  background: #e0a52a;
+  color: var(--poster-ink);
+  transform: rotate(32deg);
+}
+
+.home-poster [data-variant="revision"] .poster-ribbon {
+  background: var(--poster-blue-deep);
+  color: #fff;
+  transform: rotate(32deg);
+}
+
+.home-poster [data-variant="done"] .poster-ribbon {
+  background: var(--poster-green-deep);
+  color: #fff;
+  transform: rotate(32deg);
+}
+
+.home-poster [data-variant="active"] .poster-watermark {
+  color: var(--poster-yellow-deep);
+}
+
+.home-poster [data-variant="revision"] .poster-watermark {
+  color: var(--poster-blue-deep);
+}
+
+.home-poster [data-variant="done"] .poster-watermark {
+  color: var(--poster-green-deep);
+}
+
+.home-poster .hero .vertical-label,
+.home-poster .claim-row .vertical-label {
+  display: none;
+}
+
+/* Mockup hero title: bold, one comfortable line inside the half-width tile. */
+.home-poster .hero-title {
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.35;
+  padding-right: 4rem;
+}
+
+@media (max-width: 63.99rem) {
+  .home-poster .hero-title {
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .home-poster .hero.poster-tile,
+  .home-poster .claim-row.poster-tile {
+    padding-left: 3.2rem;
+  }
+
+  .home-poster .vertical-label {
+    display: block;
+  }
+
+  /* Mockup grammar: the poster column stacks its copy and puts the CTA at
+   * the bottom-right corner (the base hero keeps CTA in a right-hand
+   * column, which squeezed the title into two lines). */
+  .home-poster .hero:not(.hero-loading) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .home-poster .hero:not(.hero-loading) .hero-cta {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: end;
+  }
+}
+
+/* Eyebrow → pill badge (dot keeps the status colour, text keeps the cue). */
+.home-poster .hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: start;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+  font-weight: 800;
+}
+
+.home-poster .hero-eyebrow::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--poster-cyan-deep);
+}
+
+.home-poster .hero-eyebrow--guidance {
+  border-color: var(--poster-ochre);
+  background: #fff6df;
+  color: #9a6700;
+}
+
+.home-poster .hero-eyebrow--guidance::before {
+  background: var(--poster-ochre);
+}
+
+.home-poster .hero[data-variant="revision"] .hero-eyebrow {
+  color: var(--poster-green);
+}
+
+/* CTA → hard-shadow pill (the mockup's 3px ink projection). */
+.home-poster .hero-cta.btn-primary {
+  justify-self: start;
+  padding: 0.7rem 1.5rem;
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+  font-weight: 900;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+}
+
+.home-poster .hero-cta.btn-primary:hover:not(:disabled) {
+  background: #fff;
+  color: var(--poster-ink);
+  box-shadow: 4px 4px 0 var(--poster-ink);
+}
+
+.home-poster .hero-cta.btn-primary:active:not(:disabled) {
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+  box-shadow: 2px 2px 0 var(--poster-ink);
+}
+
+.home-poster .hero-cta--guidance.btn-primary,
+.home-poster .hero-cta--guidance.btn-primary:hover:not(:disabled),
+.home-poster .hero-cta--guidance.btn-primary:active:not(:disabled) {
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  border-color: var(--poster-ink);
+}
+
+/* Mini rail keeps its done/current/future grammar, retinted to the poster
+ * palette: done = ink, current = ochre, future = quiet paper. */
+.home-poster .mini-rail-seg {
+  background: rgba(250, 248, 243, 0.6);
+  border: 1px solid rgba(26, 25, 23, 0.2);
+}
+
+.home-poster .mini-rail-seg[data-state="done"] {
+  background: var(--poster-ink);
+  border-color: var(--poster-ink);
+}
+
+.home-poster .mini-rail-seg[data-state="current"] {
+  background: var(--poster-ochre);
+  border-color: var(--poster-ink);
+}
+
+/* --- claims → a grid of poster tiles (the section wrapper goes flat) ------ */
+.home-poster > .section:has(.claim-rows),
+.home-poster > .section:has(.task-grid) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.home-poster .claim-rows {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .home-poster .claim-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Status tiles (owner 2026-11-27): no gloss tricks — a slightly lighter
+ * status ground with one very quiet left→right deepening. --claim-from /
+ * --claim-to carry the two ends per state. */
+.home-poster .claim-row.poster-tile {
+  height: 100%;
+  padding: var(--space-4);
+  background: linear-gradient(
+    90deg,
+    var(--claim-from) 0%,
+    var(--claim-to) 100%
+  );
+}
+
+.home-poster .claim-row[data-tone="info"].poster-tile {
+  --claim-from: rgba(250, 239, 205, 0.66);
+  --claim-to: rgba(247, 227, 163, 0.8);
+}
+
+.home-poster .claim-row[data-tone="warning"].poster-tile {
+  --claim-from: rgba(226, 238, 251, 0.66);
+  --claim-to: rgba(207, 226, 246, 0.8);
+}
+
+.home-poster .claim-row[data-tone="success"].poster-tile {
+  --claim-from: rgba(227, 241, 233, 0.66);
+  --claim-to: rgba(203, 229, 213, 0.8);
+}
+
+/* Status pills follow each poster's state hue instead of the site's
+ * cyan/amber defaults, so no card mixes a yellow ground with a teal pill. */
+.home-poster .claim-row[data-tone="info"] .badge {
+  background: #fff8dc;
+  border-color: #d9b45a;
+  color: #6f4d0e;
+}
+
+.home-poster .claim-row[data-tone="warning"] .badge {
+  background: #eef4fd;
+  border-color: #9dbde0;
+  color: #2c5480;
+}
+
+.home-poster .claim-row[data-tone="success"] .badge {
+  background: #ecf7f0;
+  border-color: #94c9ab;
+  color: #235f3f;
+}
+
+/* --- points + rank → the glass summary strip ------------------------------ */
+.home-poster .home-summary .section {
+  padding: var(--space-5);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  /* Doc .glass-card: blur(14px) saturate(135%). */
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    0 4px 10px rgba(26, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Summary heads read as the mockup's micro label (small caps, wide tracking)
+ * rather than a normal section title. */
+.home-poster .home-summary .section-title,
+.home-poster .home-summary .metric-label {
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.home-poster .home-summary .stat-focus {
+  font-size: var(--text-2xl);
+  font-weight: 900;
+}
+
+.home-poster .home-summary .section[aria-label="积分与奖励"] {
+  background: rgba(234, 227, 212, 0.55);
+}
+
+.home-poster .home-summary .section[aria-label="本月排名"],
+.home-poster .home-summary .section[aria-label="最近通知"] {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.home-poster .circle-arrow-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.home-poster .circle-arrow-btn:hover {
+  transform: translateX(3px);
+}
+
+.home-poster .circle-arrow-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.home-poster .circle-arrow-btn--ochre {
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  border: 1px solid var(--poster-ink);
+}
+
+/* --- remaining home sections → glass cards; task cards join the tiles ----- */
+.home-poster > .section {
+  padding: var(--space-5);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.home-poster .task-card {
+  border-radius: 20px;
+  box-shadow:
+    0 14px 36px -8px rgba(13, 148, 136, 0.14),
+    0 4px 12px rgba(26, 25, 23, 0.06);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+}
+
+.home-poster .task-card:hover,
+.home-poster .task-card:focus-within {
+  transform: translateY(-6px);
+  box-shadow:
+    0 26px 54px -14px color-mix(in oklab, var(--task-tint) 34%, transparent),
+    0 10px 22px rgba(26, 25, 23, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.home-poster .goal-rail {
+  background: rgba(250, 248, 243, 0.7);
+}
+
+.home-poster .goal-rail-fill {
+  background: var(--poster-mint-deep);
+}
+
+.home-poster .goal-rail-node[data-reached="true"] {
+  background: var(--poster-mint-deep);
+}
+
+.home-poster .claim-row[data-tone="info"] .claim-node {
+  background: var(--poster-cyan-deep);
+}
+
+.home-poster .dash-note[data-unread="true"] .dash-note-title::before {
+  background: var(--poster-mint-deep);
+}
+
+@media (max-width: 40rem) {
+  .home-poster .poster-watermark {
+    font-size: 5rem;
+    right: 1rem;
+  }
+
+  .home-poster .poster-ribbon {
+    font-size: 9px;
+    right: -3.8rem;
+  }
+
+  .home-poster .hero.poster-tile {
+    padding: var(--space-5);
+  }
+}
+
+/* --- strict mockup layout: 12-col poster board + 3-up glass summary --------
+ * The hero and EVERY claim live in one grid (guidance = full-width banner,
+ * active/revision = half-width posters); the summary strip takes points /
+ * rank / notifications as three glass cards. */
+.home-board-section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.board-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.board-eyebrow {
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+}
+
+.board-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--poster-mint-deep);
+}
+
+.board-count {
+  color: var(--poster-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.home-board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.home-board > * {
+  grid-column: span 12;
+}
+
+@media (min-width: 48rem) {
+  .home-board > .hero[data-variant="active"],
+  .home-board > .hero[data-variant="revision"],
+  .home-board > .claim-row-link {
+    grid-column: span 6;
+  }
+}
+
+/* Claim posters reuse the hero grammar: pill badge, progress rail, hard-
+ * shadow CTA chip (the whole tile is the link, so the chip is a span). */
+.home-poster .claim-row.poster-tile {
+  padding: var(--space-5);
+}
+
+.home-poster .claim-row-main {
+  display: grid;
+  gap: var(--space-2);
+  /* Keep the badge/title clear of the diagonal ribbon's corner. */
+  padding-right: 2.5rem;
+}
+
+.home-poster .claim-row-top {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+/* Mockup: status pill sits above the title; both clear the ribbon corner. */
+.home-poster .claim-row-top .badge {
+  order: -1;
+}
+
+.home-poster .claim-row-top .claim-title {
+  font-size: var(--text-xl);
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.home-poster .claim-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.home-poster .claim-reward {
+  color: rgba(26, 25, 23, 0.75);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.home-poster .claim-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+}
+
+.home-poster .claim-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 900;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+}
+
+.home-poster .claim-cta svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  transition: transform 0.2s ease;
+}
+
+.home-poster .claim-row-link:hover .claim-cta svg {
+  transform: translateX(3px);
+}
+
+.home-poster .claim-row-link:hover .claim-cta {
+  background: #fff;
+}
+
+@media (min-width: 48rem) {
+  .home-poster .home-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}
+
+.home-poster .home-summary .section {
+  align-content: start;
+}
+
+.home-poster .home-summary .section[aria-label="最近通知"] {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* --- homepage chrome follows the mockup too: cream bar + pill tabs -------- */
+/* Doc brand lockup (crest). Hidden by default so the rest of the shell keeps
+ * its plain wordmark; the homepage opts in. */
+.brand-crest {
+  display: none;
+}
+
+.app-body--wash:has(.home-poster) .app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.app-body--wash:has(.home-poster) .brand-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  flex-shrink: 0;
+}
+
+.app-body--wash:has(.home-poster) .brand-crest svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.app-body--wash:has(.home-poster) .brand-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+/* Owner 2026-11-28: "SCNU" sub-line under 智汇华师. Hidden by default
+ * (transient frames keep a plain wordmark); shown in the poster
+ * workspace (student + teacher + innovation) and the pre-resolve wait
+ * frame, matching where the crest is visible. */
+.brand-sub {
+  display: none;
+}
+
+.app-body--wash:has(.home-poster) .brand-sub,
+.app-body--wash[data-poster-wait="true"] .brand-sub {
+  display: block;
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  color: var(--poster-mint-deep);
+  text-transform: uppercase;
+}
+
+/* Owner 2026-11-26 (measured on their machine: viewport 1528, band 1513):
+ * the last cream strip on the right was the WINDOWS SCROLLBAR TRACK, not
+ * page background. On the homepage the scrollbar no longer reserves a
+ * gutter, so the band reaches the real window edge. Scrolling itself is
+ * untouched (wheel / touchpad / keyboard all still work). */
+html:has(.home-poster) {
+  scrollbar-width: none;
+}
+
+html:has(.home-poster)::-webkit-scrollbar {
+  display: none;
+}
+
+.app-body--wash:has(.home-poster) .app-topbar {
+  /* Doc header: bg-[#E6F2EE]/95 + backdrop-blur-sm. */
+  background: rgba(230, 242, 238, 0.95);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+}
+
+.app-body--wash:has(.home-poster) .app-brand {
+  color: var(--poster-ink);
+  font-family: var(--poster-serif);
+  font-weight: 900;
+}
+
+.app-body--wash:has(.home-poster) .avatar-chip {
+  background: var(--poster-cyan);
+  color: var(--poster-ink);
+  border-color: rgba(26, 25, 23, 0.15);
+}
+
+.app-body--wash:has(.home-poster) .bell-glyph {
+  color: var(--poster-ink);
+}
+
+@media (min-width: 40rem) {
+  .app-body--wash:has(.home-poster) .app-tabbar {
+    background: var(--poster-mint);
+    border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+  }
+
+  .app-body--wash:has(.home-poster) .folder-tab {
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    color: rgba(26, 25, 23, 0.75);
+  }
+
+  .app-body--wash:has(.home-poster) .folder-tab:hover {
+    background: rgba(250, 248, 243, 0.6);
+    color: var(--poster-ink);
+  }
+
+  .app-body--wash:has(.home-poster) .folder-tab[aria-current="page"] {
+    background: var(--poster-ink);
+    border-color: var(--poster-ink);
+    color: var(--poster-paper);
+    box-shadow: none;
+  }
+
+  .app-body--wash:has(.home-poster) .folder-tab .folder-tab-icon {
+    color: currentColor;
+  }
+}
+
+/* Pre-resolve frames on poster routes (owner 2026-11-27). While /me is in
+ * flight the pages have not mounted `.home-poster`, so the refresh used to
+ * flash the old blue topbar/tabbar and grey bars on the cartoon wash for
+ * the whole resolve window. The shell now flags the route itself, so the
+ * wait frame paints the same paper, cream/mint chrome and mint band the
+ * page is about to paint. */
+.app-body--wash[data-poster-wait="true"] {
+  background: var(--poster-paper);
+  background-image: radial-gradient(rgba(26, 25, 23, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.app-body--wash[data-poster-wait="true"] .shell-backdrop {
+  display: none;
+}
+
+.app-body--wash[data-poster-wait="true"] .app-main {
+  --home-gutter: clamp(1rem, 4vw, 5rem);
+  max-width: none;
+  padding: 0 var(--home-gutter) var(--space-7);
+}
+
+.app-body--wash[data-poster-wait="true"] .app-topbar {
+  background: rgba(230, 242, 238, 0.95);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+}
+
+.app-body--wash[data-poster-wait="true"] .app-brand {
+  color: var(--poster-ink);
+  font-family: var(--poster-serif);
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* The doc lockup (crest + SCNU sub-line) is homepage-gated; the wait frame
+ * opts in too, so the brand does not visibly grow when the page settles. */
+.app-body--wash[data-poster-wait="true"] .brand-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  flex-shrink: 0;
+}
+
+.app-body--wash[data-poster-wait="true"] .brand-crest svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.app-body--wash[data-poster-wait="true"] .brand-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.app-body--wash[data-poster-wait="true"] .avatar-chip.skeleton {
+  background: var(--poster-cyan);
+  border: 1px solid rgba(26, 25, 23, 0.15);
+}
+
+.app-body--wash[data-poster-wait="true"] .bell-glyph {
+  color: var(--poster-ink);
+}
+
+html:has([data-poster-wait="true"]) {
+  scrollbar-width: none;
+}
+
+html:has([data-poster-wait="true"])::-webkit-scrollbar {
+  display: none;
+}
+
+/* Narrow band: the bottom bar belongs to the same poster chrome as the
+ * desktop folder tabs (cream/mint ground, ink pill) instead of the retired
+ * royal-blue cartoon bar. Matches both the settled and waiting states. */
+.app-shell:has(.home-poster) .app-bottomnav,
+.app-shell:has([data-poster-wait="true"]) .app-bottomnav {
+  background: var(--poster-mint);
+  border-top-color: rgba(26, 25, 23, 0.12);
+}
+
+.app-shell:has(.home-poster) .app-bottomnav a,
+.app-shell:has([data-poster-wait="true"]) .app-bottomnav a {
+  color: rgba(26, 25, 23, 0.72);
+}
+
+.app-shell:has(.home-poster) .app-bottomnav a[aria-current="page"],
+.app-shell:has([data-poster-wait="true"]) .app-bottomnav a[aria-current="page"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  border-radius: 999px;
+}
+
+.app-shell:has(.home-poster) .app-bottomnav a:focus-visible,
+.app-shell:has([data-poster-wait="true"]) .app-bottomnav a:focus-visible {
+  outline-color: var(--poster-ink);
+}
+
+@media (min-width: 40rem) {
+  .app-body--wash[data-poster-wait="true"] .app-tabbar {
+    background: var(--poster-mint);
+    border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+  }
+
+  .app-body--wash[data-poster-wait="true"] .folder-tab {
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    color: rgba(26, 25, 23, 0.75);
+  }
+
+  .app-body--wash[data-poster-wait="true"] .folder-tab:hover {
+    background: rgba(250, 248, 243, 0.6);
+    color: var(--poster-ink);
+  }
+
+  .app-body--wash[data-poster-wait="true"] .folder-tab[aria-current="page"] {
+    background: var(--poster-ink);
+    border-color: var(--poster-ink);
+    color: var(--poster-paper);
+    box-shadow: none;
+  }
+}
+
+/* The wait frame's own shape: full-bleed mint band + glass cards. */
+.poster-wait-band {
+  height: 12rem;
+  margin: 0 calc(-1 * var(--home-gutter, 1rem));
+  border-radius: 0;
+  background: rgba(209, 235, 229, 0.8);
+}
+
+.poster-wait-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.poster-wait-card {
+  height: 9.5rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+}
+
+@media (min-width: 48rem) {
+  .poster-wait-band {
+    height: 19.3125rem;
+  }
+}
+
+/* Status dots take a DEEPER shade of their own card's colour (owner
+ * 2026-11-27), instead of the global teal/green tones. */
+.home-poster .claim-row[data-tone="info"] .claim-node {
+  background: var(--poster-yellow-deep);
+}
+
+.home-poster .claim-row[data-tone="warning"] .claim-node {
+  background: var(--poster-blue-deep);
+}
+
+.home-poster .claim-row[data-tone="success"] .claim-node {
+  background: var(--poster-green-deep);
+}
+
+/* --- poster rarity identity (owner 2026-11-27) -------------------------------
+ * The flat wash read as solid. The full glass recipe: a diagonal specular
+ * sheen over a milky rarity tint, a translucent white keyline, an inset top
+ * highlight and a tinted ambient shadow. One `--task-tint` per rarity keeps
+ * the fill, keyline and glow in the same hue. */
+.home-poster .task-card {
+  --task-tint: var(--rarity-normal);
+  border-width: 1.5px;
+  border-color: color-mix(in oklab, var(--task-tint) 24%, rgb(255 255 255 / 0.92));
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.56) 0%,
+      rgb(255 255 255 / 0.05) 30%,
+      rgb(255 255 255 / 0.02) 100%
+    ),
+    color-mix(in oklab, var(--task-tint) 15%, rgb(255 255 255 / 0.22));
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    0 22px 50px -18px color-mix(in oklab, var(--task-tint) 34%, transparent),
+    0 2px 10px rgb(26 25 23 / 0.04),
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    inset 0 -20px 26px -24px rgb(255 255 255 / 0.95),
+    inset 0 0 0 1px color-mix(in oklab, var(--task-tint) 20%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--task-tint) 24%, transparent);
+}
+
+.home-poster .task-card[data-rarity="RARE"] {
+  --task-tint: var(--rarity-rare);
+}
+
+.home-poster .task-card[data-rarity="EPIC"] {
+  --task-tint: var(--rarity-epic);
+}
+
+.home-poster .task-card[data-rarity="LEGENDARY"] {
+  --task-tint: var(--rarity-legendary);
+}
+
+/* The base 1px grey rule above the meta row reads as a hard cut through the
+ * glass (owner 2026-11-27: “断层”). The row already separates itself by its
+ * padding, so the rule is dropped on poster cards. */
+.home-poster .task-card .task-card-meta {
+  border-top-color: transparent;
+}
+
+.home-poster .rarity-badge[data-rarity="NORMAL"] {
+  border-color: color-mix(in oklab, var(--rarity-normal) 60%, var(--border));
+  background: color-mix(in oklab, var(--rarity-normal) 18%, var(--surface-1));
+}
+
+.home-poster .rarity-badge[data-rarity="RARE"] {
+  border-color: color-mix(in oklab, var(--rarity-rare) 60%, var(--border));
+  background: color-mix(in oklab, var(--rarity-rare) 22%, var(--surface-1));
+}
+
+.home-poster .rarity-badge[data-rarity="EPIC"] {
+  border-color: color-mix(in oklab, var(--rarity-epic) 60%, var(--border));
+  background: color-mix(in oklab, var(--rarity-epic) 22%, var(--surface-1));
+}
+
+.home-poster .rarity-badge[data-rarity="LEGENDARY"] {
+  border-color: color-mix(in oklab, var(--rarity-legendary) 60%, var(--border));
+  background: color-mix(in oklab, var(--rarity-legendary) 22%, var(--surface-1));
+}
+
+/* ==== owner 2026-11-27: the poster theme beyond the homepage =================
+ *
+ * 任务广场 (/tasks), 排行榜 (/rankings) and the 创新创业 group (/innovation
+ * and its four sections) ride the SAME design language as 我的主页. Their
+ * page roots carry `.home-poster` — which already brings the paper ground,
+ * the full-bleed mint band, the cream chrome and the rarity-tinted glass
+ * task cards — plus `.poster-plain`, the marker for the generic board
+ * primitives below. The dashboard does NOT carry `.poster-plain`, so its
+ * own section treatments stay untouched. No collage photo on these pages
+ * (owner: the photo stays a homepage element); the background remains. */
+
+.poster-plain .section {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  padding: var(--space-5);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    0 4px 10px rgba(26, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Nested blocks inside a glass card stay flat (same discipline as the
+ * dashboard's `.section .section` rule) so cards never stack card-on-card. */
+.poster-plain .section .section,
+.poster-plain .section .panel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Detail archetypes (任务详情 / 我的任务 / 双创运营工作台) join the board:
+ * the band goes full-bleed like every other poster page, and the body
+ * cards take the same glass recipe as the sections. */
+.poster-plain .task-detail,
+.poster-plain .claim-detail {
+  max-width: none;
+  gap: var(--space-6);
+}
+
+/* Board-width views (owner 2026-11-27): the tracked 42/56rem reading steps
+ * leave the right half of a full-bleed poster page empty. On the board these
+ * views take the viewport between the gutters, so a card's left page margin
+ * equals its right page margin instead of hugging the left edge. */
+.poster-plain .rewards-view,
+.poster-plain .rankings-view,
+.poster-plain .notifications-view {
+  max-width: none;
+  width: 100%;
+}
+
+/* auto-fit (not auto-fill): an unfilled fourth track would otherwise sit
+ * empty on the right of the shelf, reading as a broken layout. */
+.poster-plain .reward-grid {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+/* 人才库 joins the same board width (owner 2026-11-27): the tracked 56rem
+ * step would leave the right side of the page empty. */
+.poster-plain .ie-talent-directory {
+  max-width: none;
+}
+
+/* The task page's siblings (comments / rating) sat on the old 56rem step
+ * while the detail body went full-bleed — same right-hand void. */
+.poster-plain .community-section,
+.poster-plain .task-rating {
+  max-width: none;
+  width: 100%;
+}
+
+/* The homepage band's 7fr/5fr split exists only to seat the collage photo.
+ * Poster subpages carry no photo, so every one of their bands is a single
+ * left-aligned column (otherwise the title lands in the photo column). */
+.poster-plain .page-head {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.poster-plain .task-detail .page-head,
+.poster-plain .claim-detail .page-head {
+  gap: var(--space-3);
+}
+
+/* Description card fills the row height beside the decision column, so the
+ * board never shows a short card floating over empty paper. */
+.poster-plain .task-detail-body {
+  align-items: stretch;
+}
+
+/* Titles here are task names, often three lines: step the display size
+ * down a notch so the band still lands on the shared 309px measure. */
+.poster-plain .task-detail .page-title,
+.poster-plain .claim-detail .page-title {
+  font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+}
+
+/* Back-navigation links wear the frosted capsule from the owner's reference
+ * (owner 2026-11-27): translucent glass fill, hairline white stroke, an
+ * inset top highlight and a soft teal projection. The tint follows the
+ * surface underneath (mint band or paper), and the label stays ink-dark so
+ * contrast never depends on the glass. `justify-self` keeps the link a
+ * compact capsule inside the band's grid instead of stretching a row. */
+.poster-plain .back-link,
+.poster-plain .page-head > a,
+.app-body--wash:has(.home-poster) .app-topbar-actions .back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: fit-content;
+  padding: 0.4rem 1.05rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55),
+    rgba(214, 238, 231, 0.5)
+  );
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  line-height: 1.35;
+  text-decoration: none;
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  box-shadow:
+    0 10px 22px -12px rgba(13, 148, 136, 0.4),
+    0 2px 6px rgba(26, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition:
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.poster-plain .back-link:hover,
+.poster-plain .page-head > a:hover,
+.app-body--wash:has(.home-poster) .app-topbar-actions .back-link:hover {
+  color: var(--poster-ink);
+  text-decoration: none;
+  transform: translateY(var(--lift-hover));
+  box-shadow:
+    0 14px 26px -12px rgba(13, 148, 136, 0.46),
+    0 3px 8px rgba(26, 25, 23, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.poster-plain .back-link:focus-visible,
+.poster-plain .page-head > a:focus-visible,
+.app-body--wash:has(.home-poster) .app-topbar-actions .back-link:focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+.poster-plain .task-decision,
+.poster-plain .claim-panel {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  padding: var(--space-5);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    0 4px 10px rgba(26, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.poster-plain .task-facts .fact-row {
+  border-bottom-color: rgba(26, 25, 23, 0.08);
+}
+
+.poster-plain .fact-label {
+  color: rgba(26, 25, 23, 0.65);
+}
+
+.poster-plain .assignment-item {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(26, 25, 23, 0.08);
+}
+
+.poster-plain .task-description {
+  color: rgba(26, 25, 23, 0.82);
+}
+
+.poster-plain .segmented-tabs {
+  padding: 0.25rem;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 8px 20px -10px rgba(13, 148, 136, 0.16);
+}
+
+.poster-plain .segmented-tabs .tab-link {
+  border-radius: 999px;
+}
+
+.poster-plain .segmented-tabs .tab-link[aria-current="page"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  box-shadow: none;
+}
+
+.poster-plain .board-row {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(26, 25, 23, 0.08);
+  border-radius: 12px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.poster-plain .board-row:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+/* The load-more footer joins the card family instead of floating loose. */
+.poster-plain .list-footer {
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 10px 24px -10px rgba(13, 148, 136, 0.14);
+}
+
+/* Same mint-band height as 我的主页 (owner 2026-11-27): the homepage band
+ * measures 309px at 1280 (32px top + content + 48px bottom). These boards
+ * carry less copy, so they get that height as a floor and centre their
+ * content inside it — identical band geometry across the whole student
+ * workspace. Mobile keeps the natural (compact) height. */
+@media (min-width: 48rem) {
+  .poster-plain .page-head {
+    min-height: 19.3125rem;
+    align-content: center;
+  }
+}
+
+/* Torn zigzag under the mint band, same as the homepage (owner 2026-11-27).
+ * The homepage draws it with SVG markup; these boards reuse the IDENTICAL
+ * path as a background image, so every .page-head in the 任务 / 排行榜 /
+ * 创新创业 pages gets the edge without touching each page's JSX. */
+.poster-plain .page-head::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 28px;
+  z-index: 2;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 36' preserveAspectRatio='none'%3E%3Cpath d='M0,18 L32,12 L64,22 L98,10 L132,24 L170,13 L210,21 L248,9 L286,23 L328,14 L365,20 L405,11 L445,24 L488,12 L528,19 L570,8 L612,23 L654,13 L695,21 L738,10 L780,22 L822,12 L864,24 L905,11 L948,20 L990,9 L1034,23 L1076,13 L1118,21 L1160,11 L1202,24 L1245,12 L1288,20 L1330,10 L1372,22 L1410,14 L1440,18 L1440,36 L0,36 Z' fill='%23FAF8F3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 28px;
+}
+
+/* Links inside the paper ground use the teal ink instead of the generic
+ * royal-blue primary, so text and cards read as one palette. */
+.poster-plain .section-link {
+  color: var(--poster-mint-deep);
+  text-decoration-color: color-mix(in oklab, var(--poster-mint-deep) 35%, transparent);
+}
+
+.poster-plain .section-link:hover {
+  color: var(--poster-ink);
+}
+
+/* Secondary text links on the paper/glass surfaces (筛选 reset, pagination,
+ * row titles) follow the mint ink instead of the royal-blue primary, so they
+ * belong to the poster palette; buttons and the back-link capsules keep
+ * their own treatments. */
+.poster-plain .ie-draft-actions a:not(.btn):not(.back-link),
+.poster-plain .section-title a {
+  color: var(--poster-mint-deep);
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--poster-mint-deep) 35%,
+    transparent
+  );
+}
+
+.poster-plain .ie-draft-actions a:not(.btn):not(.back-link):hover,
+.poster-plain .section-title a:hover {
+  color: var(--poster-ink);
+}
+
+/* Lightweight underline tabs (owner 2026-11-27): the flat link rows on 我的
+ * 档案 and 创新创业 become a quiet tab strip — ink labels, a hairline
+ * baseline, and a 2px mint indicator that follows hover / the current page.
+ * No pill, no glass: this is the lightest navigation step on the board. */
+.poster-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.75rem;
+  border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+}
+
+.poster-tabs a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.1rem 0.6rem;
+  color: rgba(26, 25, 23, 0.58);
+  font-size: var(--text-md);
+  font-weight: 700;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.poster-tabs a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.poster-tabs a:hover,
+.poster-tabs a[aria-current="page"] {
+  color: var(--poster-ink);
+}
+
+.poster-tabs a:hover::after {
+  background: color-mix(in oklab, var(--poster-mint-deep) 45%, transparent);
+}
+
+.poster-tabs a[aria-current="page"]::after {
+  background: var(--poster-mint-deep);
+}
+
+.poster-tabs a:focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+/* Innovation sub-navigation (owner 2026-11-28): a vertical sidebar in
+ * the white band below the mint headline — plain link rows, not a card.
+ * The main content sits in the column to its right; the narrow band
+ * keeps the bottom bar, so the in-page rail hides there. */
+.innovation-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.innovation-sidebar {
+  display: grid;
+  gap: 0.25rem;
+  align-self: start;
+}
+
+.innovation-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  color: var(--poster-ink);
+  text-decoration: none;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.innovation-sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(26, 25, 23, 0.08);
+  color: var(--poster-ink);
+  text-decoration: none;
+  transform: translateX(2px);
+}
+
+.innovation-sidebar-link:focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+.innovation-sidebar-link[aria-current="page"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+}
+
+.innovation-sidebar-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.7rem;
+  background: var(--poster-mint);
+  color: var(--poster-mint-deep);
+}
+
+.innovation-sidebar-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.innovation-sidebar-label {
+  font-weight: 800;
+}
+
+.innovation-sidebar-desc {
+  color: rgba(26, 25, 23, 0.62);
+  font-size: var(--text-sm);
+}
+
+.innovation-main {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (min-width: 40rem) {
+  .innovation-layout {
+    grid-template-columns: minmax(14rem, 17rem) 1fr;
+    gap: var(--space-5);
+  }
+
+  .innovation-sidebar {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+/* Narrow band: the four sections live in the bottom bar, so the in-page
+ * sidebar is a duplicate — hide it and let the main column go full width. */
+@media (max-width: 40rem) {
+  .innovation-sidebar {
+    display: none;
+  }
+}
+
+/* The workspace exit closes the mint headline band (owner 2026-11-28). */
+.home-poster .page-head .workspace-exit-link {
+  margin-top: var(--space-2);
+}
+
+/* Profile's flat tab bar joins the pill grammar (通知 filter tabs too). */
+.poster-plain .tab-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 8px 20px -10px rgba(13, 148, 136, 0.16);
+}
+
+.poster-plain .tab-bar .tab-link {
+  border-radius: 999px;
+  color: var(--poster-ink-muted);
+}
+
+.poster-plain .tab-bar .tab-link[aria-current="page"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  font-weight: 700;
+}
+
+/* Primary actions take the homepage CTA grammar (ochre pill, ink keyline,
+ * hard offset shadow) instead of the royal-blue button. */
+.poster-plain .btn-primary {
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+}
+
+.poster-plain .btn-primary:hover:not(:disabled) {
+  background: #eab035;
+}
+
+.poster-plain .btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 1px 1px 0 var(--poster-ink);
+}
+
+/* Reward shelf + notification rows join the same glass family. */
+.poster-plain .reward-card {
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 28px -12px rgba(13, 148, 136, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.poster-plain .notif-item {
+  border: 1px solid rgba(26, 25, 23, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.poster-plain .notif-item:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.poster-plain .notif-item[data-unread="true"] {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: color-mix(in oklab, var(--poster-mint-deep) 28%, rgba(26, 25, 23, 0.1));
+}
+
+/* Empty states join the glass family instead of reading as a grey slab on
+ * the paper ground (owner 2026-11-27: no grey cards). */
+.poster-plain .empty-state {
+  justify-self: center;
+  width: min(34rem, 100%);
+  margin-inline: auto;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 16px;
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 10px 24px -12px rgba(13, 148, 136, 0.18);
+}
+
 /* ==== consolidated prefers-reduced-motion overrides ==========================
  *
  * AUDIT RULE (two overrides were found DEAD here): a reduced-motion
@@ -3574,8 +7171,47 @@ a:visited {
     transition: none;
   }
 
+  /* 海报拼接首页：悬停位移/旋转全部退场，阴影层级保留（更少、更轻）。 */
+  .home-poster .poster-tile,
+  .home-poster .task-card,
+  .home-poster .circle-arrow-btn,
+  .collage-photo-frame {
+    transition: none;
+  }
+
+  .home-poster .poster-tile:hover,
+  .home-poster .task-card:hover,
+  .home-poster .task-card:focus-within,
+  .home-poster .circle-arrow-btn:hover,
+  .collage-photo-frame:hover {
+    transform: none;
+  }
+
   .spinner,
   .skeleton::after {
+    animation: none;
+  }
+
+  /* 开始页：所有循环/漂移停下，入场变为静态呈现（页面骨架不变）。 */
+  .welcome-title-plane,
+  .welcome-liquid__body,
+  .welcome-liquid__orb,
+  .welcome-liquid__gloss,
+  .welcome-liquid__drop,
+  .welcome-waves__band--deep,
+  .welcome-waves__band--shallow,
+  .welcome-enter__chevron,
+  .welcome-flood__blob,
+  .welcome-flood__veil {
+    animation: none;
+  }
+
+  .welcome-enter {
+    transition: none;
+  }
+
+  .login-reveal--tear .login-reveal__half--left,
+  .login-reveal--tear .login-reveal__half--right {
     animation: none;
   }
 
@@ -3590,6 +7226,27 @@ a:visited {
   .task-grid > li,
   .claim-rows > .claim-row-link:nth-child(-n + 3) {
     animation-name: cq-fade-in;
+  }
+
+  /* 落地页：字符入场、滚动提示与照片交叉淡入都退化为静态呈现。 */
+  .welcome-landing #seal-orbit .orbit-char {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+
+  .welcome-landing #hint .scroll-prompt-bar {
+    animation: none;
+    transform: translateY(12px);
+  }
+
+  .photo-window img {
+    transition: none;
+  }
+
+  .welcome-landing .scene-next:active svg {
+    transform: none;
   }
 }
 
@@ -3670,4 +7327,1903 @@ a:visited {
   .ie-talent-filter-tags, .ie-talent-filters > .ie-draft-actions { grid-column: 1 / -1; }
   .ie-talent-identity-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ie-talent-cooperation-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- 双创 master-detail 浏览（项目库 / 人才库） ------------------------------
+ * Owner 2026-11-30: the two browse lists keep the list mounted on the left
+ * and swap the detail on the right. Below 64rem the pair collapses back to
+ * a normal single-column page (list -> detail), so the mobile flow is the
+ * same one-step navigation as before. */
+.ie-split {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.ie-split__pane {
+  min-width: 0;
+}
+
+.ie-split__empty {
+  display: grid;
+  gap: var(--space-2);
+  place-content: center;
+  min-height: 14rem;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.ie-split__empty .section-title,
+.ie-split__empty .field-hint {
+  margin: 0;
+}
+
+.ie-split__filters > summary {
+  padding: 0.35rem 0.1rem;
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ie-split__filters[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+.ie-split__rows {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ie-split__row {
+  border-bottom-color: rgba(26, 25, 23, 0.08);
+  border-radius: 12px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+}
+
+.ie-split__row.is-selected {
+  background: rgba(255, 255, 255, 0.72);
+  border-bottom-color: transparent;
+  box-shadow: inset 3px 0 0 var(--poster-mint-deep);
+}
+
+.ie-split__row-link {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ie-split__row-link > p {
+  margin: 0;
+}
+
+.ie-split__row-link:hover .section-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ie-split__row-link:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 3px;
+}
+
+.ie-split__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: rgba(26, 25, 23, 0.62);
+  font-size: var(--text-sm);
+}
+
+.ie-split__crumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ie-split__crumbs a:hover {
+  color: var(--poster-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ie-split__crumbs [aria-current="page"] {
+  color: var(--poster-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ie-split__title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: var(--text-xl);
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+@media (min-width: 48rem) {
+  /* The shared talent form turns three-up on wide viewports; inside the
+   * narrow list rail it must stay a single column. */
+  .ie-split__list .ie-talent-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ie-split__list .ie-talent-filter-tags,
+  .ie-split__list .ie-talent-filters > .ie-draft-actions {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  /* The panes grow with their content and never fall short of the viewport
+   * remainder, so a long detail column keeps its full body (and its bottom
+   * edge) instead of being clipped at the fold. When the content is longer
+   * than one screen the page scrolls normally. */
+  .ie-split {
+    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+    align-items: stretch;
+    height: auto;
+    /* Leave one gutter step below the columns so their bottom edge stays
+     * visible above the fold when the content fits one screen. */
+    min-height: max(22rem, calc(100dvh - var(--ie-split-top, 26rem) - var(--space-4)));
+    margin-bottom: var(--space-4);
+  }
+
+  /* Split pages fill the viewport to the bottom on desktop: drop the
+   * poster's bottom gutter so no cream strip shows beneath the panes. Mobile
+   * keeps the gutter because the split collapses to a normal scrolling
+   * single-column page. */
+  .app-body--wash:has(.home-poster) .app-main:has(.ie-split) {
+    padding-bottom: 0;
+  }
+
+  /* The poster's ambient ::after blob can still bleed past the poster and
+   * add ~26px of page scroll on short split pages. Hide that decoration on
+   * split pages instead of clipping the poster: clipping also cut the
+   * full-bleed hero wash into hard edges. */
+  .home-poster:has(.ie-split)::after {
+    display: none;
+  }
+
+  .ie-split__pane {
+    height: auto;
+    min-width: 0;
+  }
+
+  /* Desktop keeps 返回列表 out of the panel: clearing the selection is the
+   * list's job, and the breadcrumb already offers the same destination. */
+  .ie-split__detail .ie-split__back {
+    display: none;
+  }
+
+  .ie-split__empty {
+    min-height: 100%;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .ie-split:not([data-has-selection="true"]) .ie-split__detail {
+    display: none;
+  }
+
+  .ie-split[data-has-selection="true"] .ie-split__list {
+    display: none;
+  }
+}
+
+/* --- 导师库卡片流 + 卡片预览（owner 2026-12-06） ----------------------------
+ * Wireframe ruling: the header band carries the search field; the body is
+ * a card grid with a sticky 卡片预览 rail, and every card exposes exactly
+ * two entries — 预览 (fills the rail) and 查看详情 (a real page). Below
+ * 64rem the rail swaps in place of the grid, like the shared split view. */
+.mentor-head {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The detail page has no list rail beside it, so the card fills the shell. */
+.mentor-detail {
+  max-width: none;
+}
+
+.mentor-head__copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Detail header keeps the single-column band: the back capsule sits above
+ * the title on the left (the band's `> a` rule gives it the frosted look). */
+.mentor-detail-head {
+  gap: var(--space-3);
+}
+
+.mentor-search {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mentor-browse {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.mentor-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mentor-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-xs);
+}
+
+.mentor-card__focus {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mentor-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.mentor-preview {
+  min-width: 0;
+}
+
+.mentor-preview__inner,
+.mentor-preview__empty {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+
+.mentor-preview__back {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .poster-plain .page-head.mentor-head {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem);
+  }
+
+  .mentor-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .mentor-browse {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    align-items: start;
+  }
+
+  .mentor-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mentor-preview {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .mentor-browse:not([data-has-preview="true"]) .mentor-preview {
+    display: none;
+  }
+
+  .mentor-browse[data-has-preview="true"] .mentor-list {
+    display: none;
+  }
+
+  .mentor-preview__back {
+    display: inline-flex;
+  }
+}
+
+/* ==== owner 2026-12-01: admin shell joins the MINT student theme ==========
+ *
+ * Owner request: the admin workspace must read as the SAME theme as the
+ * student side — cream paper ground, mint navigation surface, deep-mint
+ * (teal) accents — while the admin grammar stays serious
+ * (design-system §8: tables, filters, explicit confirmations; never
+ * gamified).
+ *
+ * How the unification works, token-first (§3):
+ *  - `.app-shell--admin` re-declares the rail palette to the poster mint
+ *    family (`--poster-mint` / `--poster-mint-deep`): every rail rule
+ *    (sidebar, side-nav states, folder tabs, resizer, rail account,
+ *    skeleton tones) reads these variables, so one block recolors the
+ *    whole navigation. The active row is a white pill with deep-mint ink
+ *    and keyline, echoing the student surfaces.
+ *  - `--primary` follows the deep mint so admin buttons, links and focus
+ *    rings match the student palette.
+ *  - The page ground becomes the cream poster paper instead of the
+ *    cartoon yellow→blue wash, and the bubble/wave backdrop is dropped:
+ *    the student mint theme is flat paper, not a gradient backdrop.
+ *  - Teacher / campus shells stay untouched: without `.app-shell--admin`
+ *    the ink palette and the plain ground win exactly as before. */
+.app-shell--admin {
+  --rail-bg: var(--poster-mint);
+  --rail-border: color-mix(in oklab, var(--poster-mint-deep) 20%, transparent);
+  --rail-foreground: var(--poster-ink);
+  --rail-muted: color-mix(in oklab, var(--poster-ink) 72%, var(--poster-mint-deep));
+  --rail-subtle: color-mix(in oklab, var(--poster-ink) 55%, var(--poster-mint-deep));
+  --rail-hover: color-mix(in oklab, var(--poster-mint-deep) 12%, var(--poster-mint));
+  --rail-active-bg: #ffffff;
+  --rail-active-foreground: var(--poster-mint-deep);
+  --rail-active-keyline: var(--poster-mint-deep);
+  --rail-focus-ring: var(--poster-mint-deep);
+  --primary: var(--poster-mint-deep);
+  --primary-strong: color-mix(in oklab, var(--poster-mint-deep) 82%, #000);
+  --focus-ring: var(--poster-mint-deep);
+}
+
+/* The mint student theme sits on flat cream paper — no gradient wash and
+ * no decorative bubble/wave backdrop behind the admin work surface. */
+.app-shell--admin .app-body--wash {
+  background: var(--poster-paper);
+}
+
+.app-shell--admin .shell-backdrop {
+  display: none;
+}
+
+/* The wash card grammar carries a royal-blue projection by default; inside
+ * the admin scope the same white cards take the mint tint so the surfaces
+ * read as one family with the student theme. */
+.app-shell--admin .app-body--wash .section,
+.app-shell--admin .app-body--wash .panel {
+  border-color: color-mix(in oklab, var(--poster-mint-deep) 14%, var(--surface-1));
+  box-shadow: none;
+}
+
+/* The dashboard's metric values take the deep mint — the one accent the
+ * admin overview earns (numbers are the content there). */
+.app-shell--admin .metric-value {
+  color: var(--poster-mint-deep);
+}
+
+/* ==== owner 2026-12-06: public poster overview (/overview) =================
+ *
+ * The poster overview sits between the landing and /login. It is a static
+ * collage (no backend reads) translated from the owner's 总览页面 mockup,
+ * reusing the poster tokens above: cream paper, mint editorial band,
+ * glassy tiles with diagonal ribbons, and the same paper/ink/mint/cyan/
+ * ochre palette. Every entry hands over to /login; only the hamburger and
+ * its Close button are page controls.
+ *
+ * The page mounts outside the workspace shell, so all layout lives here
+ * under `.overview-poster` — nothing below leaks into the app surfaces. */
+html:has(.overview-poster) {
+  background: var(--poster-paper);
+}
+
+.overview-poster {
+  --ov-gutter: clamp(1rem, 4vw, 2.5rem);
+  position: relative;
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--poster-paper);
+  background-image: radial-gradient(rgba(26, 25, 23, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+  color: var(--poster-ink);
+  font-family: var(--font-sans);
+}
+
+.overview-poster *,
+.overview-poster *::before,
+.overview-poster *::after {
+  box-sizing: border-box;
+}
+
+.overview-poster :is(a, button):focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+/* --- header --------------------------------------------------------------- */
+.ov-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(230, 242, 238, 0.95);
+  border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.ov-topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 80rem;
+  height: 4rem;
+  margin-inline: auto;
+  padding-inline: var(--ov-gutter);
+}
+
+.ov-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.625rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ov-brand-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.ov-brand-mark svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ov-brand:hover .ov-brand-mark {
+  transform: scale(1.05);
+}
+
+.ov-brand-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.ov-brand-name {
+  font-family: var(--poster-serif);
+  font-size: 1.125rem;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+}
+
+.ov-brand-sub {
+  color: rgba(26, 25, 23, 0.65);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ov-topbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ov-icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid rgba(26, 25, 23, 0.1);
+  border-radius: 50%;
+  background: rgba(250, 248, 243, 0.8);
+  color: var(--poster-ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-icon-btn:hover {
+  background: var(--poster-paper);
+}
+
+.ov-icon-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ov-menu-btn {
+  border-radius: var(--radius-sm);
+}
+
+.ov-menu-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* --- 4-quadrant poster menu ---------------------------------------------- */
+.ov-mega {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  padding: 0.75rem;
+  overflow-y: auto;
+  background: rgba(92, 88, 82, 0.95);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.985);
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease,
+    visibility 0.24s;
+}
+
+.ov-mega[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+.ov-mega-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--poster-paper);
+  color: var(--poster-mint-deep);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(26, 25, 23, 0.2);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.ov-mega-close:hover {
+  transform: scale(1.05);
+}
+
+.ov-mega-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 80rem;
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+@media (min-width: 48rem) {
+  .ov-mega {
+    padding: 1.25rem;
+  }
+
+  .ov-mega-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.ov-mega-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 16.25rem;
+  padding: 1.5rem;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 20px;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    0 14px 36px -8px rgba(13, 148, 136, 0.14),
+    0 4px 12px rgba(26, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.ov-mega-tile[data-tone="paper"] {
+  background: var(--poster-paper);
+}
+
+.ov-mega-tile[data-tone="mint"] {
+  background: rgba(230, 242, 238, 0.85);
+}
+
+.ov-mega-tile[data-tone="cyan"] {
+  background: rgba(214, 243, 246, 0.85);
+}
+
+.ov-mega-tile[data-tone="stone"] {
+  background: var(--poster-stone);
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-tile {
+    min-height: 19.375rem;
+    padding: 2.5rem;
+  }
+}
+
+.ov-ribbon {
+  position: absolute;
+  top: 1.25rem;
+  right: -3.5rem;
+  z-index: 2;
+  padding: 4px 48px;
+  transform: rotate(16deg);
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(26, 25, 23, 0.08);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ov-mega-tile[data-variant="1"] .ov-ribbon {
+  top: 1.5rem;
+  right: -3rem;
+  transform: rotate(18deg);
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-mega-tile[data-variant="2"] .ov-ribbon {
+  top: 3rem;
+  right: -3.5rem;
+  transform: rotate(34deg);
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-mega-tile[data-variant="3"] .ov-ribbon {
+  top: 2.5rem;
+  right: -3.5rem;
+  transform: rotate(38deg);
+  background: var(--poster-cyan-deep);
+  color: var(--poster-paper);
+}
+
+.ov-mega-tile[data-variant="4"] .ov-ribbon {
+  top: 3rem;
+  right: auto;
+  left: -4rem;
+  transform: rotate(-72deg);
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+}
+
+.ov-watermark {
+  position: absolute;
+  z-index: 0;
+  font-family: var(--poster-serif);
+  font-weight: 900;
+  line-height: 0.85;
+  opacity: 0.06;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ov-watermark[data-tone="ochre"] {
+  color: var(--poster-ochre);
+}
+
+.ov-watermark[data-tone="mint"] {
+  color: var(--poster-mint-deep);
+}
+
+.ov-watermark[data-tone="cyan"] {
+  color: var(--poster-cyan-deep);
+}
+
+.ov-watermark[data-tone="ink"] {
+  color: var(--poster-ink);
+}
+
+.ov-mega-tile .ov-watermark {
+  top: -1rem;
+  left: 1.5rem;
+  font-size: 7.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-tile .ov-watermark {
+    font-size: 10rem;
+  }
+}
+
+.ov-mega-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.ov-vlabel {
+  padding-top: 0.25rem;
+  color: rgba(26, 25, 23, 0.62);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ov-mega-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-row {
+    margin-top: 2.5rem;
+  }
+}
+
+.ov-mega-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-tight);
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-title {
+    font-size: 1.875rem;
+  }
+}
+
+.ov-mega-links {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  padding-top: 1.5rem;
+  padding-left: 2rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ov-mega-links a {
+  color: var(--poster-ink);
+  text-decoration: none;
+}
+
+.ov-mega-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ov-circle-arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.ov-circle-arrow svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ov-circle-arrow:hover {
+  transform: translateX(3px);
+}
+
+.ov-mega-tile[data-variant="1"] .ov-circle-arrow {
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-mega-tile[data-variant="2"] .ov-circle-arrow {
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-mega-tile[data-variant="3"] .ov-circle-arrow {
+  background: var(--poster-cyan-deep);
+  color: var(--poster-paper);
+}
+
+.ov-mega-tile[data-variant="4"] .ov-circle-arrow {
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+}
+
+/* --- shared layout -------------------------------------------------------- */
+.ov-container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--ov-gutter);
+}
+
+.ov-section {
+  padding-top: 2rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-section {
+    padding-top: 3rem;
+  }
+}
+
+.ov-section--last {
+  padding-bottom: 3.5rem;
+}
+
+.ov-serif {
+  font-family: var(--poster-serif);
+  font-weight: 500;
+}
+
+.ov-italic {
+  font-family: var(--poster-serif);
+  font-style: italic;
+  font-weight: 700;
+}
+
+.ov-strong {
+  font-weight: 900;
+}
+
+.ov-muted {
+  margin: 0;
+  color: var(--poster-ink-muted);
+  font-size: var(--text-xs);
+}
+
+/* --- editorial mint hero band -------------------------------------------- */
+.ov-hero {
+  position: relative;
+  padding: 1.75rem 0 3rem;
+  overflow: hidden;
+  background: var(--poster-mint);
+}
+
+@media (min-width: 40rem) {
+  .ov-hero {
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
+  }
+}
+
+.ov-halftone {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 66%;
+  background-image: radial-gradient(rgba(13, 148, 136, 0.16) 1.5px, transparent 1.5px);
+  background-size: 7px 7px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 45%);
+  pointer-events: none;
+}
+
+.ov-hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+@media (min-width: 64rem) {
+  .ov-hero-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2.5rem;
+  }
+}
+
+.ov-hero-copy {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.ov-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: rgba(26, 25, 23, 0.75);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ov-crumb-current {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ov-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: clamp(1.85rem, 5.2vw, 3rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: pretty;
+}
+
+.ov-dot {
+  color: var(--poster-mint-deep);
+}
+
+.ov-accent-underline {
+  text-decoration: underline;
+  text-decoration-color: var(--poster-ochre);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 4px;
+  /* Keep 任务、on one line; Chinese text otherwise breaks between the two
+   * characters at narrow widths. */
+  white-space: nowrap;
+}
+
+.ov-title-break {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .ov-title-break {
+    display: block;
+  }
+}
+
+.ov-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.ov-quick-label {
+  flex-basis: 100%;
+  color: rgba(26, 25, 23, 0.7);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.ov-quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.ov-quick-link:hover {
+  color: var(--poster-mint-deep);
+}
+
+.ov-quick-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+}
+
+.ov-quick-dot[data-tone="ochre"] {
+  background: var(--poster-ochre);
+}
+
+.ov-quick-dot[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+}
+
+.ov-quick-dot[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+}
+
+/* Taped collage photo (same grammar as the dashboard homepage). */
+.ov-photo-frame {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  justify-self: center;
+  transform: rotate(-1.8deg);
+  transition: transform 0.35s ease;
+}
+
+.ov-photo-frame:hover {
+  transform: rotate(0deg) scale(1.015);
+}
+
+@media (min-width: 64rem) {
+  .ov-photo-frame {
+    justify-self: end;
+  }
+}
+
+.ov-tape {
+  position: absolute;
+  z-index: 2;
+  width: 88px;
+  height: 22px;
+  transform: rotate(-14deg);
+  background: rgba(250, 248, 243, 0.78);
+  border: 1px solid rgba(26, 25, 23, 0.08);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.ov-tape--top {
+  top: -10px;
+  left: 2rem;
+}
+
+.ov-tape--bottom {
+  right: 2rem;
+  bottom: -10px;
+  transform: rotate(8deg);
+}
+
+.ov-photo-mat {
+  padding: 0.625rem;
+  background: var(--poster-paper);
+  border: 1px solid rgba(26, 25, 23, 0.1);
+  box-shadow: 0 18px 32px -12px rgba(26, 25, 23, 0.28);
+}
+
+.ov-photo-mat img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* --- poster tiles --------------------------------------------------------- */
+.ov-tile {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 20px;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    0 14px 36px -8px rgba(13, 148, 136, 0.14),
+    0 4px 12px rgba(26, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+
+/* Same lift as the glass cards below (owner 2026-12-06). */
+.ov-tile:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 40px -10px rgba(13, 148, 136, 0.18),
+    0 8px 16px rgba(26, 25, 23, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.ov-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.ov-board-eyebrow {
+  color: rgba(26, 25, 23, 0.7);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ov-board-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--poster-mint-deep);
+}
+
+.ov-board-count {
+  color: var(--poster-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ov-step-one {
+  margin-bottom: 1rem;
+  /* A visible cream-yellow wash: the old paper fill read as plain white
+   * (owner 2026-12-06). Still lighter than the two project cards below. */
+  background: color-mix(in oklab, var(--poster-ochre) 7%, var(--poster-paper));
+}
+
+.ov-step-one .ov-watermark {
+  top: -1rem;
+  left: 1.5rem;
+  font-size: 7.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-step-one .ov-watermark {
+    font-size: 10rem;
+  }
+}
+
+.ov-step-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-step-inner {
+    padding: 2rem;
+  }
+}
+
+.ov-step-copy {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+}
+
+.ov-step-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 1.875rem);
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: var(--tracking-tight);
+}
+
+.ov-step-title .ov-italic {
+  color: var(--poster-ochre-deep);
+}
+
+.ov-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  justify-self: start;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ov-pill[data-tone="ochre"] {
+  background: rgba(244, 185, 66, 0.25);
+  color: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+/* Task-card status labels sit straight on the card: no white box (owner
+ * 2026-12-06 — the grid stretched the old pill into a white bar). */
+.ov-pill[data-tone="paper"] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--poster-ink);
+}
+
+.ov-pill-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ov-pill-dot[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+}
+
+.ov-pill-dot[data-tone="ochre"] {
+  background: var(--poster-ochre-deep);
+}
+
+.ov-cta {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.5rem;
+  border-radius: 999px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 4px 10px rgba(26, 25, 23, 0.12);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-cta:hover {
+  background: color-mix(in oklab, var(--poster-ochre) 84%, black);
+  transform: scale(1.03);
+}
+
+.ov-cta svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ov-task-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .ov-task-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ov-task-tile {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--poster-ochre) 20%, var(--poster-paper)),
+    color-mix(in oklab, var(--poster-ochre) 40%, var(--poster-paper))
+  );
+}
+
+.ov-task-tile .ov-ribbon {
+  top: 2rem;
+  right: -4rem;
+  transform: rotate(24deg);
+  background: rgba(244, 185, 66, 0.8);
+}
+
+.ov-task-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ov-task-meta {
+  margin: 0;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ov-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(26, 25, 23, 0.1);
+}
+
+.ov-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--poster-mint-deep),
+    color-mix(in oklab, var(--poster-mint-deep) 72%, white)
+  );
+}
+
+.ov-task-tile .ov-progress {
+  max-width: 240px;
+}
+
+.ov-task-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.ov-task-foot--split {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ov-task-reward {
+  color: var(--poster-ochre-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ov-task-reward strong {
+  font-size: var(--text-base);
+}
+
+.ov-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1.25rem 0.375rem 0.375rem;
+  border-radius: 999px;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 4px 10px rgba(26, 25, 23, 0.16);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-chip:hover {
+  background: color-mix(in oklab, var(--poster-ink) 88%, white);
+  transform: scale(1.03);
+}
+
+.ov-chip-dot {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-chip-dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* --- glass summary cards -------------------------------------------------- */
+.ov-glass {
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    0 4px 10px rgba(26, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+
+.ov-glass:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 40px -10px rgba(13, 148, 136, 0.18),
+    0 8px 16px rgba(26, 25, 23, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.ov-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .ov-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ov-stat-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  background: rgba(250, 248, 243, 0.9);
+}
+
+.ov-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ov-card-label {
+  color: rgba(26, 25, 23, 0.7);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.ov-circle-arrow--ink {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.ov-circle-arrow[data-tone="ochre"] {
+  background: var(--poster-ochre);
+  border: 1px solid var(--poster-ink);
+  color: var(--poster-ink);
+}
+
+.ov-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.ov-score-num {
+  font-family: var(--poster-serif);
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.ov-score-unit {
+  color: var(--poster-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ov-hint {
+  margin: 0.25rem 0 0;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+}
+
+.ov-stat-card .ov-progress {
+  margin-top: 0.75rem;
+}
+
+.ov-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(26, 25, 23, 0.1);
+  color: var(--poster-mint-deep);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ov-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 0;
+  text-align: center;
+}
+
+.ov-empty p {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ov-empty .ov-empty-hint {
+  margin-top: 0.375rem;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* --- the four libraries --------------------------------------------------- */
+.ov-eyebrow {
+  margin: 0 0 0.5rem;
+  font-family: var(--poster-serif);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+}
+
+.ov-eyebrow[data-tone="mint"] {
+  color: var(--poster-mint-deep);
+}
+
+.ov-eyebrow[data-tone="cyan"] {
+  color: var(--poster-cyan-deep);
+}
+
+.ov-eyebrow[data-tone="ochre"] {
+  color: var(--poster-ochre);
+}
+
+.ov-eyebrow[data-tone="ochre-deep"] {
+  color: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+.ov-section-title {
+  margin: 0;
+  font-family: var(--poster-serif);
+  font-size: clamp(2.5rem, 7vw, 3.75rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  /* Windows' fallback serif (SimSun) has no 900 face and synthesizes a
+   * thin bold; the stroke restores the mockup's heavy display weight. */
+  -webkit-text-stroke: 0.95px currentColor;
+}
+
+.ov-rule {
+  display: block;
+  width: 3rem;
+  height: 0.25rem;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+}
+
+.ov-rule[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+}
+
+.ov-rule[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+}
+
+.ov-rule[data-tone="ochre"] {
+  background: var(--poster-ochre);
+}
+
+.ov-rule[data-tone="ochre-deep"] {
+  background: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+.ov-section-desc {
+  margin: 0.75rem 0 0;
+  color: var(--poster-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.ov-pool-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-pool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ov-pool-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ov-pool-card {
+  padding: 1.25rem;
+  background: rgba(250, 248, 243, 0.9);
+}
+
+.ov-pool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ov-tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.ov-tag[data-tone="mint"] {
+  background: var(--poster-mint);
+  color: var(--poster-mint-deep);
+}
+
+.ov-tag[data-tone="cyan"] {
+  background: var(--poster-cyan);
+  color: var(--poster-cyan-deep);
+}
+
+.ov-tag[data-tone="ochre"] {
+  background: rgba(244, 185, 66, 0.35);
+  color: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+.ov-tag[data-tone="stone"] {
+  background: rgba(207, 203, 192, 0.5);
+  color: var(--poster-ink);
+}
+
+.ov-pool-meta {
+  color: var(--poster-ink-muted);
+  font-size: 10px;
+}
+
+.ov-pool-body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ov-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: var(--text-sm);
+  font-weight: 900;
+}
+
+.ov-avatar[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-avatar[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+  color: white;
+}
+
+.ov-avatar[data-tone="ochre"] {
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-avatar[data-tone="ink"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+}
+
+.ov-avatar[data-tone="stone"] {
+  background: var(--poster-stone);
+  color: var(--poster-ink);
+}
+
+.ov-pool-copy {
+  min-width: 0;
+}
+
+.ov-pool-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-weight: 700;
+}
+
+.ov-pool-desc {
+  margin: 0;
+  color: var(--poster-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.ov-pool-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(26, 25, 23, 0.1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ov-pool-foot[data-tone="mint"] {
+  color: var(--poster-mint-deep);
+}
+
+.ov-pool-foot[data-tone="cyan"] {
+  color: var(--poster-cyan-deep);
+}
+
+.ov-pool-foot[data-tone="ochre"] {
+  color: var(--poster-ochre-deep);
+}
+
+.ov-pool-foot a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ov-pool-foot a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ov-browse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.ov-browse[data-tone="mint"] {
+  background: rgba(230, 242, 238, 0.6);
+}
+
+.ov-browse[data-tone="cyan"] {
+  background: rgba(214, 243, 246, 0.5);
+}
+
+.ov-browse[data-tone="ochre"] {
+  background: rgba(244, 185, 66, 0.12);
+}
+
+.ov-browse-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 900;
+}
+
+.ov-browse-desc {
+  margin: 0.25rem 0 0;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+}
+
+.ov-browse-cta {
+  margin-top: 0.75rem;
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-decoration: none;
+  transition: filter var(--duration-fast) var(--ease-standard);
+}
+
+.ov-browse-cta[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-browse-cta[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+  color: var(--poster-paper);
+}
+
+.ov-browse-cta[data-tone="ochre"] {
+  background: var(--poster-ochre-deep);
+  color: white;
+}
+
+.ov-browse-cta:hover {
+  filter: brightness(0.94);
+}
+
+.ov-work-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  background: rgba(250, 248, 243, 0.9);
+}
+
+.ov-work-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ov-work-progress {
+  margin-top: 0.75rem;
+}
+
+.ov-work-card .ov-pool-foot {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+/* --- handoff cover -------------------------------------------------------- */
+/* Painted by the shared pageHandoff before the document swap. The landing
+ * version carries the login poster; the overview version carries the cream
+ * paper both public pages open on, so the swap never flashes white. */
+.page-handoff-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  pointer-events: none;
+}
+
+.overview-handoff-cover {
+  background: var(--poster-paper);
+}
+
+@media (min-width: 48rem) {
+  .ov-mega-close {
+    top: 1.25rem;
+    right: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview-poster .ov-brand-mark,
+  .overview-poster .ov-photo-frame,
+  .overview-poster .ov-circle-arrow,
+  .overview-poster .ov-cta,
+  .overview-poster .ov-chip,
+  .overview-poster .ov-glass,
+  .overview-poster .ov-tile,
+  .overview-poster .ov-browse-cta,
+  .overview-poster .ov-icon-btn,
+  .overview-poster .ov-mega-close {
+    transition: none;
+  }
+
+  .overview-poster .ov-glass:hover,
+  .overview-poster .ov-tile:hover,
+  .overview-poster .ov-brand:hover .ov-brand-mark,
+  .overview-poster .ov-photo-frame:hover,
+  .overview-poster .ov-circle-arrow:hover,
+  .overview-poster .ov-cta:hover,
+  .overview-poster .ov-chip:hover,
+  .overview-poster .ov-mega-close:hover {
+    transform: none;
+  }
+
+  .overview-poster .ov-mega,
+  .overview-poster .ov-mega[data-open="true"] {
+    transform: none;
+  }
 }

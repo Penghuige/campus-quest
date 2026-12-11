@@ -103,7 +103,7 @@ def test_notification_shape_sends_rendered_title_and_body(
     ]
     message = client.sent[0]
     assert message["Subject"] == "任务截止提醒"
-    assert message["From"] == "CampusQuest <campus@example.edu.cn>"
+    assert message["From"] == "智汇华师 <campus@example.edu.cn>"
     assert message["To"] == "student@example.edu.cn"
     assert "24 小时后截止" in message.get_content()
 
@@ -117,7 +117,7 @@ def test_verification_shape_composes_the_token_email(
         variables={"token": "tok-123", "ttl_hours": "24"},
     )
     message = stub_smtp.last.sent[0]
-    assert message["Subject"] == "CampusQuest 邮箱验证"
+    assert message["Subject"] == "智汇华师邮箱验证"
     assert "tok-123" in message.get_content()
     assert "24" in message.get_content()
 

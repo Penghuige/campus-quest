@@ -68,7 +68,7 @@ test.describe("sidebar collapse + resize (defect #3)", () => {
     // display:none) — the icon rail is not an unnamed icon cluster.
     // Scoped to the rail + exact: page content (claim rows, task
     // links) also substring-matches "任务".
-    await expect(rail.getByRole("link", { name: "任务", exact: true })).toBeAttached();
+    await expect(rail.getByRole("link", { name: "协作广场", exact: true })).toBeAttached();
     await expect(rail.getByRole("link", { name: "通知", exact: true })).toBeAttached();
 
     // Toggle back: the rail returns to its expanded geometry.

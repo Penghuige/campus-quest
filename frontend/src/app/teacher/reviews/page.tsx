@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SubmissionReview } from "@/features/admin/SubmissionReview";
 
 export const metadata: Metadata = {
-  title: "审核队列 · CampusQuest",
+  title: "审核队列 · 智汇华师",
   description: "查看通过机器校验的学生提交并作出审核决定",
 };
 

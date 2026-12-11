@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { TeacherTasksView } from "@/features/admin/TeacherTasksView";
 
 export const metadata: Metadata = {
-  title: "任务管理 · CampusQuest",
-  description: "管理我创建与协作的任务：新建、导入任务单元、发布与生命周期操作",
+  title: "实践管理 · 智汇华师",
+  description: "管理我创建与协作的实践项目：新建、导入任务单元、发布与生命周期操作",
 };
 
 /**
@@ -15,8 +15,8 @@ export default function TeacherTasksPage() {
   return (
     <>
       <div className="page-head">
-        <h1 className="page-title">任务管理</h1>
-        <p className="page-subtitle">我创建与协作的任务，含草稿与全部状态</p>
+        <h1 className="page-title">实践管理</h1>
+        <p className="page-subtitle">我创建与协作的项目，含草稿与全部状态</p>
       </div>
       <TeacherTasksView />
     </>

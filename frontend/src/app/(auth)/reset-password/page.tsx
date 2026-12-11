@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ResetTokenSpendForm } from "@/features/auth/ResetTokenSpendForm";
 
 export const metadata: Metadata = {
-  title: "重置密码 · CampusQuest",
+  title: "重置密码 · 智汇华师",
   description: "使用管理员交付的一次性重置口令设置新密码",
 };
 

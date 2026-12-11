@@ -19,6 +19,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { WorkspaceFolderTabs } from "./WorkspaceFolderTabs";
 import { WorkspaceSidebar, navItemActive, type SideNavItem } from "./WorkspaceSidebar";
 import { usePathname } from "next/navigation";
 
@@ -27,25 +28,64 @@ export function StaffShellSkeleton({
   navLabel,
   navItems,
   sidebarGroupLabel,
+  navVariant = "sidebar",
+  theme,
   children,
 }: {
   brandHref: string;
   navLabel: string;
   navItems: readonly SideNavItem[];
   sidebarGroupLabel: string;
+  /** The teacher workspace rides folder tabs; the admin workspace keeps
+   * the ink rail (owner direction 2026-11-23). */
+  navVariant?: "sidebar" | "tabs";
+  /** Shell theme (owner 2026-12-01): "admin" mounts the unified royal-
+   * blue rail + wash ground (`.app-shell--admin`) so the pre-resolve
+   * frame matches the settled admin shell — PATH IS GEOMETRY extends to
+   * THEME: a refresh never flashes the old ink palette. */
+  theme?: "admin";
   /** The page content's own loading placeholder. */
   children?: ReactNode;
 }) {
   const pathname = usePathname();
   const groups = [{ label: sidebarGroupLabel, items: navItems }] as const;
+  const shellClass = theme === "admin" ? "app-shell app-shell--admin" : "app-shell";
+  const bodyClass = theme === "admin" ? "app-body app-body--wash" : "app-body";
+
+  if (navVariant === "tabs") {
+    return (
+      <div className={shellClass} data-shell="loading">
+        <div className={bodyClass}>
+          <header className="app-topbar">
+            <div className="app-topbar-inner">
+              <span className="app-brand">智汇华师</span>
+              <div className="app-topbar-actions" aria-hidden="true">
+                <span className="avatar-chip skeleton" />
+              </div>
+            </div>
+          </header>
+          <WorkspaceFolderTabs items={navItems} label={navLabel} />
+          <main className="app-main" aria-busy="true">
+            {children ?? (
+              <>
+                <span className="skeleton skeleton-line" style={{ width: "40%" }} />
+                <span className="skeleton skeleton-line" />
+                <span className="skeleton skeleton-block" />
+              </>
+            )}
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="app-shell" data-shell="loading">
-      <WorkspaceSidebar brand={{ href: brandHref, label: "CampusQuest" }} groups={groups} />
-      <div className="app-body">
+    <div className={shellClass} data-shell="loading">
+      <WorkspaceSidebar brand={{ href: brandHref, label: "智汇华师" }} groups={groups} />
+      <div className={bodyClass}>
         <header className="app-topbar">
           <div className="app-topbar-inner">
-            <span className="app-brand">CampusQuest</span>
+            <span className="app-brand">智汇华师</span>
             <nav className="app-nav" aria-label={navLabel}>
               {navItems.map((item) => (
                 <Link

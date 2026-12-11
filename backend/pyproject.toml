@@ -1,7 +1,7 @@
 [project]
 name = "campusquest-backend"
 version = "0.1.0"
-description = "CampusQuest FastAPI backend (modular monolith)."
+description = "智汇华师 FastAPI backend (modular monolith)."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

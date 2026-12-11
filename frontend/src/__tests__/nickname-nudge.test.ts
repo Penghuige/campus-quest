@@ -1,6 +1,6 @@
 /**
  * First-login rename nudge (V1.1 §6; plan Task 10) — pins for the pure
- * module `features/auth/nicknameNudge.ts`:
+ * module `features/auth/nicknameNudgeCore.ts`:
  *
  * - the trigger predicate recognises exactly the AUTO-GENERATED
  *   nickname shapes (all digits — student numbers and digit local
@@ -22,7 +22,7 @@ import {
   readNudgeDismissed,
   writeNudgeDismissed,
   type NudgeStorage,
-} from "../features/auth/nicknameNudge";
+} from "../features/auth/nicknameNudgeCore";
 
 /** Minimal Storage fake (get/set only — the module's whole contract). */
 function fakeStorage(): NudgeStorage {

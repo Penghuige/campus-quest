@@ -46,6 +46,7 @@ __all__ = [
     "require_active_community_actor",
     "require_active_staff_actor",
     "require_active_student_actor",
+    "require_active_teacher_actor",
     "require_active_student_or_staff_management_actor",
     "require_admin_actor",
     "require_active_except_pending_student",
@@ -60,6 +61,7 @@ _AUTHENTICATION_REQUIRED_MESSAGE = "未登录或登录状态已失效"
 _ACCOUNT_NOT_ACTIVE_MESSAGE = "账号当前状态不允许执行该操作"
 _MANAGEMENT_PERMISSION_MESSAGE = "仅教师或管理员可访问管理功能"
 _STUDENT_ACTION_PERMISSION_MESSAGE = "仅学生账号可执行该操作"
+_TEACHER_ACTION_PERMISSION_MESSAGE = "仅教师账号可维护导师档案"
 _COMMUNITY_PARTICIPATION_PERMISSION_MESSAGE = "仅学生或教师账号可参与社区互动"
 _ADMIN_ACTION_PERMISSION_MESSAGE = "只有管理员可以执行该操作"
 _TOTP_SETUP_REQUIRED_MESSAGE = "必须先完成 TOTP 两步验证才能使用管理功能"
@@ -227,6 +229,38 @@ async def require_active_student_actor(
         raise BusinessError(
             ErrorCode.PERMISSION_DENIED,
             _STUDENT_ACTION_PERMISSION_MESSAGE,
+            status_code=403,
+        )
+    if user.status != UserStatus.ACTIVE:
+        raise BusinessError(
+            ErrorCode.ACCOUNT_NOT_ACTIVE,
+            _ACCOUNT_NOT_ACTIVE_MESSAGE,
+            status_code=403,
+        )
+    return Actor(user_id=user.id, role=Role(user.role))
+
+
+async def require_active_teacher_actor(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    codec: Annotated[AccessTokenCodec, Depends(get_access_token_codec)],
+    clock: Annotated[Clock, Depends(get_business_clock)],
+) -> Actor:
+    """The guard for a teacher's own mentor profile (spec 2026-10-12).
+
+    TEACHER role only — an ADMIN runs the certification queue and never
+    files an application for themselves — plus ``status == ACTIVE``.
+    No TOTP gate: maintaining one's own public directory entry is not a
+    management surface (§33.4's second factor guards admin actions).
+    Check order mirrors the other role guards: role, then status.
+    """
+    user = await _resolve_user(credentials, db, codec, clock)
+    if not rbac.has_any_role(user.role, Role.TEACHER):
+        raise BusinessError(
+            ErrorCode.PERMISSION_DENIED,
+            _TEACHER_ACTION_PERMISSION_MESSAGE,
             status_code=403,
         )
     if user.status != UserStatus.ACTIVE:

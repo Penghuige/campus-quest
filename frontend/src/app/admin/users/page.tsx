@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AdminUserAccounts } from "@/features/admin/AdminUserAccounts";
 
 export const metadata: Metadata = {
-  title: "用户与账户 · CampusQuest 管理后台",
+  title: "用户与账户 · 智汇华师 管理后台",
   description: "账号目录与状态管理（停用 / 封禁 / 恢复）",
 };
 

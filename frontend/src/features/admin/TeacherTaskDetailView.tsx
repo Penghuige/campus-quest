@@ -112,7 +112,7 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
         </p>
         <p>
           <Link className="link" href="/teacher/tasks">
-            返回任务管理
+            返回项目管理
           </Link>
         </p>
       </div>

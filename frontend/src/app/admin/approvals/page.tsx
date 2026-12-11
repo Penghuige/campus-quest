@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ApprovalsAdmin } from "@/features/admin/ApprovalsAdmin";
 
 export const metadata: Metadata = {
-  title: "注册审批 · CampusQuest 管理后台",
+  title: "注册审批 · 智汇华师 管理后台",
   description: "待审核学生队列：通过解锁全部功能，拒绝封禁账号",
 };
 

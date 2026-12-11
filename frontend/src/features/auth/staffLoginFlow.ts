@@ -26,10 +26,12 @@ export interface StaffLoginLandingDeps {
   readMe: () => Promise<{ role: string }>;
 }
 
-export async function landAfterStaffLogin(deps: StaffLoginLandingDeps): Promise<void> {
+export async function landAfterStaffLogin(deps: StaffLoginLandingDeps): Promise<string> {
   await deps.login();
   deps.refreshSession();
   const me = await deps.readMe();
-  deps.router.replace(landingPathForRole(me.role as Parameters<typeof landingPathForRole>[0]));
+  const target = landingPathForRole(me.role as Parameters<typeof landingPathForRole>[0]);
+  deps.router.replace(target);
   deps.router.refresh();
+  return target;
 }

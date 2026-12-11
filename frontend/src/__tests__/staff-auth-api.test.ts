@@ -128,7 +128,7 @@ describe("TOTP setup calls (pending-session bearer)", () => {
     stubFetch(
       JSON.stringify({
         secret: "JBSWY3DPEHPK3PXP",
-        otpauth_uri: "otpauth://totp/CampusQuest:t%40s?secret=JBSWY3DPEHPK3PXP&issuer=CampusQuest",
+        otpauth_uri: "otpauth://totp/%E6%99%BA%E6%B1%87%E5%8D%8E%E5%B8%88:t%40s?secret=JBSWY3DPEHPK3PXP&issuer=%E6%99%BA%E6%B1%87%E5%8D%8E%E5%B8%88",
       }),
       200,
     );

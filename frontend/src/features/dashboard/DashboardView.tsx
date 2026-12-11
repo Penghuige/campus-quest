@@ -24,7 +24,6 @@ import { useSection, type SectionState } from "@/components/ui/useSection";
 import { listRewards, myWallet, type WalletDto } from "@/features/points/api";
 import { monthlyBoard, type BoardDto } from "@/features/rankings/api";
 import { listNotifications } from "@/features/notifications/api";
-import { HomeDiscovery } from "@/features/innovation/PublicDiscovery";
 import { formatDeadlineSummary, parseServerInstant } from "@/lib/time";
 import {
   listMyClaims,
@@ -63,22 +62,74 @@ export function DashboardView() {
 
   return (
     <>
-      <HeroSection state={claims.state} retry={claims.retry} now={now} />
-      {/* Signature motif 3 (achievement): ONE asymmetric story on the
-          page ground — the points/next-reward rail dominates (2fr),
-          the rank snapshot rides compact (1fr). No equal card duel. */}
-      <div className="dash-band">
+      {/* 海报拼接版 (owner 2026-11-26): the board is ONE 12-col grid — the
+          hero (guidance = full-width banner, active/revision = half poster)
+          plus every claim tile. The summary strip below takes points /
+          rank / notifications as three glass cards; discovery stays last. */}
+      <section className="home-board-section" aria-label="我的项目">
+        <div className="board-head">
+          <span className="board-eyebrow">FEATURED PROJECTS</span>
+          <span className="board-dot" aria-hidden="true" />
+          <span className="board-count">
+            我的项目
+            {claims.state.status === "ready"
+              ? ` · 共 ${claims.state.data.items.length} 项待办与引导`
+              : ""}
+          </span>
+        </div>
+        <div className="home-board" id="home-board">
+          {/* Doc #card-step-1 is ALWAYS on the board (owner 2026-11-26: the
+              领取任务 block must not disappear once claims exist). It is the
+              full-width banner; the next-action hero and every claim tile
+              follow in the same 12-col grid. */}
+          <StepOneBanner />
+          <HeroSection state={claims.state} retry={claims.retry} now={now} />
+          <ClaimsBoard state={claims.state} retry={claims.retry} now={now} />
+        </div>
+      </section>
+      <div className="dash-band home-summary" id="home-summary">
         <PointsProgressSection />
         <RankSection />
+        <NotificationsPreviewSection />
       </div>
-      <ClaimsSection state={claims.state} retry={claims.retry} now={now} />
       <TasksPreviewSection
         now={now}
         claims={claims.state.status === "ready" ? claims.state.data.items : []}
       />
-      <HomeDiscovery />
-      <NotificationsPreviewSection />
     </>
+  );
+}
+
+// --- STEP 01 banner: the doc's full-width 领取任务 poster -----------------------
+
+function StepOneBanner() {
+  return (
+    <section className="poster-tile step-one" id="card-step-1" aria-label="启动第一个项目">
+      <span className="poster-ribbon" aria-hidden="true">
+        STEP 01 • 启动项目 • STEP 01
+      </span>
+      <span className="poster-watermark" aria-hidden="true">
+        01
+      </span>
+      <span className="vertical-label" aria-hidden="true">
+        • GET STARTED
+      </span>
+      <div className="step-one-inner">
+        <div className="step-one-copy">
+          <span className="step-one-badge">① 启动项目</span>
+          <h2 className="step-one-title">
+            启动第一个项目，<em>开始攒积分</em> 
+          </h2>
+          <p className="step-one-sub">完成项目获得积分，兑换你想要的奖励</p>
+        </div>
+        <Link className="step-one-cta" href="/tasks">
+          浏览项目
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -95,7 +146,7 @@ function HeroSection({
 }) {
   if (state.status === "loading") {
     return (
-      <section className="hero hero-loading" aria-label="当前最重要" aria-busy="true">
+      <section className="hero hero-loading" id="home-hero" aria-label="当前最重要" aria-busy="true">
         <span className="skeleton skeleton-line" style={{ width: "30%" }} />
         <span className="skeleton skeleton-line" style={{ width: "55%" }} />
         <span className="skeleton skeleton-line" data-width="narrow" />
@@ -104,23 +155,16 @@ function HeroSection({
   }
   if (state.status === "error") {
     return (
-      <section className="hero" aria-label="当前最重要">
+      <section className="hero" id="home-hero" aria-label="当前最重要">
         <SectionError error={state.error} onRetry={retry} />
       </section>
     );
   }
   const next = nextActionView(state.data.items);
   if (next === null) {
-    return (
-      <section className="hero" aria-label="当前最重要">
-        <p className="hero-eyebrow">开始今天的学习</p>
-        <h2 className="hero-title">领取第一个任务，开始攒积分</h2>
-        <p className="hero-line">完成任务获得积分，兑换你想要的奖励</p>
-        <Link className="btn btn-primary hero-cta" href="/tasks">
-          浏览任务
-        </Link>
-      </section>
-    );
+    // The STEP 01 banner above already carries the 领取任务 guidance, so an
+    // empty next-action no longer needs a second hero of its own.
+    return null;
   }
   return <HeroAction next={next} now={now} />;
 }
@@ -132,10 +176,25 @@ function HeroAction({ next, now }: { next: NextActionView; now: number }) {
   // current-step text is the accessible name (no aria-label on a
   // generic <p> — AT ignores it there).
   const steps = claimStepView(next.status);
+  const revision = next.kind === "revision";
   return (
-    <section className="hero" aria-label="当前最重要">
+    <section
+      className="hero poster-tile"
+      id="home-hero"
+      data-variant={revision ? "revision" : "active"}
+      aria-label="当前最重要"
+    >
+      <span className="poster-ribbon" aria-hidden="true">
+        {revision ? "REVISION NEEDED • 老师退回" : "IN PROGRESS • 进行中"}
+      </span>
+      <span className="poster-watermark" aria-hidden="true">
+        {revision ? "退回" : "进行"}
+      </span>
+      <span className="vertical-label" aria-hidden="true">
+        {revision ? "RETURNED" : "IN PROGRESS"}
+      </span>
       <p className="hero-eyebrow">
-        {next.kind === "revision" ? "待修改重新提交" : "进行中 · 最早截止"}
+        {revision ? "老师退回修改，奖励档位已保留" : "进行中 · 最早截止"}
       </p>
       <h2 className="hero-title">{next.taskTitle}</h2>
       <div className="hero-row">
@@ -165,9 +224,9 @@ function HeroAction({ next, now }: { next: NextActionView; now: number }) {
   );
 }
 
-// --- 进行中 / 待修改 claims（hero 之后剩余的行）----------------------------------
+// --- 进行中 / 待修改 claims（与 hero 同一张海报网格的其余卡片）----------------
 
-function ClaimsSection({
+function ClaimsBoard({
   state,
   retry,
   now,
@@ -176,48 +235,46 @@ function ClaimsSection({
   retry: () => void;
   now: number;
 }) {
-  return (
-    <section className="section" aria-label="我的任务">
-      <SectionHeading title="我的任务" />
-      {state.status === "loading" ? <SectionSkeleton lines={3} /> : null}
-      {state.status === "error" ? (
+  if (state.status === "loading") {
+    return (
+      <div className="board-state">
+        <SectionSkeleton lines={3} />
+      </div>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <div className="board-state">
         <SectionError error={state.error} onRetry={retry} />
-      ) : null}
-      {state.status === "ready" ? (
-        <ClaimsBody claims={state.data.items} now={now} />
-      ) : null}
-    </section>
-  );
-}
-
-function ClaimsBody({ claims, now }: { claims: MyClaimDto[]; now: number }) {
-  // The LIST is the "my tasks" surface: it carries EVERY claim — the
-  // hero above merely repeats the most urgent one. Filtering that claim
-  // out of the list left a lone claim's section permanently empty (the
-  // owner-reported defect 2026-10-23: "我领取的任务没显示"); the repeat
-  // in the hero is the accepted cost, the list is the complete set.
+      </div>
+    );
+  }
+  const claims = state.data.items;
+  // The BOARD carries EVERY claim — the hero merely repeats the most urgent
+  // one. Filtering that claim out of the list left a lone claim's section
+  // permanently empty (owner-reported defect 2026-10-23: "我领取的任务没显示");
+  // the repeat in the hero is the accepted cost, the board is the complete set.
   if (claims.length === 0) {
     return (
-      <EmptyState
-        title="还没有进行中的任务"
-        hint="去任务广场看看还有什么可领取的"
-      >
-        <Link className="link" href="/tasks">
-          浏览任务
-        </Link>
-      </EmptyState>
+      <div className="board-state">
+        <EmptyState title="还没有进行中的项目" hint="去协作广场看看还有什么可领取的">
+          <Link className="link" href="/tasks">
+            浏览项目
+          </Link>
+        </EmptyState>
+      </div>
     );
   }
   const { active, revision } = claimsSummaryView(claims);
   return (
-    <div className="claim-rows">
+    <>
       {revision.map((claim) => (
         <ClaimRow key={claim.claim_id} claim={claim} now={now} revision />
       ))}
       {active.map((claim) => (
         <ClaimRow key={claim.claim_id} claim={claim} now={now} />
       ))}
-    </div>
+    </>
   );
 }
 
@@ -231,17 +288,33 @@ function ClaimRow({
   revision?: boolean;
 }) {
   const status = claimStatusView(claim.status);
+  const steps = claimStepView(claim.status);
+  const variant = revision ? "revision" : status.tone === "info" ? "active" : "done";
   return (
-    // Review round 2 motif 1: claims as a TIMELINE, not cards — the
-    // status node on the left rail carries the state (color supplements
-    // the badge text, never replaces it).
+    // Poster board (owner 2026-11-26): each claim is a poster tile in the
+    // hero's grammar — ribbon/watermark/vertical label are decorative; the
+    // badge text + node keep the non-color status cue. The whole tile is
+    // the link, so the CTA chip is a span, never a nested button.
     <Link className="claim-row-link" href={`/claims/${claim.claim_id}`}>
-      <div className="claim-row" data-tone={status.tone}>
+      <div className="claim-row poster-tile" data-tone={status.tone} data-variant={variant}>
+        <span className="poster-ribbon" aria-hidden="true">
+          {revision
+            ? "REVISION NEEDED • 老师退回"
+            : variant === "done"
+              ? "COMPLETED • 已完成"
+              : "IN PROGRESS • 进行中"}
+        </span>
+        <span className="poster-watermark" aria-hidden="true">
+          {revision ? "退回" : variant === "done" ? "完成" : "进行"}
+        </span>
+        <span className="vertical-label" aria-hidden="true">
+          {revision ? "RETURNED" : variant === "done" ? "COMPLETED" : "IN PROGRESS"}
+        </span>
         <span className="claim-node" aria-hidden="true" />
         <div className="claim-row-main">
           <div className="claim-row-top">
-            <span className="claim-title">{claim.task_title}</span>
             <span className={`badge badge-${status.tone}`}>{status.label}</span>
+            <span className="claim-title">{claim.task_title}</span>
           </div>
           {revision ? (
             <p className="claim-deadline">需要修改并重新提交，点进查看具体原因</p>
@@ -250,6 +323,29 @@ function ClaimRow({
               截止 {formatDeadlineSummary(parseServerInstant(claim.deadline_at), now)}
             </p>
           )}
+          {steps.linear ? (
+            <p className="claim-steps">
+              <span className="mini-rail" aria-hidden="true">
+                {steps.steps.map((step) => (
+                  <span key={step.label} className="mini-rail-seg" data-state={step.state} />
+                ))}
+              </span>
+              {currentStepLabel(steps)}
+            </p>
+          ) : null}
+          <div className="claim-foot">
+            <span className="claim-reward">
+              {revision
+                ? "批注：老师已退回，请按意见修改后重交"
+                : `预计奖励 +${claim.base_reward_points_snapshot} 积分`}
+            </span>
+            <span className="claim-cta">
+              {revision ? "去修改提交" : variant === "done" ? "查看详情" : "继续提交"}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </span>
+          </div>
         </div>
       </div>
     </Link>
@@ -264,7 +360,10 @@ function PointsProgressSection() {
 
   return (
     <section className="section" aria-label="积分与奖励">
-      <SectionHeading title="积分与奖励" />
+      <SectionHeading
+        title="积分与奖励"
+        action={<CircleArrowLink href="/rewards" label="查看积分奖励" />}
+      />
       {wallet.state.status === "error" ? (
         <SectionError error={wallet.state.error} onRetry={wallet.retry} />
       ) : null}
@@ -346,7 +445,7 @@ function WalletBody({
         </div>
       ) : null}
       {shelf.shelf === "verdict" && shelf.progress.status === "empty" ? (
-        <p className="progress-note">暂无可兑换的奖励，完成任务先攒积分吧</p>
+        <p className="progress-note">暂无可兑换的奖励，完成项目先攒积分吧</p>
       ) : null}
       {shelf.pointDebt > 0 ? (
         <p className="progress-note">
@@ -371,11 +470,7 @@ function RankSection() {
     <section className="section" aria-label="本月排名">
       <SectionHeading
         title="本月排名"
-        action={
-          <Link className="section-link" href="/rankings">
-            查看排行榜
-          </Link>
-        }
+        action={<CircleArrowLink href="/rankings" label="查看排行榜" ochre />}
       />
       {state.status === "loading" ? <SectionSkeleton lines={3} /> : null}
       {state.status === "error" ? (
@@ -392,7 +487,7 @@ function RankBody({ board }: { board: BoardDto }) {
     return (
       <EmptyState
         title="本月暂无排名"
-        hint="完成任务获得积分后即可登上月榜"
+        hint="完成项目获得积分后即可登上月榜"
       />
     );
   }
@@ -435,9 +530,9 @@ function TasksPreviewSection({
   );
 
   return (
-    <section className="section" aria-label="最新任务">
+    <section className="section" aria-label="最新项目">
       <SectionHeading
-        title="最新任务"
+        title="最新项目"
         action={
           <Link className="link section-link" href="/tasks">
             查看全部
@@ -451,8 +546,8 @@ function TasksPreviewSection({
       {state.status === "ready" ? (
         state.data.items.length === 0 ? (
           <EmptyState
-            title="暂无可领取的任务"
-            hint="老师还没有发布可领取的任务，稍后再来看看"
+            title="暂无可领取的项目"
+            hint="老师还没有发布可领取的项目，稍后再来看看"
           />
         ) : (
           <TaskPreviewBody cards={state.data.items} claims={claims} now={now} />
@@ -477,11 +572,11 @@ function TaskPreviewBody({
   if (deduped.length === 0) {
     return (
       <EmptyState
-        title="最新任务都在你手上"
-        hint="你已领取了最新发布的任务，去任务广场看看其他机会"
+        title="最新项目都在你手上"
+        hint="你已领取了最新发布的项目，去协作广场看看其他机会"
       >
         <Link className="link" href="/tasks">
-          浏览全部任务
+          浏览全部项目
         </Link>
       </EmptyState>
     );
@@ -509,11 +604,7 @@ function NotificationsPreviewSection() {
     <section className="section" aria-label="最近通知">
       <SectionHeading
         title="最近通知"
-        action={
-          <Link className="link section-link" href="/notifications">
-            查看全部
-          </Link>
-        }
+        action={<CircleArrowLink href="/notifications" label="查看全部通知" />}
       />
       {state.status === "loading" ? <SectionSkeleton lines={3} /> : null}
       {state.status === "error" ? (
@@ -538,6 +629,30 @@ function NotificationsPreviewSection() {
         )
       ) : null}
     </section>
+  );
+}
+
+/** Poster-collage summary cards: the circular arrow is the section's whole
+ * destination (the mockup's grammar), so it carries an explicit aria-label. */
+function CircleArrowLink({
+  href,
+  label,
+  ochre = false,
+}: {
+  href: string;
+  label: string;
+  ochre?: boolean;
+}) {
+  return (
+    <Link
+      className={ochre ? "circle-arrow-btn circle-arrow-btn--ochre" : "circle-arrow-btn"}
+      href={href}
+      aria-label={label}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </Link>
   );
 }
 

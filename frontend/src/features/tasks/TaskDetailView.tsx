@@ -115,25 +115,27 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
 
   return (
     <div className="task-detail">
-      <Link className="link back-link" href="/tasks">
-        返回任务列表
-      </Link>
-      <div>
-        <h1 className="task-detail-title">{detail.title}</h1>
-        <div className="task-detail-badges">
-          <span className="rarity-badge" data-rarity={rarity.rarity}>
-            {rarity.label}
-          </span>
-          <span className="badge" suppressHydrationWarning>
-            {ratingText(detail.rating)}
-          </span>
-          {deadline.urgency === "near" ? (
-            <span className="badge badge-warning">临近截止</span>
-          ) : null}
-          {deadline.urgency === "closed" ? (
-            <span className="badge badge-danger">已截止</span>
-          ) : null}
+      <div className="page-head">
+        <div className="page-head-copy">
+          <h1 className="task-detail-title page-title">{detail.title}</h1>
+          <div className="task-detail-badges">
+            <span className="rarity-badge" data-rarity={rarity.rarity}>
+              {rarity.label}
+            </span>
+            <span className="badge" suppressHydrationWarning>
+              {ratingText(detail.rating)}
+            </span>
+            {deadline.urgency === "near" ? (
+              <span className="badge badge-warning">临近截止</span>
+            ) : null}
+            {deadline.urgency === "closed" ? (
+              <span className="badge badge-danger">已截止</span>
+            ) : null}
+          </div>
         </div>
+        <Link className="link back-link" href="/tasks">
+          返回任务列表
+        </Link>
       </div>
       {/* Plan 11 mid-pass review P1: the decision information comes
           BEFORE the claim action (patterns §8 archetype). Source order
