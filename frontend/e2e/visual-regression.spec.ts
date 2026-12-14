@@ -128,7 +128,7 @@ for (const shot of SHOTS) {
       timeout: 15_000,
     });
     if (shot.auth !== "anon") {
-      await expect(page.locator(".app-sidebar").first()).toBeVisible({
+      await expect(page.locator(".app-sidebar, .app-tabbar").first()).toBeVisible({
         timeout: 5_000,
       });
     }

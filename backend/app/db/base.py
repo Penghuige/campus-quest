@@ -53,6 +53,9 @@ from app.modules.innovation import (  # noqa: E402, F401
     evidence_models as innovation_evidence_models,
 )
 from app.modules.innovation import (  # noqa: E402, F401
+    mentor_models as innovation_mentor_models,
+)
+from app.modules.innovation import (  # noqa: E402, F401
     models as innovation_models,
 )
 from app.modules.innovation import (  # noqa: E402, F401

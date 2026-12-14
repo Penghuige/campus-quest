@@ -218,6 +218,10 @@ EVENT_VARIABLES: dict[NotificationEventType, frozenset[str]] = {
     NotificationEventType.IE_RECRUITMENT_CONFIRMATION_DUE: frozenset(
         {"role_name", "manage_path"}
     ),
+    NotificationEventType.IE_MENTOR_APPLICATION_APPROVED: frozenset({"mentor_name"}),
+    NotificationEventType.IE_MENTOR_APPLICATION_REJECTED: frozenset(
+        {"mentor_name", "review_reason"}
+    ),
 }
 
 
@@ -229,8 +233,8 @@ EVENT_VARIABLES: dict[NotificationEventType, frozenset[str]] = {
 # deadline SMS/EMAIL bodies carry the deadline variables the §25.2
 # reminder is about.
 
-_SMS_SIGNATURE = "【CampusQuest】"
-_EMAIL_SIGNOFF = "\n—— CampusQuest"
+_SMS_SIGNATURE = "【智汇华师】"
+_EMAIL_SIGNOFF = "\n—— 智汇华师"
 
 DEFAULT_TEMPLATES: dict[
     tuple[NotificationEventType, NotificationChannel], TemplateText
@@ -476,6 +480,21 @@ for _channel in NotificationChannel:
         body=(
             "岗位《{role_name}》已到确认时间。若仍在招募，"
             "请前往 {manage_path} 确认继续；未回复会保持开放。"
+        ),
+    )
+    DEFAULT_TEMPLATES[
+        (NotificationEventType.IE_MENTOR_APPLICATION_APPROVED, _channel)
+    ] = TemplateText(
+        title="导师认定已通过",
+        body="您的导师档案《{mentor_name}》已通过认定，现已展示在导师库中。",
+    )
+    DEFAULT_TEMPLATES[
+        (NotificationEventType.IE_MENTOR_APPLICATION_REJECTED, _channel)
+    ] = TemplateText(
+        title="导师认定未通过",
+        body=(
+            "您的导师档案《{mentor_name}》未通过认定。原因：{review_reason}。"
+            "请修改档案后重新提交。"
         ),
     )
 

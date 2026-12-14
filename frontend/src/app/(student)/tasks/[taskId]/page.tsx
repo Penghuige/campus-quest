@@ -6,8 +6,8 @@ import { TaskRating } from "@/features/community/TaskRating";
 import { TaskDetailView } from "@/features/tasks/TaskDetailView";
 
 export const metadata: Metadata = {
-  title: "任务详情 · CampusQuest",
-  description: "任务说明、奖励与截止信息，以及领取入口",
+  title: "项目详情 · 智汇华师",
+  description: "项目说明、奖励与截止信息，以及领取入口",
 };
 
 interface TaskDetailPageProps {
@@ -34,12 +34,12 @@ export default async function TaskDetailPage({
   );
 
   return (
-    <>
+    <div className="home-poster poster-plain">
       <TaskDetailView taskId={taskId} />
       {/* Keyed by task + sort: a navigation or tab switch REMOUNTS the
           islands so every fetch keys off the URL, never stale state. */}
       <CommentThread key={`${taskId}:${sort}`} taskId={taskId} sort={sort} />
       <TaskRating key={taskId} taskId={taskId} />
-    </>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { InvitationsWorkspace } from "@/features/admin/InvitationsWorkspace";
 
 export const metadata: Metadata = {
-  title: "员工邀请 · CampusQuest 管理后台",
+  title: "员工邀请 · 智汇华师 管理后台",
   description: "发放与管理一次性邀请链接（48 小时有效，仅显示一次；可撤销、可重发）",
 };
 

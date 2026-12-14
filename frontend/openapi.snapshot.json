@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "CampusQuest API",
+    "title": "智汇华师 API",
     "version": "0.1.0"
   },
   "paths": {
@@ -7201,6 +7201,226 @@
         }
       }
     },
+    "/api/v1/ie/mentors": {
+      "get": {
+        "tags": [
+          "innovation public mentors"
+        ],
+        "summary": "List Mentors",
+        "operationId": "list_mentors_api_v1_ie_mentors_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "faculty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Faculty"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Title"
+            }
+          },
+          {
+            "name": "guidance_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "OPEN_FOR_MENTORING",
+                  "LIMITED",
+                  "NOT_ACCEPTING"
+                ],
+                "type": "string"
+              },
+              "title": "Guidance State"
+            }
+          },
+          {
+            "name": "work_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "ONLINE",
+                  "OFFLINE",
+                  "EITHER"
+                ],
+                "type": "string"
+              },
+              "title": "Work Mode"
+            }
+          },
+          {
+            "name": "min_weekly_hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 40,
+              "minimum": 0,
+              "default": 0,
+              "title": "Min Weekly Hours"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "maxItems": 10,
+              "title": "Tag"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ie/mentors/{mentor_id}": {
+      "get": {
+        "tags": [
+          "innovation public mentors"
+        ],
+        "summary": "Mentor Detail",
+        "operationId": "mentor_detail_api_v1_ie_mentors__mentor_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mentor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ie/me/project-drafts": {
       "post": {
         "tags": [
@@ -7700,6 +7920,347 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/QualificationState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ie/me/mentor-profile": {
+      "get": {
+        "tags": [
+          "innovation mentor profile"
+        ],
+        "summary": "Read Owned",
+        "operationId": "read_owned_api_v1_ie_me_mentor_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorProfileState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "innovation mentor profile"
+        ],
+        "summary": "Save",
+        "operationId": "save_api_v1_ie_me_mentor_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorProfileSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorProfileState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ie/me/mentor-applications": {
+      "post": {
+        "tags": [
+          "innovation mentor applications"
+        ],
+        "summary": "Submit",
+        "operationId": "submit_api_v1_ie_me_mentor_applications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorApplicationSubmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorApplicationState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ie/mentor-applications": {
+      "get": {
+        "tags": [
+          "innovation mentor applications admin"
+        ],
+        "summary": "Queue",
+        "operationId": "queue_api_v1_admin_ie_mentor_applications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorApplicationQueue"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ie/mentor-applications/{user_id}": {
+      "get": {
+        "tags": [
+          "innovation mentor applications admin"
+        ],
+        "summary": "Reveal",
+        "operationId": "reveal_api_v1_admin_ie_mentor_applications__user_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorApplicationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ie/mentor-applications/{user_id}/approve": {
+      "post": {
+        "tags": [
+          "innovation mentor applications admin"
+        ],
+        "summary": "Approve",
+        "operationId": "approve_api_v1_admin_ie_mentor_applications__user_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorApplicationState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ie/mentor-applications/{user_id}/reject": {
+      "post": {
+        "tags": [
+          "innovation mentor applications admin"
+        ],
+        "summary": "Reject",
+        "operationId": "reject_api_v1_admin_ie_mentor_applications__user_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorRejection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorApplicationState"
                 }
               }
             }
@@ -10129,6 +10690,33 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/admin/ie/overview": {
+      "get": {
+        "tags": [
+          "innovation admin statistics"
+        ],
+        "summary": "Read Overview",
+        "description": "Catalogue totals (fixed keys, zero counts carry).",
+        "operationId": "read_overview_api_v1_admin_ie_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InnovationOverviewResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/health/live": {
@@ -12620,6 +13208,35 @@
         ],
         "title": "InnovationCapabilitiesResponse"
       },
+      "InnovationOverviewResponse": {
+        "properties": {
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          },
+          "mentors": {
+            "type": "integer",
+            "title": "Mentors"
+          },
+          "talents": {
+            "type": "integer",
+            "title": "Talents"
+          },
+          "achievements": {
+            "type": "integer",
+            "title": "Achievements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "projects",
+          "mentors",
+          "talents",
+          "achievements"
+        ],
+        "title": "InnovationOverviewResponse"
+      },
       "InvalidateRewardLockRequest": {
         "properties": {
           "reason": {
@@ -12814,6 +13431,779 @@
         ],
         "title": "MePublic",
         "description": "The owner's own account page (spec §40): contacts included.\n\nPhone and email are the owner's own data (they typed them); the DTO\nstill enumerates fields explicitly, so the Argon2id verifier and any\nother internal column stay unrepresentable."
+      },
+      "MentorApplicationDetail": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Status"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "profile_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Version"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "review_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Comment"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/MentorFields"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "application_id",
+          "version",
+          "profile_version",
+          "requested_at",
+          "reviewed_at",
+          "review_comment",
+          "user_id",
+          "profile"
+        ],
+        "title": "MentorApplicationDetail"
+      },
+      "MentorApplicationQueue": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MentorApplicationQueueItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "MentorApplicationQueue"
+      },
+      "MentorApplicationQueueItem": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "faculty": {
+            "type": "string",
+            "title": "Faculty"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "profile_version": {
+            "type": "integer",
+            "title": "Profile Version"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "application_id",
+          "name",
+          "faculty",
+          "title",
+          "version",
+          "profile_version",
+          "requested_at"
+        ],
+        "title": "MentorApplicationQueueItem"
+      },
+      "MentorApplicationState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Status"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "profile_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Version"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "review_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Comment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "application_id",
+          "version",
+          "profile_version",
+          "requested_at",
+          "reviewed_at",
+          "review_comment"
+        ],
+        "title": "MentorApplicationState"
+      },
+      "MentorApplicationSubmit": {
+        "properties": {
+          "profile_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Profile Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_version"
+        ],
+        "title": "MentorApplicationSubmit"
+      },
+      "MentorDecision": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "MentorDecision"
+      },
+      "MentorDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "faculty": {
+            "type": "string",
+            "title": "Faculty"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "research_direction": {
+            "type": "string",
+            "title": "Research Direction"
+          },
+          "guidance_state": {
+            "type": "string",
+            "enum": [
+              "OPEN_FOR_MENTORING",
+              "LIMITED",
+              "NOT_ACCEPTING"
+            ],
+            "title": "Guidance State"
+          },
+          "work_mode": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "OFFLINE",
+              "EITHER"
+            ],
+            "title": "Work Mode"
+          },
+          "weekly_hours": {
+            "type": "integer",
+            "title": "Weekly Hours"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "introduction": {
+            "type": "string",
+            "title": "Introduction"
+          },
+          "guidance_topics": {
+            "type": "string",
+            "title": "Guidance Topics"
+          },
+          "mentoring_notes": {
+            "type": "string",
+            "title": "Mentoring Notes"
+          },
+          "achievements": {
+            "type": "string",
+            "title": "Achievements"
+          },
+          "office_hours": {
+            "type": "string",
+            "title": "Office Hours"
+          },
+          "has_public_materials": {
+            "type": "boolean",
+            "title": "Has Public Materials"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "faculty",
+          "title",
+          "research_direction",
+          "guidance_state",
+          "work_mode",
+          "weekly_hours",
+          "tags",
+          "introduction",
+          "guidance_topics",
+          "mentoring_notes",
+          "achievements",
+          "office_hours",
+          "has_public_materials"
+        ],
+        "title": "MentorDetail"
+      },
+      "MentorFields": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "faculty": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Faculty"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "research_direction": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Research Direction"
+          },
+          "introduction": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Introduction"
+          },
+          "guidance_topics": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Guidance Topics"
+          },
+          "mentoring_notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Mentoring Notes"
+          },
+          "achievements": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Achievements"
+          },
+          "office_hours": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Office Hours"
+          },
+          "weekly_hours": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Weekly Hours"
+          },
+          "work_mode": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "OFFLINE",
+              "EITHER"
+            ],
+            "title": "Work Mode"
+          },
+          "guidance_state": {
+            "type": "string",
+            "enum": [
+              "OPEN_FOR_MENTORING",
+              "LIMITED",
+              "NOT_ACCEPTING"
+            ],
+            "title": "Guidance State"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Tags"
+          },
+          "has_public_materials": {
+            "type": "boolean",
+            "title": "Has Public Materials"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "faculty",
+          "title",
+          "research_direction",
+          "introduction",
+          "guidance_topics",
+          "mentoring_notes",
+          "achievements",
+          "office_hours",
+          "weekly_hours",
+          "work_mode",
+          "guidance_state",
+          "tags",
+          "has_public_materials"
+        ],
+        "title": "MentorFields",
+        "description": "Every field a teacher may fill in; contact data is deliberately absent."
+      },
+      "MentorListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MentorSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "MentorListResponse"
+      },
+      "MentorProfileSave": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "faculty": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Faculty"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "research_direction": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Research Direction"
+          },
+          "introduction": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Introduction"
+          },
+          "guidance_topics": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Guidance Topics"
+          },
+          "mentoring_notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Mentoring Notes"
+          },
+          "achievements": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Achievements"
+          },
+          "office_hours": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Office Hours"
+          },
+          "weekly_hours": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Weekly Hours"
+          },
+          "work_mode": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "OFFLINE",
+              "EITHER"
+            ],
+            "title": "Work Mode"
+          },
+          "guidance_state": {
+            "type": "string",
+            "enum": [
+              "OPEN_FOR_MENTORING",
+              "LIMITED",
+              "NOT_ACCEPTING"
+            ],
+            "title": "Guidance State"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Tags"
+          },
+          "has_public_materials": {
+            "type": "boolean",
+            "title": "Has Public Materials"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "faculty",
+          "title",
+          "research_direction",
+          "introduction",
+          "guidance_topics",
+          "mentoring_notes",
+          "achievements",
+          "office_hours",
+          "weekly_hours",
+          "work_mode",
+          "guidance_state",
+          "tags",
+          "has_public_materials",
+          "version"
+        ],
+        "title": "MentorProfileSave"
+      },
+      "MentorProfileState": {
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MentorFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "application": {
+            "$ref": "#/components/schemas/MentorApplicationState"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile",
+          "version",
+          "updated_at",
+          "application"
+        ],
+        "title": "MentorProfileState"
+      },
+      "MentorRejection": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Comment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "comment"
+        ],
+        "title": "MentorRejection"
+      },
+      "MentorSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "faculty": {
+            "type": "string",
+            "title": "Faculty"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "research_direction": {
+            "type": "string",
+            "title": "Research Direction"
+          },
+          "guidance_state": {
+            "type": "string",
+            "enum": [
+              "OPEN_FOR_MENTORING",
+              "LIMITED",
+              "NOT_ACCEPTING"
+            ],
+            "title": "Guidance State"
+          },
+          "work_mode": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "OFFLINE",
+              "EITHER"
+            ],
+            "title": "Work Mode"
+          },
+          "weekly_hours": {
+            "type": "integer",
+            "title": "Weekly Hours"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "faculty",
+          "title",
+          "research_direction",
+          "guidance_state",
+          "work_mode",
+          "weekly_hours",
+          "tags"
+        ],
+        "title": "MentorSummary"
       },
       "MobileCodeRegisterRequest": {
         "properties": {
@@ -13150,7 +14540,9 @@
           "ACCOUNT_SECURITY",
           "IE_ACHIEVEMENT_APPROVED",
           "IE_ACHIEVEMENT_RETURNED",
-          "IE_RECRUITMENT_CONFIRMATION_DUE"
+          "IE_RECRUITMENT_CONFIRMATION_DUE",
+          "IE_MENTOR_APPLICATION_APPROVED",
+          "IE_MENTOR_APPLICATION_REJECTED"
         ],
         "title": "NotificationEventType",
         "description": "Canonical domain event names (spec §25 list plus the\nSUBMISSION_VALIDATION_FAILED addition; frozen by interfaces.md)."

@@ -55,8 +55,8 @@ describe("oklchToHex (reference OKLab -> sRGB pipeline)", () => {
 
 describe("app/manifest.ts (the PWA shell)", () => {
   test("project identity, start URL, and standalone display", () => {
-    assert.equal(manifest.name, "CampusQuest");
-    assert.equal(manifest.short_name, "CampusQuest");
+    assert.equal(manifest.name, "智汇华师");
+    assert.equal(manifest.short_name, "智汇华师");
     assert.equal(manifest.start_url, "/");
     assert.equal(manifest.display, "standalone");
     assert.equal(manifest.lang, "zh-CN");

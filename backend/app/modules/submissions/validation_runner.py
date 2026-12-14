@@ -49,6 +49,7 @@ python), which propagates.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -208,19 +209,35 @@ class ValidatorSandbox:
         """
         argv = [*self._entrypoint, str(path)]
         limits = self._limits
+        # RLIMIT_AS / RLIMIT_CPU are POSIX-only: `preexec_fn` raises
+        # ValueError on Windows, which would crash the whole validation job
+        # and leave the submission stuck in "validating". Production and CI
+        # run Linux and keep both caps; the Windows dev worker falls back to
+        # the wall-clock deadline only.
         try:
-            completed = subprocess.run(
-                argv,
-                input=json.dumps(request),
-                capture_output=True,
-                text=True,
-                timeout=limits.wall_timeout_seconds,
-                cwd=_BACKEND_DIR,
-                check=False,
-                preexec_fn=lambda: _apply_limits(
-                    limits.memory_limit_bytes, limits.cpu_seconds
-                ),
-            )
+            if os.name == "posix":
+                completed = subprocess.run(
+                    argv,
+                    input=json.dumps(request),
+                    capture_output=True,
+                    text=True,
+                    timeout=limits.wall_timeout_seconds,
+                    cwd=_BACKEND_DIR,
+                    check=False,
+                    preexec_fn=lambda: _apply_limits(
+                        limits.memory_limit_bytes, limits.cpu_seconds
+                    ),
+                )
+            else:
+                completed = subprocess.run(
+                    argv,
+                    input=json.dumps(request),
+                    capture_output=True,
+                    text=True,
+                    timeout=limits.wall_timeout_seconds,
+                    cwd=_BACKEND_DIR,
+                    check=False,
+                )
         except subprocess.TimeoutExpired as expired:
             # subprocess.run already killed and reaped the child.
             raw_stderr = expired.stderr

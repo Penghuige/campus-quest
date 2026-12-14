@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { RegisterForm } from "@/features/auth/RegisterForm";
 
 export const metadata: Metadata = {
-  title: "注册 · CampusQuest",
-  description: "注册 CampusQuest 学生账号（学号 + 手机验证码，密码可选）",
+  title: "注册 · 智汇华师",
+  description: "注册智汇华师学生账号（学号 + 手机验证码，密码可选）",
 };
 
 export default function RegisterPage() {

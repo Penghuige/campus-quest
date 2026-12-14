@@ -262,7 +262,7 @@ describe("TOTP provisioning display (the no-QR choice)", () => {
   const setup = {
     secret: "JBSWY3DPEHPK3PXP",
     otpauth_uri:
-      "otpauth://totp/CampusQuest:teacher%40school.edu?secret=JBSWY3DPEHPK3PXP&issuer=CampusQuest",
+      "otpauth://totp/%E6%99%BA%E6%B1%87%E5%8D%8E%E5%B8%88:teacher%40school.edu?secret=JBSWY3DPEHPK3PXP&issuer=%E6%99%BA%E6%B1%87%E5%8D%8E%E5%B8%88",
   };
 
   test("the strategy is pinned to text-and-copy (no QR dependency)", () => {
@@ -274,7 +274,7 @@ describe("TOTP provisioning display (the no-QR choice)", () => {
   test("the otpauth URI passes through verbatim; the label parses for manual entry", () => {
     const view = totpProvisioningView(setup);
     assert.equal(view.otpauthUri, setup.otpauth_uri); // byte-for-byte
-    assert.equal(view.accountLabel, "CampusQuest:teacher@school.edu");
+    assert.equal(view.accountLabel, "智汇华师:teacher@school.edu");
     assert.equal(view.secret, setup.secret);
   });
 

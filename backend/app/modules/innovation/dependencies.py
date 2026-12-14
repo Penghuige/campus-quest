@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db_session
 from app.modules.identity.dependencies import (
     require_active_actor,
+    require_active_teacher_actor,
     require_approved_student_actor,
 )
 from app.modules.identity.events import Actor
@@ -26,4 +27,5 @@ def _private_response(response: Response) -> None:
 
 Database = Annotated[AsyncSession, Depends(get_db_session)]
 Student = Annotated[Actor, Depends(require_approved_student_actor)]
+Teacher = Annotated[Actor, Depends(require_active_teacher_actor)]
 Viewer = Annotated[Actor, Depends(require_active_actor)]

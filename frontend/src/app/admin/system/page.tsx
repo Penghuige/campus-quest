@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SystemAdmin } from "@/features/admin/SystemAdmin";
 
 export const metadata: Metadata = {
-  title: "系统设置 · CampusQuest 管理后台",
+  title: "系统设置 · 智汇华师 管理后台",
   description: "系统设置键、通知模板、投递失败查询与具名状态修复",
 };
 

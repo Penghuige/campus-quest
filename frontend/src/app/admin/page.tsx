@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AdminDashboard } from "@/features/admin/AdminDashboard";
 
 export const metadata: Metadata = {
-  title: "管理台概览 · CampusQuest 管理后台",
+  title: "管理台概览 · 智汇华师 管理后台",
   description: "用户、任务与审核队列的运营仪表盘",
 };
 

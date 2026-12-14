@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/session";
 
 import { fastLoginCookieOnly, readMe } from "./api";
-import { landAfterStaffLogin } from "./staffLoginFlow";
+import { landWithReveal } from "./loginReveal";
 
 export function FastLoginHint({
   mask,
@@ -62,7 +62,7 @@ export function FastLoginHint({
         onTotpRequired(outcome.pendingToken);
         return;
       }
-      await landAfterStaffLogin({
+      await landWithReveal({
         login: async () => undefined,
         refreshSession,
         router,

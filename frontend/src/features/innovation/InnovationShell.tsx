@@ -20,84 +20,76 @@
  * islands.
  */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { WorkspaceSidebar, navItemActive, type SideNavItem } from "@/components/shell/WorkspaceSidebar";
-import { ReviewIcon, SlotsIcon, TasksIcon, TrophyIcon } from "@/components/shell/navIcons";
+import { SectionError } from "@/components/ui/sectionStates";
+import { BottomNav } from "@/components/shell/BottomNav";
+import { BrandLockup } from "@/components/shell/BrandLockup";
+import { PosterWaitFrame } from "@/components/shell/PosterWaitFrame";
+import { ShellBackdrop } from "@/components/shell/ShellBackdrop";
+import { SwitchAccountButton } from "@/components/shell/SwitchAccountButton";
+import { WorkspaceFolderTabs } from "@/components/shell/WorkspaceFolderTabs";
+import { PRIMARY_NAV } from "@/components/shell/primaryNav";
+import { FolderIcon, ReviewIcon, SlotsIcon, TrophyIcon, UserIcon } from "@/components/shell/navIcons";
+import { nicknameInitial } from "@/components/shell/nicknameInitial";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { useSession } from "@/features/auth/session";
-import { landingPathForRole } from "@/features/auth/workspace";
 import { getAuthEpoch } from "@/lib/accessToken";
 
-/* The innovation navigation contract: four live destinations (batch 2
- * opened 项目库, batch 3 校内成果, batch 4 正在招募). */
-const INNOVATION_NAV: readonly SideNavItem[] = [
+/* The innovation navigation contract: five live destinations (batch 2
+ * opened 项目库, batch 3 校内成果, batch 4 正在招募, and the 导师库 demo
+ * joins them). */
+const INNOVATION_NAV = [
   { href: "/innovation/talents", label: "人才库", icon: <SlotsIcon width="20" height="20" strokeWidth="1.8" /> },
-  { href: "/innovation/projects", label: "项目库", icon: <TasksIcon /> },
+  { href: "/innovation/mentors", label: "导师库", icon: <UserIcon width="20" height="20" strokeWidth="1.8" /> },
+  { href: "/innovation/projects", label: "项目库", icon: <FolderIcon /> },
   { href: "/innovation/achievements", label: "校内成果", icon: <TrophyIcon /> },
   { href: "/innovation/recruitments", label: "正在招募", icon: <ReviewIcon /> },
-];
-
-const SIDEBAR_GROUPS = [
-  { label: "创新创业", items: INNOVATION_NAV },
 ] as const;
-
-/** The medium/narrow top nav — the same items as the rail, so no band
- *  shows a different picture of the section (the disabled branch stays
- *  for any future not-yet-opened destination). */
-function InnovationTopNav({ pathname }: { pathname: string }) {
-  return (
-    <nav className="app-nav" aria-label="创新创业导航">
-      {INNOVATION_NAV.map((item) =>
-        item.disabled ? (
-          <span key={item.href} className="app-nav-item-disabled">
-            {item.label}
-          </span>
-        ) : (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={navItemActive(pathname, item.href) ? "page" : undefined}
-          >
-            {item.label}
-          </Link>
-        ),
-      )}
-    </nav>
-  );
-}
 
 export function InnovationShell({ children }: { children: ReactNode }) {
   const { state, refresh } = useSession();
-  const pathname = usePathname();
+  // The group rides the homepage poster theme, but `.home-poster` only mounts
+  // once the session answers. Flag the pre-resolve frames so they paint the
+  // same paper/mint chrome instead of flashing the retired blue tabbar.
+  const posterWait = state.status === "loading" || state.status === "error";
 
   return (
     <div className="app-shell" data-shell="campus-innovation">
-      <WorkspaceSidebar brand={{ href: "/", label: "CampusQuest" }} groups={SIDEBAR_GROUPS} />
-      <div className="app-body">
+      <div
+        className="app-body app-body--wash"
+        data-poster-wait={posterWait ? "true" : undefined}
+      >
+        <ShellBackdrop />
         <header className="app-topbar">
           <div className="app-topbar-inner">
-            <Link className="app-brand" href="/">
-              CampusQuest
-            </Link>
-            <InnovationTopNav pathname={pathname} />
+            <BrandLockup href="/" />
             <div className="app-topbar-actions">
-              {/* The way back to the visitor's own workspace — the
-               * campus rail deliberately carries only the innovation
-               * sections, so every role gets one explicit exit. */}
               {state.status === "authenticated" ? (
-                <Link className="section-link" href={landingPathForRole(state.me.role)}>
-                  返回工作台
-                </Link>
+                <>
+                  <SwitchAccountButton />
+                  <NotificationBell />
+                  <Link
+                    className="avatar-chip"
+                    href="/profile"
+                    aria-label="我的账户"
+                    title="我的账户"
+                  >
+                    <span aria-hidden="true">{nicknameInitial(state.me.nickname)}</span>
+                  </Link>
+                </>
               ) : null}
             </div>
           </div>
         </header>
+        {/* Owner 2026-11-28: entering 创新创业 keeps the first-level
+         * strip in place; the four sections are the page's vertical
+         * sub-navigation inside the white area. */}
+        <WorkspaceFolderTabs items={PRIMARY_NAV} label="主导航" />
         <main className="app-main" aria-busy={state.status === "loading" ? "true" : undefined}>
           {state.status === "loading" ? (
             <div role="status" aria-label="正在读取校内身份">
-              <SectionSkeleton />
+              <PosterWaitFrame />
             </div>
           ) : state.status === "error" ? (
             <SectionError error={state.error} onRetry={refresh} />
@@ -116,6 +108,14 @@ export function InnovationShell({ children }: { children: ReactNode }) {
           )}
         </main>
       </div>
+      {/* Narrow band: the folder-tab strip is hidden below 40rem, so the
+       * four section entries ride the shared bottom bar there with the
+       * homepage bar's exact chrome (owner 2026-11-27). Desktop keeps
+       * the strip; the bar never renders. */}
+      <BottomNav
+        items={INNOVATION_NAV}
+        label="双创板块"
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { StaffProfileView } from "@/features/auth/StaffProfileView";
 
 export const metadata: Metadata = {
-  title: "个人信息 · CampusQuest",
+  title: "个人信息 · 智汇华师",
   description: "当前登录员工账号的个人信息",
 };
 

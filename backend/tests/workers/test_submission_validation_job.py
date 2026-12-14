@@ -190,6 +190,10 @@ def test_sandbox_wall_deadline_kills_sleeper_and_reports_timeout() -> None:
     assert _elapsed_marker() - started < 10.0  # killed at ~1s, not 30s
 
 
+@pytest.mark.skipif(
+    os.name != "posix",
+    reason="RLIMIT_AS is POSIX-only; the Windows dev worker runs without the cap",
+)
 def test_sandbox_memory_cap_kills_hog_and_reports_crash() -> None:
     # RLIMIT_AS (T5 parked ruling in miniature): a child allocating
     # 256 MB under a 128 MB address-space cap dies with MemoryError ->

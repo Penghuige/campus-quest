@@ -26,6 +26,7 @@ import type { ReactNode } from "react";
 import { SectionError } from "@/components/ui/sectionStates";
 import { StaffLogoutButton } from "@/components/shell/StaffLogoutButton";
 import { SwitchAccountButton } from "@/components/shell/SwitchAccountButton";
+import { ShellBackdrop } from "@/components/shell/ShellBackdrop";
 import { StaffMenuSheet } from "@/components/shell/StaffMenuSheet";
 import { navItemActive, WorkspaceSidebar } from "@/components/shell/WorkspaceSidebar";
 import { StaffShellSkeleton } from "@/components/shell/StaffShellSkeleton";
@@ -52,6 +53,8 @@ const NAV_ITEMS = [
   // Innovation batch 2: the two owner-side administration pages.
   { href: "/admin/innovation-operations", label: "双创运营授权", icon: <UserIcon /> },
   { href: "/admin/owner-qualifications", label: "负责人资格", icon: <UserIcon /> },
+  // Innovation batch 5: teacher mentor certification decisions.
+  { href: "/admin/mentor-applications", label: "导师认定", icon: <ReviewIcon /> },
   { href: "/admin/rewards", label: "奖励目录", icon: <GiftIcon /> },
   { href: "/admin/redemptions", label: "兑换审核", icon: <ReviewIcon /> },
   { href: "/admin/audit", label: "审计日志", icon: <InboxIcon /> },
@@ -74,6 +77,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
         navLabel="管理后台导航"
         navItems={NAV_ITEMS}
         sidebarGroupLabel="管理后台"
+        /* Theme unification (owner 2026-12-01): the loading frame holds
+         * the SAME royal-blue rail + wash ground as the settled shell —
+         * a refresh never flashes the old ink rail. */
+        theme="admin"
       />
     );
   }
@@ -106,7 +113,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className="app-shell">
         <div className="app-topbar">
           <div className="app-topbar-inner">
-            <span className="app-brand">CampusQuest</span>
+            <span className="app-brand">智汇华师</span>
           </div>
         </div>
         <main className="app-main">
@@ -126,7 +133,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className="app-shell">
         <div className="app-topbar">
           <div className="app-topbar-inner">
-            <span className="app-brand">CampusQuest</span>
+            <span className="app-brand">智汇华师</span>
           </div>
         </div>
         <main className="app-main">
@@ -147,15 +154,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="app-shell">
+    /* Theme unification (owner 2026-12-01): the admin workspace joins
+     * the student cartoon palette — `.app-shell--admin` re-declares the
+     * rail tokens to the royal-blue family (--cq-pop-*) and shifts the
+     * brand accents, while `.app-body--wash` + ShellBackdrop carry the
+     * same page-ground wash the student shell wears (the admin-scoped
+     * CSS in globals.css keeps the backdrop QUIETER — admin stays a
+     * serious workstation, design-system §8). */
+    <div className="app-shell app-shell--admin">
       <WorkspaceSidebar
-        brand={{ href: "/admin/users", label: "CampusQuest" }}
+        brand={{ href: "/admin/users", label: "智汇华师" }}
         groups={SIDEBAR_GROUPS}
       />
-      <div className="app-body">
+      <div className="app-body app-body--wash">
+        <ShellBackdrop />
         <header className="app-topbar">
           <div className="app-topbar-inner">
-            <span className="app-brand">CampusQuest</span>
+            <span className="app-brand">智汇华师</span>
             <nav className="app-nav" aria-label="管理后台导航">
               {NAV_ITEMS.map((item) => (
                 <Link

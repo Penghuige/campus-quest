@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AuditLogSearch } from "@/features/admin/AuditLogSearch";
 
 export const metadata: Metadata = {
-  title: "审计日志 · CampusQuest 管理后台",
+  title: "审计日志 · 智汇华师 管理后台",
   description: "只读审计检索（按操作 / 操作者 / 目标类型过滤）",
 };
 

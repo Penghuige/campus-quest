@@ -65,3 +65,6 @@ class NotificationEventType(StrEnum):
     IE_ACHIEVEMENT_RETURNED = "IE_ACHIEVEMENT_RETURNED"
     # Innovation recruitments (batch 4): the due-confirmation nudge.
     IE_RECRUITMENT_CONFIRMATION_DUE = "IE_RECRUITMENT_CONFIRMATION_DUE"
+    # Innovation mentor certification (batch 5): the admin verdict.
+    IE_MENTOR_APPLICATION_APPROVED = "IE_MENTOR_APPLICATION_APPROVED"
+    IE_MENTOR_APPLICATION_REJECTED = "IE_MENTOR_APPLICATION_REJECTED"

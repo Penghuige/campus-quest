@@ -55,6 +55,6 @@ test("one rotation per cold-start wave; both tabs authed", async ({ browser }) =
   // The invariant: exactly one rotation serves the whole wave.
   expect(refreshes, "one POST /auth/refresh per cold-start wave").toHaveLength(1);
   await expect(p1.getByText("我的主页")).toBeVisible();
-  await expect(p2.getByText("任务广场").or(p2.getByText("最新任务"))).toBeVisible({ timeout: 10_000 });
+  await expect(p2.getByText("协作广场").first().or(p2.getByText("最新项目"))).toBeVisible({ timeout: 10_000 });
   console.log("INVARIANT PASS: one rotation per wave, both tabs authed");
 });

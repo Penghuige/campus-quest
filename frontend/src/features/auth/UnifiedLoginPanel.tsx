@@ -49,7 +49,7 @@ import {
   withFieldErrorSummary,
   type AuthErrorView,
 } from "./errors";
-import { landAfterStaffLogin } from "./staffLoginFlow";
+import { beginLoginReveal, landWithReveal } from "./loginReveal";
 import { useCooldown } from "./useCooldown";
 import { validatePassword, validateStudentNumber } from "./validation";
 import {
@@ -332,7 +332,7 @@ function useLanding() {
   const router = useRouter();
   const { refresh: refreshSession } = useSession();
   return async function land(): Promise<void> {
-    await landAfterStaffLogin({
+    await landWithReveal({
       login: async () => undefined,
       refreshSession,
       router,
@@ -876,8 +876,12 @@ function InlineRegister({
       );
       recordLogin("STUDENT", studentNumber.trim());
       refreshSession();
+      // 注册即登录：同样用撕纸转场揭开会话首页。
+      const reveal = beginLoginReveal();
+      const startPath = typeof window !== "undefined" ? window.location.pathname : "/";
       router.replace("/"); // registered AND logged in — straight home
       router.refresh();
+      await reveal.complete({ startPath, targetPath: "/" });
     } catch (cause) {
       if (isApiError(cause) && cause.code === "VALIDATION_ERROR") {
         // The register-page discipline: a band-level validation

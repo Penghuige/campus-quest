@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { RewardsAdmin } from "@/features/admin/RewardsAdmin";
 
 export const metadata: Metadata = {
-  title: "奖励目录 · CampusQuest 管理后台",
+  title: "奖励目录 · 智汇华师 管理后台",
   description: "奖励目录管理（积分 / 库存 / 限购 / 时间窗）与兑换审阅授权",
 };
 

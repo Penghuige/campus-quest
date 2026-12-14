@@ -13,10 +13,23 @@ import { usePathname } from "next/navigation";
 
 import { navItemActive, type SideNavItem } from "./WorkspaceSidebar";
 
-export function BottomNav({ items }: { items: readonly SideNavItem[] }) {
+export function BottomNav({
+  items,
+  label = "主导航",
+  className,
+}: {
+  items: readonly SideNavItem[];
+  /** Landmark name; the innovation sections reuse the bar with their own. */
+  label?: string;
+  /** Optional modifier (e.g. the 4-section innovation bar). */
+  className?: string;
+}) {
   const pathname = usePathname();
   return (
-    <nav className="app-bottomnav" aria-label="主导航">
+    <nav
+      className={className ? `app-bottomnav ${className}` : "app-bottomnav"}
+      aria-label={label}
+    >
       {items.map((item) => (
         <Link
           key={item.href}

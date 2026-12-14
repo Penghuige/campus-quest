@@ -56,9 +56,17 @@ export type AdminInvitationDto = Schemas["AdminInvitationRow"];
 /** The resend/create answer's own shape — the fresh one-time token. */
 export type AdminInvitationTokenDto = Schemas["StaffInvitationResponse"];
 
+/** `GET /admin/ie/overview` — catalogue totals for the dashboard chart. */
+export type InnovationOverviewDto = Schemas["InnovationOverviewResponse"];
+
 /** The dashboard's aggregate (spec §4.1). */
 export function fetchAdminOverview(): Promise<AdminOverviewDto> {
   return apiRequest<AdminOverviewDto>("/api/v1/admin/overview");
+}
+
+/** The innovation directories' public totals (counts only, no identities). */
+export function fetchInnovationOverview(): Promise<InnovationOverviewDto> {
+  return apiRequest<InnovationOverviewDto>("/api/v1/admin/ie/overview");
 }
 
 /** The user detail panorama (spec §3.1). */

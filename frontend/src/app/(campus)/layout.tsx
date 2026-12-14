@@ -9,5 +9,12 @@ import { InnovationShell } from "@/features/innovation/InnovationShell";
  * its own data islands.
  */
 export default function CampusLayout({ children }: { children: ReactNode }) {
-  return <InnovationShell>{children}</InnovationShell>;
+  // The 创新创业 group rides the homepage poster theme (owner 2026-11-27):
+  // same paper ground, mint band and glass cards; the photo collage stays
+  // a homepage-only element.
+  return (
+    <InnovationShell>
+      <div className="home-poster poster-plain">{children}</div>
+    </InnovationShell>
+  );
 }

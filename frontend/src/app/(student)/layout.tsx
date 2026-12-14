@@ -40,13 +40,13 @@ export default async function StudentLayout({ children }: { children: ReactNode 
     cookieStore.get(SHELL_HINT_COOKIE_NAME)?.value,
   );
   const sessionCookiePresent = cookieStore.has(CSRF_COOKIE_NAME);
-  // The no-evidence direct path (owner feedback 2026-10-26): a
-  // visitor with NEITHER session evidence NOR a role hint is a
-  // first-time user — hand them to the login page on the SERVER, so
-  // the login card is their first paint and the one-frame workspace
-  // skeleton the client would immediately 401 away never renders.
+  // The no-evidence direct path (owner feedback 2026-10-26, updated
+  // 2026-11-24): a visitor with NEITHER session evidence NOR a role
+  // hint is a first-time user — hand them to the START PAGE server-
+  // side, so the splash is their first paint and neither the login
+  // card nor a one-frame workspace skeleton ever flashes.
   if (shellRedirectsToLogin(sessionCookiePresent, shellHint)) {
-    redirect("/login");
+    redirect("/welcome");
   }
   return (
     <StudentShell sessionCookiePresent={sessionCookiePresent} shellHint={shellHint}>

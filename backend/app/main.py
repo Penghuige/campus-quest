@@ -71,7 +71,7 @@ def create_app() -> FastAPI:
         rate_limit.apply_e2e_login_relief()
     docs_disabled = settings.environment == "production"
     app = FastAPI(
-        title="CampusQuest API",
+        title="智汇华师 API",
         lifespan=_lifespan,
         docs_url=None if docs_disabled else "/docs",
         redoc_url=None if docs_disabled else "/redoc",

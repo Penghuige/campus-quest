@@ -12,7 +12,7 @@ import {
 } from "@/features/profile/profileTabs";
 
 export const metadata: Metadata = {
-  title: "我的档案 · CampusQuest",
+  title: "我的档案 · 智汇华师",
   description: "成长数据、获得的荣誉与个人信息",
 };
 
@@ -35,7 +35,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   const tab = parseProfileTab(Array.isArray(raw) ? raw[0] : raw);
 
   return (
-    <>
+    <div className="home-poster poster-plain">
       <div className="page-head">
         <h1 className="page-title">我的档案</h1>
         <p className="page-subtitle">成长数据、获得的荣誉与个人信息</p>
@@ -43,16 +43,10 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
       {/* Innovation owner-side entries: batch 2 opens 我的项目 and the
           owner profile/qualification request; batch 1's talent-profile
           entry keeps its existing slot and label. */}
-      <nav className="ie-draft-actions" aria-label="本人双创管理">
-        <Link className="section-link" href="/profile/project-drafts">
-          我的项目
-        </Link>
-        <Link className="section-link" href="/profile/owner-profile">
-          负责人资料与资格
-        </Link>
-        <Link className="section-link" href="/profile/talent-profile">
-          我的人才档案
-        </Link>
+      <nav className="poster-tabs" aria-label="本人双创管理">
+        <Link href="/profile/project-drafts">我的项目</Link>
+        <Link href="/profile/owner-profile">负责人资料与资格</Link>
+        <Link href="/profile/talent-profile">我的人才档案</Link>
       </nav>
       <nav className="tab-bar" aria-label="个人主页分区">
         {PROFILE_TABS.map((item) => (
@@ -77,6 +71,6 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <LogoutSection />
         </>
       )}
-    </>
+    </div>
   );
 }

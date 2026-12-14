@@ -3044,6 +3044,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ie/mentors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mentors */
+        get: operations["list_mentors_api_v1_ie_mentors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ie/mentors/{mentor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mentor Detail */
+        get: operations["mentor_detail_api_v1_ie_mentors__mentor_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ie/me/project-drafts": {
         parameters: {
             query?: never;
@@ -3161,6 +3195,109 @@ export interface paths {
         put?: never;
         /** Approve */
         post: operations["approve_api_v1_admin_ie_owner_qualifications__user_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ie/me/mentor-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Owned */
+        get: operations["read_owned_api_v1_ie_me_mentor_profile_get"];
+        /** Save */
+        put: operations["save_api_v1_ie_me_mentor_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ie/me/mentor-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit */
+        post: operations["submit_api_v1_ie_me_mentor_applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ie/mentor-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queue */
+        get: operations["queue_api_v1_admin_ie_mentor_applications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ie/mentor-applications/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reveal */
+        get: operations["reveal_api_v1_admin_ie_mentor_applications__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ie/mentor-applications/{user_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_admin_ie_mentor_applications__user_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ie/mentor-applications/{user_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_admin_ie_mentor_applications__user_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3709,6 +3846,26 @@ export interface paths {
         };
         /** Get Project */
         get: operations["get_project_api_v1_ie_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ie/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Overview
+         * @description Catalogue totals (fixed keys, zero counts carry).
+         */
+        get: operations["read_overview_api_v1_admin_ie_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4821,6 +4978,17 @@ export interface components {
             /** Operations Enabled */
             operations_enabled: boolean;
         };
+        /** InnovationOverviewResponse */
+        InnovationOverviewResponse: {
+            /** Projects */
+            projects: number;
+            /** Mentors */
+            mentors: number;
+            /** Talents */
+            talents: number;
+            /** Achievements */
+            achievements: number;
+        };
         /**
          * InvalidateRewardLockRequest
          * @description Cancel the provisional reward lock (spec §11.3). The reviewer
@@ -4915,6 +5083,278 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** MentorApplicationDetail */
+        MentorApplicationDetail: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NOT_APPLIED" | "PENDING" | "APPROVED" | "REJECTED";
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Version */
+            version: number;
+            /** Profile Version */
+            profile_version: number | null;
+            /** Requested At */
+            requested_at: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Comment */
+            review_comment: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            profile: components["schemas"]["MentorFields"];
+        };
+        /** MentorApplicationQueue */
+        MentorApplicationQueue: {
+            /** Items */
+            items: components["schemas"]["MentorApplicationQueueItem"][];
+            /** Total */
+            total: number;
+        };
+        /** MentorApplicationQueueItem */
+        MentorApplicationQueueItem: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Name */
+            name: string;
+            /** Faculty */
+            faculty: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Profile Version */
+            profile_version: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+        };
+        /** MentorApplicationState */
+        MentorApplicationState: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NOT_APPLIED" | "PENDING" | "APPROVED" | "REJECTED";
+            /** Application Id */
+            application_id: string | null;
+            /** Version */
+            version: number;
+            /** Profile Version */
+            profile_version: number | null;
+            /** Requested At */
+            requested_at: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Comment */
+            review_comment: string | null;
+        };
+        /** MentorApplicationSubmit */
+        MentorApplicationSubmit: {
+            /** Profile Version */
+            profile_version: number;
+        };
+        /** MentorDecision */
+        MentorDecision: {
+            /** Version */
+            version: number;
+        };
+        /** MentorDetail */
+        MentorDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Faculty */
+            faculty: string;
+            /** Title */
+            title: string;
+            /** Research Direction */
+            research_direction: string;
+            /**
+             * Guidance State
+             * @enum {string}
+             */
+            guidance_state: "OPEN_FOR_MENTORING" | "LIMITED" | "NOT_ACCEPTING";
+            /**
+             * Work Mode
+             * @enum {string}
+             */
+            work_mode: "ONLINE" | "OFFLINE" | "EITHER";
+            /** Weekly Hours */
+            weekly_hours: number;
+            /** Tags */
+            tags: string[];
+            /** Introduction */
+            introduction: string;
+            /** Guidance Topics */
+            guidance_topics: string;
+            /** Mentoring Notes */
+            mentoring_notes: string;
+            /** Achievements */
+            achievements: string;
+            /** Office Hours */
+            office_hours: string;
+            /** Has Public Materials */
+            has_public_materials: boolean;
+        };
+        /**
+         * MentorFields
+         * @description Every field a teacher may fill in; contact data is deliberately absent.
+         */
+        MentorFields: {
+            /** Name */
+            name: string;
+            /** Faculty */
+            faculty: string;
+            /** Title */
+            title: string;
+            /** Research Direction */
+            research_direction: string;
+            /** Introduction */
+            introduction: string;
+            /** Guidance Topics */
+            guidance_topics: string;
+            /** Mentoring Notes */
+            mentoring_notes: string;
+            /** Achievements */
+            achievements: string;
+            /** Office Hours */
+            office_hours: string;
+            /** Weekly Hours */
+            weekly_hours: number;
+            /**
+             * Work Mode
+             * @enum {string}
+             */
+            work_mode: "ONLINE" | "OFFLINE" | "EITHER";
+            /**
+             * Guidance State
+             * @enum {string}
+             */
+            guidance_state: "OPEN_FOR_MENTORING" | "LIMITED" | "NOT_ACCEPTING";
+            /** Tags */
+            tags: string[];
+            /** Has Public Materials */
+            has_public_materials: boolean;
+        };
+        /** MentorListResponse */
+        MentorListResponse: {
+            /** Items */
+            items: components["schemas"]["MentorSummary"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** MentorProfileSave */
+        MentorProfileSave: {
+            /** Name */
+            name: string;
+            /** Faculty */
+            faculty: string;
+            /** Title */
+            title: string;
+            /** Research Direction */
+            research_direction: string;
+            /** Introduction */
+            introduction: string;
+            /** Guidance Topics */
+            guidance_topics: string;
+            /** Mentoring Notes */
+            mentoring_notes: string;
+            /** Achievements */
+            achievements: string;
+            /** Office Hours */
+            office_hours: string;
+            /** Weekly Hours */
+            weekly_hours: number;
+            /**
+             * Work Mode
+             * @enum {string}
+             */
+            work_mode: "ONLINE" | "OFFLINE" | "EITHER";
+            /**
+             * Guidance State
+             * @enum {string}
+             */
+            guidance_state: "OPEN_FOR_MENTORING" | "LIMITED" | "NOT_ACCEPTING";
+            /** Tags */
+            tags: string[];
+            /** Has Public Materials */
+            has_public_materials: boolean;
+            /** Version */
+            version: number;
+        };
+        /** MentorProfileState */
+        MentorProfileState: {
+            profile: components["schemas"]["MentorFields"] | null;
+            /** Version */
+            version: number;
+            /** Updated At */
+            updated_at: string | null;
+            application: components["schemas"]["MentorApplicationState"];
+        };
+        /** MentorRejection */
+        MentorRejection: {
+            /** Version */
+            version: number;
+            /** Comment */
+            comment: string;
+        };
+        /** MentorSummary */
+        MentorSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Faculty */
+            faculty: string;
+            /** Title */
+            title: string;
+            /** Research Direction */
+            research_direction: string;
+            /**
+             * Guidance State
+             * @enum {string}
+             */
+            guidance_state: "OPEN_FOR_MENTORING" | "LIMITED" | "NOT_ACCEPTING";
+            /**
+             * Work Mode
+             * @enum {string}
+             */
+            work_mode: "ONLINE" | "OFFLINE" | "EITHER";
+            /** Weekly Hours */
+            weekly_hours: number;
+            /** Tags */
+            tags: string[];
         };
         /**
          * MobileCodeRegisterRequest
@@ -5082,7 +5522,7 @@ export interface components {
          *     SUBMISSION_VALIDATION_FAILED addition; frozen by interfaces.md).
          * @enum {string}
          */
-        NotificationEventType: "ASSIGNMENT_DEADLINE_24H" | "ASSIGNMENT_DEADLINE_4H" | "REVISION_REQUIRED" | "SUBMISSION_APPROVED" | "SUBMISSION_VALIDATION_FAILED" | "REWARD_REDEMPTION_APPROVED" | "REWARD_REDEMPTION_REJECTED" | "ACCOUNT_SECURITY" | "IE_ACHIEVEMENT_APPROVED" | "IE_ACHIEVEMENT_RETURNED" | "IE_RECRUITMENT_CONFIRMATION_DUE";
+        NotificationEventType: "ASSIGNMENT_DEADLINE_24H" | "ASSIGNMENT_DEADLINE_4H" | "REVISION_REQUIRED" | "SUBMISSION_APPROVED" | "SUBMISSION_VALIDATION_FAILED" | "REWARD_REDEMPTION_APPROVED" | "REWARD_REDEMPTION_REJECTED" | "ACCOUNT_SECURITY" | "IE_ACHIEVEMENT_APPROVED" | "IE_ACHIEVEMENT_RETURNED" | "IE_RECRUITMENT_CONFIRMATION_DUE" | "IE_MENTOR_APPLICATION_APPROVED" | "IE_MENTOR_APPLICATION_REJECTED";
         /**
          * NotificationFailureResponse
          * @description One FAILED delivery for the staff failure query (spec §25.4).
@@ -12823,6 +13263,76 @@ export interface operations {
             };
         };
     };
+    list_mentors_api_v1_ie_mentors_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                faculty?: string | null;
+                title?: string | null;
+                guidance_state?: ("OPEN_FOR_MENTORING" | "LIMITED" | "NOT_ACCEPTING")[];
+                work_mode?: ("ONLINE" | "OFFLINE" | "EITHER")[];
+                min_weekly_hours?: number;
+                tag?: string[];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mentor_detail_api_v1_ie_mentors__mentor_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mentor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_drafts_api_v1_ie_me_project_drafts_get: {
         parameters: {
             query?: {
@@ -13145,6 +13655,225 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualificationState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_owned_api_v1_ie_me_mentor_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorProfileState"];
+                };
+            };
+        };
+    };
+    save_api_v1_ie_me_mentor_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MentorProfileSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorProfileState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_api_v1_ie_me_mentor_applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MentorApplicationSubmit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorApplicationState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    queue_api_v1_admin_ie_mentor_applications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorApplicationQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_api_v1_admin_ie_mentor_applications__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorApplicationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_admin_ie_mentor_applications__user_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MentorDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorApplicationState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_admin_ie_mentor_applications__user_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MentorRejection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentorApplicationState"];
                 };
             };
             /** @description Validation Error */
@@ -14428,6 +15157,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_overview_api_v1_admin_ie_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InnovationOverviewResponse"];
                 };
             };
         };

@@ -46,7 +46,7 @@ from cryptography.fernet import Fernet
 
 from app.core.security import hash_password, verify_password
 
-TOTP_ISSUER = "CampusQuest"
+TOTP_ISSUER = "智汇华师"
 RECOVERY_CODE_COUNT = 8
 # 2 x 5 hex chars joined by a dash: "0f1e2-d3c4b". See module docstring for
 # why the format must stay >= 10 characters (shared Argon2id band).

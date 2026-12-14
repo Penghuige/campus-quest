@@ -49,7 +49,7 @@ _PASSWORD_HASH = (
 _EVENT = NotificationEventType.ASSIGNMENT_DEADLINE_4H
 _CHANNEL = NotificationChannel.SMS
 _TITLE = "任务4小时后截止"
-_BODY = "您领取的任务《{task_title}》将于{deadline_at}截止，请立即提交。【CampusQuest】"
+_BODY = "您领取的任务《{task_title}》将于{deadline_at}截止，请立即提交。【智汇华师】"
 
 
 async def _actor(db: AsyncSession, role: Role) -> Actor:
@@ -330,7 +330,7 @@ async def test_admin_edit_bumps_version_and_audits_the_migration(
         template_body=_BODY,
     )
 
-    new_body = "紧急：《{task_title}》{deadline_at}截止，请立刻提交。【CampusQuest】"
+    new_body = "紧急：《{task_title}》{deadline_at}截止，请立刻提交。【智汇华师】"
     updated = await service.update(
         db_session,
         actor=actor,

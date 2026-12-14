@@ -58,6 +58,12 @@ describe("landAfterStaffLogin (the owner report's landing rule; the ADMIN cockpi
     assert.ok(h.calls.includes("replace:/"));
   });
 
+  test("returns the landing path so the caller can gate the reveal on the destination actually rendering", async () => {
+    assert.equal(await landAfterStaffLogin(harness("STUDENT").deps), "/");
+    assert.equal(await landAfterStaffLogin(harness("TEACHER").deps), "/teacher/reviews");
+    assert.equal(await landAfterStaffLogin(harness("ADMIN").deps), "/admin");
+  });
+
   test("ordering: refresh the session cache BEFORE reading /me; router refresh last", async () => {
     const h = harness("ADMIN");
     await landAfterStaffLogin(h.deps);

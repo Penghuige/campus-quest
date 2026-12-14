@@ -30,24 +30,10 @@ export const A11Y_BASELINE: Record<string, { fingerprint: string; reason: string
       reason: "Deleted-comment tombstone is deliberately de-emphasized (the row is an audit trail, not content to read).",
     },
   ],
-  "student-dashboard": [
-    {
-      fingerprint: "color-contrast(serious)@.rank-mini-n",
-      reason: "The dashboard hero's mini-rank numeral rides the muted hero metadata line; the full rankings surface (clean here) carries the same number at AA.",
-    },
-  ],
   "student-tasks": [
     {
       fingerprint: "heading-order(moderate)@h3",
       reason: "Task cards title as h3 (the frozen card contract) directly under the page's h1 — /tasks has no h2 level. Fixing means an sr-only h2 or changing the card contract; owner call, tracked here.",
     },
-  ],
-  "student-claim": [
-    {
-      fingerprint: "color-contrast(serious)@.claim-step-label",
-      reason: "Claim-strip future steps are SPEC-intentionally subtle ('future subtle', design §9 state machine) — contrast is the de-emphasis mechanism.",
-    },
-    // All three future-step nodes share the own-segment fingerprint
-    // (dedup on the found side), so ONE entry covers them.
   ],
 };

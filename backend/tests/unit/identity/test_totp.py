@@ -17,6 +17,7 @@ consumer and this file ships with it.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 import pytest
 from cryptography.fernet import Fernet, InvalidToken
@@ -26,6 +27,7 @@ from app.core.config import Settings
 from app.modules.identity.totp import (
     RECOVERY_CODE_COUNT,
     RECOVERY_CODE_PATTERN,
+    TOTP_ISSUER,
     build_otpauth_uri,
     decrypt_totp_secret,
     encrypt_totp_secret,
@@ -136,7 +138,7 @@ class TestOtpauthUri:
 
         uri = build_otpauth_uri(secret, "chen.li@campus.example.edu.cn")
 
-        assert uri.startswith("otpauth://totp/CampusQuest:")
+        assert uri.startswith(f"otpauth://totp/{quote(TOTP_ISSUER)}:")
         assert "chen.li%40campus.example.edu.cn" in uri
         assert f"secret={secret}" in uri
 

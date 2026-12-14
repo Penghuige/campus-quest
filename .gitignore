@@ -51,6 +51,10 @@ reports/*
 *.swp
 .DS_Store
 
+# Local-only owner scratch: screenshots and notes never ship to the remote.
+.screenshots/
+notes/
+
 # agent stream scratch dirs (frontend S4 task workspaces)
 .t*scratch/
 frontend/e2e/.certs/

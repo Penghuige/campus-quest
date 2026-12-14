@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { OperationsGrantAdmin } from "@/features/innovation/OperationsGrantAdmin";
 
-export const metadata: Metadata = { title: "双创运营授权 · CampusQuest 管理后台" };
+export const metadata: Metadata = { title: "双创运营授权 · 智汇华师 管理后台" };
 
 export default function InnovationOperationsPage() {
   return <>

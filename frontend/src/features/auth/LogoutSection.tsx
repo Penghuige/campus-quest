@@ -29,10 +29,16 @@ export function useLogoutAction(destination: "/login" | "/staff/login") {
     setBusy(true);
     try {
       await logout();
-      router.replace(destination);
+    } catch {
+      // An expired/revoked session makes the revoke call answer 401 —
+      // `logout()`'s own finally has already dropped the memory token and
+      // the local auth context, so leaving is still the honest outcome.
+      // Without this catch the rejection skipped the redirect and the
+      // 切换账号 click looked dead (owner report 2026-12-01).
     } finally {
       setBusy(false);
     }
+    router.replace(destination);
   };
   return { busy, handle };
 }

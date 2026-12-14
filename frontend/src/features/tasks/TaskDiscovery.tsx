@@ -82,8 +82,8 @@ export function TaskDiscovery() {
   if (items.length === 0) {
     return (
       <EmptyState
-        title="暂无可领取的任务"
-        hint="老师还没有发布可领取的任务，稍后再来看看"
+        title="暂无可领取的项目"
+        hint="老师还没有发布可领取的项目，稍后再来看看"
       />
     );
   }
@@ -97,7 +97,7 @@ export function TaskDiscovery() {
   } as CSSProperties;
   return (
     <>
-      <ul className="task-grid" aria-label="可领取的任务" style={gridStyle}>
+      <ul className="task-grid" aria-label="可领取的项目" style={gridStyle}>
         {items.map((card, index) => (
           <li
             key={card.id}
@@ -110,7 +110,7 @@ export function TaskDiscovery() {
       <div className="list-footer">
         {total !== null ? (
           <p className="list-count">
-            已显示 {items.length} / {total} 个任务
+            已显示 {items.length} / {total} 个项目
           </p>
         ) : null}
         {canLoadMore ? (

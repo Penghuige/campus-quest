@@ -22,6 +22,7 @@ import {
   changeAdminUserRole,
   fetchAdminOverview,
   fetchAdminUserDetail,
+  fetchInnovationOverview,
   issueAdminPasswordReset,
   listAdminInvitations,
   resendAdminInvitation,
@@ -205,5 +206,15 @@ describe("the invitation lifecycle (spec §4.2)", () => {
     assert.equal(token, "fresh-urlsafe-token");
     assert.equal(recorded?.method, "POST");
     assert.equal(recorded?.url, "/api/v1/admin/staff/invitations/inv1/resend");
+  });
+});
+
+describe("innovation overview (PR #165)", () => {
+  test("reads catalogue totals from GET /admin/ie/overview", async () => {
+    stubFetch(JSON.stringify({ projects: 3, mentors: 8, talents: 5, achievements: 2 }));
+    const res = await fetchInnovationOverview();
+    assert.deepEqual(res, { projects: 3, mentors: 8, talents: 5, achievements: 2 });
+    assert.equal(recorded?.method, "GET");
+    assert.equal(recorded?.url, "/api/v1/admin/ie/overview");
   });
 });
