@@ -4167,8 +4167,9 @@ html.welcome-doc {
   scroll-behavior: auto;
 }
 
-.welcome-landing [hidden] {
-  display: none !important;
+.welcome-landing [hidden][class],
+.welcome-landing :where([hidden]) {
+  display: none;
 }
 
 .welcome-landing .scene-next {
@@ -4449,6 +4450,17 @@ html.welcome-doc[data-scene-phase="in"] #scene-shade {
 
 html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   display: block;
+}
+
+.welcome-landing #seal-ui #tools .actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.welcome-landing #seal-ui #tools .seek-label {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .welcome-landing #scroll-space {
@@ -5132,6 +5144,10 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   --poster-cyan-deep: #0e8a96;
   --poster-ochre: #f4b942;
   --poster-ochre-deep: #c48814;
+  --poster-ochre-wash: #fff6df;
+  --poster-ochre-hover: #eab035;
+  --poster-ochre-ribbon: #e0a52a;
+  --poster-ochre-ink: #9a6700;
   --poster-stone: #cfcbc0;
   --poster-ink: #1a1917;
   --poster-ink-muted: #5c5852;
@@ -5143,6 +5159,15 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   --poster-blue-deep: #3f6da6;
   --poster-green-soft: #d8ebdf;
   --poster-green-deep: #2f7b52;
+  --poster-pill-info-bg: #fff8dc;
+  --poster-pill-info-border: #d9b45a;
+  --poster-pill-info-ink: #6f4d0e;
+  --poster-pill-warning-bg: #eef4fd;
+  --poster-pill-warning-border: #9dbde0;
+  --poster-pill-warning-ink: #2c5480;
+  --poster-pill-success-bg: #ecf7f0;
+  --poster-pill-success-border: #94c9ab;
+  --poster-pill-success-ink: #235f3f;
   --poster-serif: Georgia, "Songti SC", "SimSun", serif;
 }
 
@@ -5237,8 +5262,8 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   width: 66%;
   background-image: radial-gradient(rgba(13, 148, 136, 0.16) 1.5px, transparent 1.5px);
   background-size: 7px 7px;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 45%);
   pointer-events: none;
 }
 
@@ -5629,9 +5654,9 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   align-items: center;
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
-  background: #fff6df;
-  border: 1px solid #f4b942;
-  color: #9a6700;
+  background: var(--poster-ochre-wash);
+  border: 1px solid var(--poster-ochre);
+  color: var(--poster-ochre-ink);
   font-size: var(--text-xs);
   font-weight: 800;
 }
@@ -5648,7 +5673,7 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   font-family: var(--poster-serif);
   font-style: italic;
   font-weight: 700;
-  color: #c48814;
+  color: var(--poster-ochre-deep);
 }
 
 .home-poster .step-one-sub {
@@ -5665,7 +5690,7 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   padding: 0.75rem 1.5rem;
   border: 2px solid var(--poster-ink);
   border-radius: 999px;
-  background: #f4b942;
+  background: var(--poster-ochre);
   box-shadow: 3px 3px 0 var(--poster-ink);
   color: var(--poster-ink);
   font-size: var(--text-sm);
@@ -5675,7 +5700,7 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 }
 
 .home-poster .step-one-cta:hover {
-  background: #eab035;
+  background: var(--poster-ochre-hover);
 }
 
 .home-poster .step-one-cta:active {
@@ -5696,7 +5721,7 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 
 .home-poster .step-one .vertical-label {
   display: none;
-  color: #c48814;
+  color: var(--poster-ochre-deep);
 }
 
 @media (min-width: 48rem) {
@@ -5713,7 +5738,7 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 }
 
 /* --- hero → the featured poster (one per next-action variant) ------------- */
-/* Translucent tints = doc's bg-white/75, #D6F3F6/75, #E6F2EE/80 recipe,
+/* Translucent tints = doc's white, soft cyan, and soft mint recipe,
  * re-hued to the owner's 黄/蓝/绿 state palette. */
 .home-poster .hero.poster-tile {
   padding: var(--space-6);
@@ -5739,20 +5764,20 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 }
 
 .home-poster [data-variant="active"] .poster-ribbon {
-  background: #e0a52a;
+  background: var(--poster-ochre-ribbon);
   color: var(--poster-ink);
   transform: rotate(32deg);
 }
 
 .home-poster [data-variant="revision"] .poster-ribbon {
   background: var(--poster-blue-deep);
-  color: #fff;
+  color: var(--surface-1);
   transform: rotate(32deg);
 }
 
 .home-poster [data-variant="done"] .poster-ribbon {
   background: var(--poster-green-deep);
-  color: #fff;
+  color: var(--surface-1);
   transform: rotate(32deg);
 }
 
@@ -5834,8 +5859,8 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 
 .home-poster .hero-eyebrow--guidance {
   border-color: var(--poster-ochre);
-  background: #fff6df;
-  color: #9a6700;
+  background: var(--poster-ochre-wash);
+  color: var(--poster-ochre-ink);
 }
 
 .home-poster .hero-eyebrow--guidance::before {
@@ -5859,7 +5884,7 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 }
 
 .home-poster .hero-cta.btn-primary:hover:not(:disabled) {
-  background: #fff;
+  background: var(--surface-1);
   color: var(--poster-ink);
   box-shadow: 4px 4px 0 var(--poster-ink);
 }
@@ -5948,21 +5973,25 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 /* Status pills follow each poster's state hue instead of the site's
  * cyan/amber defaults, so no card mixes a yellow ground with a teal pill. */
 .home-poster .claim-row[data-tone="info"] .badge {
-  background: #fff8dc;
-  border-color: #d9b45a;
-  color: #6f4d0e;
+  background: var(--poster-pill-info-bg);
+  border-color: var(--poster-pill-info-border);
+  color: var(--poster-pill-info-ink);
 }
 
 .home-poster .claim-row[data-tone="warning"] .badge {
-  background: #eef4fd;
-  border-color: #9dbde0;
-  color: #2c5480;
+  background: var(--poster-pill-warning-bg);
+  border-color: var(--poster-pill-warning-border);
+  color: var(--poster-pill-warning-ink);
 }
 
 .home-poster .claim-row[data-tone="success"] .badge {
-  background: #ecf7f0;
-  border-color: #94c9ab;
-  color: #235f3f;
+  background: var(--poster-pill-success-bg);
+  border-color: var(--poster-pill-success-border);
+  color: var(--poster-pill-success-ink);
+}
+
+.home-poster .board-state {
+  grid-column: 1 / -1;
 }
 
 /* --- points + rank → the glass summary strip ------------------------------ */
@@ -6232,7 +6261,7 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 }
 
 .home-poster .claim-row-link:hover .claim-cta {
-  background: #fff;
+  background: var(--surface-1);
 }
 
 @media (min-width: 48rem) {
@@ -6294,6 +6323,12 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   display: none;
 }
 
+.app-body--wash:has(.home-poster) .brand-name,
+.app-body--wash[data-poster-wait="true"] .brand-name {
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+}
+
 .app-body--wash:has(.home-poster) .brand-sub,
 .app-body--wash[data-poster-wait="true"] .brand-sub {
   display: block;
@@ -6318,7 +6353,7 @@ html:has(.home-poster)::-webkit-scrollbar {
 }
 
 .app-body--wash:has(.home-poster) .app-topbar {
-  /* Doc header: bg-[#E6F2EE]/95 + backdrop-blur-sm. */
+  /* Doc header: soft mint 95% + backdrop-blur-sm. */
   background: rgba(230, 242, 238, 0.95);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -6508,6 +6543,11 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
 }
 
 /* The wait frame's own shape: full-bleed mint band + glass cards. */
+.poster-wait {
+  display: grid;
+  gap: var(--space-5);
+}
+
 .poster-wait-band {
   height: 12rem;
   margin: 0 calc(-1 * var(--home-gutter, 1rem));
@@ -7103,7 +7143,7 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
 }
 
 .poster-plain .btn-primary:hover:not(:disabled) {
-  background: #eab035;
+  background: var(--poster-ochre-hover);
 }
 
 .poster-plain .btn-primary:active:not(:disabled) {

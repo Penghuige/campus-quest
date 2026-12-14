@@ -185,16 +185,16 @@ function HeroAction({ next, now }: { next: NextActionView; now: number }) {
       aria-label="当前最重要"
     >
       <span className="poster-ribbon" aria-hidden="true">
-        {revision ? "REVISION NEEDED • 老师退回" : "IN PROGRESS • 进行中"}
+        {revision ? "ACTION NEEDED • 待修改重交" : "IN PROGRESS • 进行中"}
       </span>
       <span className="poster-watermark" aria-hidden="true">
-        {revision ? "退回" : "进行"}
+        {revision ? "待改" : "进行"}
       </span>
       <span className="vertical-label" aria-hidden="true">
-        {revision ? "RETURNED" : "IN PROGRESS"}
+        {revision ? "REVISE" : "IN PROGRESS"}
       </span>
       <p className="hero-eyebrow">
-        {revision ? "老师退回修改，奖励档位已保留" : "进行中 · 最早截止"}
+        {revision ? "待修改重新提交" : "进行中 · 最早截止"}
       </p>
       <h2 className="hero-title">{next.taskTitle}</h2>
       <div className="hero-row">

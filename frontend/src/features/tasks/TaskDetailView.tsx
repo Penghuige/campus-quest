@@ -90,7 +90,7 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
             <p className="empty-title">任务不存在或已下架</p>
             <p className="empty-hint">它可能已被老师关闭或归档</p>
             <Link className="link" href="/tasks">
-              返回任务列表
+              返回协作广场
             </Link>
           </div>
         </div>
@@ -100,7 +100,7 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
       <div className="task-detail">
         <SectionError error={error} onRetry={retry} retryLabel="重新加载" />
         <Link className="link back-link" href="/tasks">
-          返回任务列表
+          返回协作广场
         </Link>
       </div>
     );
@@ -134,7 +134,7 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
           </div>
         </div>
         <Link className="link back-link" href="/tasks">
-          返回任务列表
+          返回协作广场
         </Link>
       </div>
       {/* Plan 11 mid-pass review P1: the decision information comes

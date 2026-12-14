@@ -298,7 +298,7 @@ function ClaimDetailReady({
           <ClaimSteps status={claim.status} />
         </div>
         <Link className="link back-link" href="/tasks">
-          返回任务列表
+          返回协作广场
         </Link>
       </div>
 
