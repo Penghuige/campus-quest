@@ -1,0 +1,42 @@
+#!/app/.venv/bin/python
+"""Platform pre-flight for the worker group.
+
+Proves what stage should reject early: settings load, the celery task
+registry imports, PostgreSQL answers, Redis answers.
+"""
+import asyncio
+import sys
+
+sys.path.insert(0, "/app")
+
+import redis.asyncio as aioredis
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from app.core.config import get_settings
+from app.workers.celery_app import get_celery_app
+
+
+async def main() -> None:
+    settings = get_settings()
+    app = get_celery_app()
+    if not app.tasks:
+        raise RuntimeError("no celery tasks registered")
+    engine = create_async_engine(settings.database_url)
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+    finally:
+        await engine.dispose()
+    client = aioredis.from_url(
+        settings.redis_url, socket_connect_timeout=2, socket_timeout=2
+    )
+    try:
+        if not await client.ping():
+            raise RuntimeError("redis ping failed")
+    finally:
+        await client.aclose()
+    print("Worker configuration, task registry, PostgreSQL and Redis are ready")
+
+
+asyncio.run(main())

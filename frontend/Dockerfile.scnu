@@ -1,0 +1,26 @@
+# CampusQuest web — platform artifact.
+# Build: docker build --platform linux/amd64 -f Dockerfile.scnu .
+# Build-time base path is baked in; /scnu-start re-asserts CQ_BASE_PATH at runtime
+# because Next 16 re-evaluates next.config.ts on `next start`.
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_PUBLIC_API_BASE=/campus \
+    CQ_BASE_PATH=/campus
+RUN npm run build
+
+FROM node:22-slim
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/package.json /app/package-lock.json /app/next.config.ts /app/tsconfig.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/public ./public
+COPY scnu/web-start /scnu-start
+RUN chmod 0755 /scnu-start && chmod -R a+rwX /app/.next
+
+EXPOSE 8080
+CMD ["/scnu-start"]
