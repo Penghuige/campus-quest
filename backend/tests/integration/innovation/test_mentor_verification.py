@@ -511,3 +511,116 @@ async def test_concurrent_submissions_leave_one_pending(db_engine, clock):
             )
             await cleanup.execute(delete(User).where(User.id.in_(ids)))
             await cleanup.commit()
+
+
+async def test_public_mentor_directory_filters_and_404(client, db_session, clock):
+    teacher, th = await person(db_session, clock)
+    _, ah = await person(db_session, clock, Role.ADMIN, totp=True)
+    _, sh = await person(db_session, clock, Role.STUDENT)
+
+    name = f"检索导师_{uuid4().hex[:6]}"
+    body = fields(name)
+    body["faculty"] = "教育信息技术学院"
+    body["title"] = "教授"
+    body["weekly_hours"] = 8
+    body["work_mode"] = "ONLINE"
+    body["guidance_state"] = "LIMITED"
+    body["tags"] = ["教育技术", "知识图谱"]
+    assert (
+        await client.put(SELF, headers=th, json={**body, "version": 0})
+    ).status_code == 200
+    assert (
+        await client.post(APPLY, headers=th, json={"profile_version": 1})
+    ).status_code == 200
+    assert (
+        await client.post(
+            f"{ADMIN}/{teacher.id}/approve", headers=ah, json={"version": 1}
+        )
+    ).status_code == 200
+
+    res = await client.get(
+        PUBLIC,
+        headers=sh,
+        params={
+            "q": name,
+            "faculty": "教育信息技术学院",
+            "title": "教授",
+            "guidance_state": "LIMITED",
+            "work_mode": "ONLINE",
+            "min_weekly_hours": 6,
+            "tag": "知识图谱",
+        },
+    )
+    assert res.status_code == 200
+    assert [item["name"] for item in res.json()["items"]] == [name]
+
+    assert (await client.get(f"{PUBLIC}/{uuid4()}", headers=sh)).status_code == 404
+
+
+async def test_reapproval_updates_published_projection_and_error_guards(
+    client, db_session, clock
+):
+    teacher, th = await person(db_session, clock)
+    other_teacher, _ = await person(db_session, clock)
+    suspended_teacher, _ = await person(db_session, clock, status="SUSPENDED")
+    student, _ = await person(db_session, clock, Role.STUDENT)
+    _, ah = await person(db_session, clock, Role.ADMIN, totp=True)
+
+    # First publication
+    first_name = f"初版导师_{uuid4().hex[:6]}"
+    assert (
+        await client.put(SELF, headers=th, json={**fields(first_name), "version": 0})
+    ).status_code == 200
+    assert (
+        await client.post(APPLY, headers=th, json={"profile_version": 1})
+    ).status_code == 200
+    assert (
+        await client.post(
+            f"{ADMIN}/{teacher.id}/approve", headers=ah, json={"version": 1}
+        )
+    ).status_code == 200
+
+    # No pending application -> reveal/reject 404
+    assert (
+        await client.get(f"{ADMIN}/{other_teacher.id}", headers=ah)
+    ).status_code == 404
+    assert (
+        await client.post(
+            f"{ADMIN}/{teacher.id}/reject",
+            headers=ah,
+            json={"version": 2, "comment": "无待审"},
+        )
+    ).status_code == 404
+    # Non-teacher / inactive target rejected with 403
+    assert (await client.get(f"{ADMIN}/{student.id}", headers=ah)).status_code == 403
+    assert (
+        await client.get(f"{ADMIN}/{suspended_teacher.id}", headers=ah)
+    ).status_code == 403
+
+    # Second revision -> stale reject 409, then approve updates existing ie_mentors row
+    updated_name = f"新版导师_{uuid4().hex[:6]}"
+    assert (
+        await client.put(SELF, headers=th, json={**fields(updated_name), "version": 1})
+    ).status_code == 200
+    submit_res = await client.post(APPLY, headers=th, json={"profile_version": 2})
+    assert submit_res.status_code == 200
+    pending_version = submit_res.json()["version"]
+    assert (
+        await client.post(
+            f"{ADMIN}/{teacher.id}/reject",
+            headers=ah,
+            json={"version": pending_version + 9, "comment": "版本过期"},
+        )
+    ).status_code == 409
+    assert (
+        await client.post(
+            f"{ADMIN}/{teacher.id}/approve",
+            headers=ah,
+            json={"version": pending_version},
+        )
+    ).status_code == 200
+
+    published = await db_session.scalar(
+        select(MentorProfile).where(MentorProfile.user_id == teacher.id)
+    )
+    assert published is not None and published.name == updated_name
