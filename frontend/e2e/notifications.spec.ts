@@ -55,22 +55,24 @@ async function loginAs(page: import("@playwright/test").Page): Promise<void> {
 }
 
 test.describe("anonymous visitor (the server-side 307 handoff)", () => {
-  test("/notifications is handed to /login server-side — no inbox, no stale CTA", async ({
+  test("/notifications is handed to /welcome server-side — no inbox, no stale CTA", async ({
     page,
   }) => {
     // #145 (327fd5a): a visitor with no session evidence is redirected
-    // by the SERVER — the document answer is a 307 to /login, not an
-    // in-page 401 CTA (the old "去登录" link retired with that shape).
+    // by the SERVER — the document answer is a 307, not an in-page 401
+    // CTA (the old "去登录" link retired with that shape). The handoff
+    // target moved from /login to the start page with the 2026-11-24
+    // landing work.
     const answer = await page.request.get(`${BASE_URL}/notifications`, {
       maxRedirects: 0,
     });
     expect(answer.status()).toBe(307);
-    expect(answer.headers()["location"]).toContain("/login");
+    expect(answer.headers()["location"]).toContain("/welcome");
 
-    // The browser walk: /notifications lands on the LOGIN page.
+    // The browser walk: /notifications lands on the WELCOME page.
     await page.goto(`${BASE_URL}/notifications`);
-    await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole("heading", { name: "登录 CampusQuest" })).toBeVisible();
+    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(page.getByRole("heading", { name: "智汇华师" })).toBeVisible();
     // No inbox affordances leak to the anonymous shell.
     await expect(page.getByLabel("通知收件箱")).toHaveCount(0);
   });

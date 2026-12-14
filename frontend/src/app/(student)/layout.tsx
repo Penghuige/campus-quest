@@ -6,7 +6,7 @@ import { StudentShell } from "./_components/StudentShell";
 import { CSRF_COOKIE_NAME } from "@/lib/csrf";
 import {
   shellHintFromCookieValue,
-  shellRedirectsToLogin,
+  shellRedirectsToWelcome,
   SHELL_HINT_COOKIE_NAME,
 } from "@/features/auth/shellChrome";
 
@@ -45,7 +45,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   // hint is a first-time user — hand them to the START PAGE server-
   // side, so the splash is their first paint and neither the login
   // card nor a one-frame workspace skeleton ever flashes.
-  if (shellRedirectsToLogin(sessionCookiePresent, shellHint)) {
+  if (shellRedirectsToWelcome(sessionCookiePresent, shellHint)) {
     redirect("/welcome");
   }
   return (
