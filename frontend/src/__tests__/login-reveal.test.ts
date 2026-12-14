@@ -61,30 +61,72 @@ describe("beginLoginReveal and landWithReveal (SSR/no-DOM seam)", () => {
   test("landWithReveal navigates on success and rethrows on login error", async () => {
     const replaced: string[] = [];
     let refreshed = 0;
-    await landWithReveal({
+    const deps = {
       login: async () => undefined,
-      refreshSession: () => {},
+      refreshSession: () => {
+        refreshed += 1;
+      },
       readMe: async () => ({ role: "STUDENT" }),
       router: {
-        replace: (url) => replaced.push(url),
+        replace: (url: string) => replaced.push(url),
         refresh: () => {
           refreshed += 1;
         },
       },
-    });
+    };
+    await landWithReveal(deps);
     assert.deepEqual(replaced, ["/"]);
-    assert.equal(refreshed, 1);
+    assert.equal(refreshed, 2);
 
     await assert.rejects(
       landWithReveal({
+        ...deps,
         login: async () => {
           throw new Error("bad credentials");
         },
-        refreshSession: () => {},
-        readMe: async () => ({ role: "STUDENT" }),
-        router: { replace: () => {}, refresh: () => {} },
       }),
       /bad credentials/,
     );
+  });
+
+  test("beginLoginReveal drives DOM overlay, resize seam, and reduced-motion fade", async () => {
+    const prevDoc = globalThis.document;
+    const prevWin = globalThis.window;
+    const classes = new Set<string>();
+    const makeEl = () => ({
+      className: "",
+      style: { clipPath: "" },
+      clientWidth: 1440,
+      clientHeight: 900,
+      classList: { add: (c: string) => classes.add(c) },
+      setAttribute: () => {},
+      append: () => {},
+      remove: () => {},
+    });
+    const listeners: Record<string, (() => void) | undefined> = {};
+    Object.assign(globalThis, {
+      document: {
+        createElement: makeEl,
+        body: { append: () => {} },
+      },
+      window: {
+        innerWidth: 1440,
+        innerHeight: 900,
+        location: { pathname: "/" },
+        matchMedia: () => ({ matches: true }),
+        addEventListener: (ev: string, fn: () => void) => {
+          listeners[ev] = fn;
+        },
+        removeEventListener: () => {},
+      },
+    });
+    try {
+      const reveal = beginLoginReveal();
+      listeners.resize?.();
+      await reveal.complete({ startPath: "/login", targetPath: "/" });
+      assert.equal(classes.has("login-reveal--reduced"), true);
+    } finally {
+      Object.assign(globalThis, { document: prevDoc, window: prevWin });
+    }
   });
 });
