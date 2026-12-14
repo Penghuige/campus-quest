@@ -12,7 +12,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { waitForPathChange } from "../features/auth/loginReveal";
+import {
+  beginLoginReveal,
+  landWithReveal,
+  waitForPathChange,
+} from "../features/auth/loginReveal";
 
 describe("waitForPathChange (the reveal must not tear before the destination renders)", () => {
   test("resolves true once the pathname diverges from the starting path", async () => {
@@ -44,5 +48,43 @@ describe("waitForPathChange (the reveal must not tear before the destination ren
       intervalMs: 20,
     });
     assert.equal(changed, true);
+  });
+});
+
+describe("beginLoginReveal and landWithReveal (SSR/no-DOM seam)", () => {
+  test("beginLoginReveal returns no-op handle when document is undefined", async () => {
+    const reveal = beginLoginReveal();
+    await reveal.complete();
+    reveal.abort();
+  });
+
+  test("landWithReveal navigates on success and rethrows on login error", async () => {
+    const replaced: string[] = [];
+    let refreshed = 0;
+    await landWithReveal({
+      login: async () => undefined,
+      refreshSession: () => {},
+      readMe: async () => ({ role: "STUDENT" }),
+      router: {
+        replace: (url) => replaced.push(url),
+        refresh: () => {
+          refreshed += 1;
+        },
+      },
+    });
+    assert.deepEqual(replaced, ["/"]);
+    assert.equal(refreshed, 1);
+
+    await assert.rejects(
+      landWithReveal({
+        login: async () => {
+          throw new Error("bad credentials");
+        },
+        refreshSession: () => {},
+        readMe: async () => ({ role: "STUDENT" }),
+        router: { replace: () => {}, refresh: () => {} },
+      }),
+      /bad credentials/,
+    );
   });
 });

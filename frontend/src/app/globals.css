@@ -5139,7 +5139,8 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 :root {
   --poster-paper: #faf8f3;
   --poster-mint: #e6f2ee;
-  --poster-mint-deep: #0d9488;
+  /* teal-700 keeps 5.47:1 on white / 5.21:1 on paper for WCAG AA text & btn-primary. */
+  --poster-mint-deep: #0f766e;
   --poster-cyan: #d6f3f6;
   --poster-cyan-deep: #0e8a96;
   --poster-ochre: #f4b942;
