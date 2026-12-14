@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DashboardView } from "@/features/dashboard/DashboardView";
+import { assetPath } from "@/lib/assetPath";
 
 export const metadata: Metadata = {
   title: "我的主页 · 智汇华师",
@@ -67,7 +68,7 @@ export default function StudentHomePage() {
           <div className="collage-photo-mat">
             {/* eslint-disable-next-line @next/next/no-img-element -- decorative
                 collage crop; next/image adds no value inside the taped mat. */}
-            <img src="/home/campus-future.jpg" alt="" loading="lazy" />
+            <img src={assetPath("/home/campus-future.jpg")} alt="" loading="lazy" />
           </div>
         </div>
         <div className="torn-edge-wrap" aria-hidden="true">

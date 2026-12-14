@@ -3,6 +3,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { assetPath } from "@/lib/assetPath";
 import { enterLogin } from "@/lib/pageHandoff";
 
 type EntryHandler = (event: MouseEvent<HTMLAnchorElement>) => void;
@@ -415,7 +416,7 @@ export function OverviewStage() {
               <div className="ov-photo-mat">
                 {/* eslint-disable-next-line @next/next/no-img-element -- decorative
                     collage crop; next/image adds no value inside the taped mat. */}
-                <img src="/home/campus-future.jpg" alt="华师校园 · FUTURE 雕塑" />
+                <img src={assetPath("/home/campus-future.jpg")} alt="华师校园 · FUTURE 雕塑" />
               </div>
             </div>
           </div>

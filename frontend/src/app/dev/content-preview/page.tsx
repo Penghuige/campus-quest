@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 
 import { ShellBackdrop } from "@/components/shell/ShellBackdrop";
+import { assetPath } from "@/lib/assetPath";
 import { WorkspaceFolderTabs } from "@/components/shell/WorkspaceFolderTabs";
 import type { SideNavItem } from "@/components/shell/WorkspaceSidebar";
 import {
@@ -171,7 +172,7 @@ export default function DevContentPreviewPage() {
                 <div className="collage-photo-mat">
                   {/* eslint-disable-next-line @next/next/no-img-element -- mirrors
                       the homepage's decorative collage crop. */}
-                  <img src="/home/campus-future.jpg" alt="" loading="lazy" />
+                  <img src={assetPath("/home/campus-future.jpg")} alt="" loading="lazy" />
                 </div>
               </div>
               <div className="torn-edge-wrap" aria-hidden="true">
