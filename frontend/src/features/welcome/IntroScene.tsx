@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 
+import { assetPath } from "@/lib/assetPath";
+
 const CAROUSEL = [
-  { id: "F110", src: "/welcome/carousel/F110.jpg", position: "50% 65%" },
-  { id: "F123", src: "/welcome/carousel/F123.jpg", position: "50% 75%" },
-  { id: "F083", src: "/welcome/carousel/F083.jpg", position: "50% 48%" },
-  { id: "C015", src: "/welcome/carousel/C015.jpg", position: "50% 58%" },
+  { id: "F110", src: assetPath("/welcome/carousel/F110.jpg"), position: "50% 65%" },
+  { id: "F123", src: assetPath("/welcome/carousel/F123.jpg"), position: "50% 75%" },
+  { id: "F083", src: assetPath("/welcome/carousel/F083.jpg"), position: "50% 48%" },
+  { id: "C015", src: assetPath("/welcome/carousel/C015.jpg"), position: "50% 58%" },
 ];
 
 const CHEVRON_PATH = "M12 5v14m-6-6 6 6 6-6";

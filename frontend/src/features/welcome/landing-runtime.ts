@@ -1,5 +1,7 @@
 "use client";
 
+import { assetPath } from "@/lib/assetPath";
+
 /**
  * Loaders for the two decorative WebGL programs vendored from the approved
  * landing reference (owner 2026-11-24). They are plain browser scripts, not
@@ -26,7 +28,7 @@ export const TRAIL_IMAGES = [
   "C124",
   "C016",
   "C073",
-].map((id) => `/welcome/trail/${id}.jpg`);
+].map((id) => assetPath(`/welcome/trail/${id}.jpg`));
 
 type ScrollTriggerLike = { getAll: () => Array<{ kill: () => void }> };
 
@@ -38,10 +40,10 @@ declare global {
   }
 }
 
-const SEAL_MODULE = "/welcome/scene/render.mjs";
+const SEAL_MODULE = assetPath("/welcome/scene/render.mjs");
 const GSAP_SOURCES = [
-  "/welcome/scene/vendor/gsap/js/gsap.js",
-  "/welcome/scene/vendor/gsap/js/ScrollTrigger.js",
+  assetPath("/welcome/scene/vendor/gsap/js/gsap.js"),
+  assetPath("/welcome/scene/vendor/gsap/js/ScrollTrigger.js"),
 ];
 
 let vendorPromise: Promise<void> | null = null;
@@ -82,7 +84,7 @@ export function loadWelcomeTrail() {
   };
   return new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = `/welcome/scene/bundles/trail.js?v=${Date.now()}`;
+    script.src = `${assetPath("/welcome/scene/bundles/trail.js")}?v=${Date.now()}`;
     script.async = true;
     script.addEventListener("load", () => resolve(), { once: true });
     script.addEventListener("error", () => reject(new Error("welcome asset failed: trail bundle")), {

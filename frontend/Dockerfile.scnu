@@ -9,8 +9,9 @@ RUN npm ci
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_API_BASE=/campus \
+    NEXT_PUBLIC_BASE_PATH=/campus \
     CQ_BASE_PATH=/campus
-RUN npm run build
+RUN npm run build && node scripts/prefix-css-assets.mjs
 
 FROM node:22-slim
 WORKDIR /app

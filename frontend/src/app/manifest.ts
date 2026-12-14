@@ -20,31 +20,34 @@ import type { MetadataRoute } from "next";
 import { DESIGN_TOKENS, oklchToHex } from "@/lib/designTokens";
 
 export default function manifest(): MetadataRoute.Manifest {
+  // Public assets and the manifest itself live under basePath; Next does
+  // not rewrite manifest URLs, so the mount prefix is applied here.
+  const base = process.env.CQ_BASE_PATH ?? "";
   return {
-    id: "/",
+    id: `${base}/`,
     name: "智汇华师",
     short_name: "智汇华师",
     description: "校园项目平台：领取项目、累积积分、兑换奖励",
     lang: "zh-CN",
-    start_url: "/",
+    start_url: `${base}/`,
     display: "standalone",
     background_color: oklchToHex(DESIGN_TOKENS.background),
     theme_color: oklchToHex(DESIGN_TOKENS.primary),
     icons: [
       {
-        src: "/icons/icon-192.png",
+        src: `${base}/icons/icon-192.png`,
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/icon-512.png",
+        src: `${base}/icons/icon-512.png`,
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/icon-maskable-512.png",
+        src: `${base}/icons/icon-maskable-512.png`,
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

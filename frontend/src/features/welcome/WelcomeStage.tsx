@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { assetPath } from "@/lib/assetPath";
 import { enterOverview } from "@/lib/pageHandoff";
 
 import { IntroScene } from "./IntroScene";
@@ -191,7 +192,7 @@ export function WelcomeStage() {
             if (element?.complete && element.naturalWidth > 0) setInkReady(true);
           }}
           className="welcome-hero__painting"
-          src="/welcome/hero/campus-ink.png"
+          src={assetPath("/welcome/hero/campus-ink.png")}
           alt=""
           aria-hidden="true"
           draggable={false}
@@ -203,7 +204,7 @@ export function WelcomeStage() {
         <div className="welcome-brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed-size
               brand mark; next/image adds no value for a 196x53 SVG. */}
-          <img src="/brand/scnu-logo.svg" alt="华南师范大学" width={196} height={53} />
+          <img src={assetPath("/brand/scnu-logo.svg")} alt="华南师范大学" width={196} height={53} />
         </div>
 
         <h1 className="welcome-title">智汇华师</h1>

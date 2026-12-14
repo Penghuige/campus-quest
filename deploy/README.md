@@ -31,9 +31,16 @@ docker build --platform linux/amd64 -t cq-web:<sha>    -f frontend/Dockerfile.sc
 ```
 
 The web build bakes the mount prefix in (`CQ_BASE_PATH=/campus`,
-`NEXT_PUBLIC_API_BASE=/campus` — already set in the Dockerfile). Next
-re-evaluates `next.config.ts` on `next start`, so `/scnu-start` re-asserts
-`CQ_BASE_PATH` at runtime.
+`NEXT_PUBLIC_API_BASE=/campus`, `NEXT_PUBLIC_BASE_PATH=/campus` — already
+set in the Dockerfile). Next re-evaluates `next.config.ts` on `next start`,
+so `/scnu-start` re-asserts `CQ_BASE_PATH` at runtime.
+
+Public-asset URLs are **not** rewritten by Next. The build prefix is applied
+in three places: `assetPath()` for `<img src>` / script URLs,
+`scripts/prefix-css-assets.mjs` for `url(/…)` inside the emitted CSS (run by
+the Dockerfile after `next build`), and `manifest.ts` for the PWA icons and
+`start_url`. A root-mounted build (local dev, e2e) leaves every path
+untouched.
 
 Export and compress:
 

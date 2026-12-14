@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 
+import { assetPath } from "@/lib/assetPath";
+
 const TITLE = Array.from("校内资源，在这里汇聚");
 
 const CARDS = [
@@ -108,7 +110,7 @@ export function SealScene({ active, onEnter }: SealSceneProps) {
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- the stamp is
               moved by the scene script; next/image would add a wrapper. */}
-          <img id="stamp-image" src="/welcome/scene/assets/imprint.png" alt="" draggable={false} />
+          <img id="stamp-image" src={assetPath("/welcome/scene/assets/imprint.png")} alt="" draggable={false} />
         </button>
         <p id="feedback" role="status" hidden />
 
