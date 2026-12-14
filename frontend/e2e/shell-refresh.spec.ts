@@ -169,25 +169,26 @@ test.describe("refresh shell geometry (backlog: 刷新外壳跳变)", () => {
     }
   });
 
-  test("a cookie-less visitor is handed to the login page server-side (zero intermediate frames)", async ({ page }) => {
+  test("a cookie-less visitor is handed to the welcome landing server-side (zero intermediate frames)", async ({ page }) => {
     // Fresh context: no session cookies at all. The (student) layout's
-    // no-evidence direct path (owner feedback 2026-10-26): the server
-    // redirects to /login itself — the document answer is a 307, not
-    // a minimal-shell HTML the client would immediately 401 away from
-    // (the one-frame workspace skeleton a first-time user saw).
+    // no-evidence direct path (owner feedback 2026-10-26; target moved
+    // to the start page 2026-11-24): the server redirects to /welcome
+    // itself — the document answer is a 307, not a minimal-shell HTML
+    // the client would immediately 401 away from (the one-frame
+    // workspace skeleton a first-time user saw).
     const answer = await page.request.get(`${BASE_URL}/tasks`, {
       maxRedirects: 0,
     });
     expect(answer.status()).toBe(307);
-    expect(answer.headers()["location"]).toContain("/login");
+    expect(answer.headers()["location"]).toContain("/welcome");
 
-    // The browser walk: /tasks lands on the LOGIN page — the login
-    // card is the first and only paint, no app shell at ANY moment.
+    // The browser walk: /tasks lands on the WELCOME page — the splash
+    // is the first and only paint, no app shell at ANY moment.
     await page.goto(`${BASE_URL}/tasks`);
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/welcome$/);
     await expect(page.locator(".app-shell")).toHaveCount(0);
     await expect(page.locator(".app-topbar")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "登录 CampusQuest" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "智汇华师" })).toBeVisible();
   });
 
   test("a session-bearing network failure keeps the workspace chrome around the retryable error", async ({ page }) => {

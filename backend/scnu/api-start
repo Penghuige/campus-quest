@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd /app
+exec .venv/bin/uvicorn app.main:create_app --factory \
+  --host 0.0.0.0 --port 8080 --workers 2

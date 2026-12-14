@@ -28,7 +28,7 @@ const basePath = process.env.CQ_BASE_PATH || undefined;
  * visitor already ends up on the same landing, so serving it at the
  * root removes one redirect without changing the page they see.
  *
- * The cookie conditions mirror `shellRedirectsToLogin`: a request with
+ * The cookie conditions mirror `shellRedirectsToWelcome`: a request with
  * neither the readable CSRF cookie nor the staff shell hint is
  * anonymous; any evidence keeps the ordinary routing (dashboard or the
  * staff pre-resolve shell).
