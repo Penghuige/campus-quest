@@ -30,7 +30,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campusquest-dev}
       POSTGRES_DB: campusquest
     ports:
-      - "15432:5432"
+      - "${CQ_PG_PORT:-15432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
@@ -47,7 +47,7 @@ services:
     # Persistence disabled: local cache and queue data is disposable.
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
-      - "6379:6379"
+      - "${CQ_REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -82,7 +82,7 @@ services:
       - /srv/reports
     ports:
       # Loopback only: reports contain test names and failure text.
-      - "127.0.0.1:8200:8200"
+      - "127.0.0.1:${CQ_REPORT_PORT:-8200}:8200"
     volumes:
       # Relative host paths resolve against this file's directory (infra/).
       - ../reports:/srv/reports:ro
@@ -109,8 +109,8 @@ services:
       # set the production frontend origin in the environment instead.
       MINIO_API_CORS_ALLOW_ORIGIN: ${MINIO_API_CORS_ALLOW_ORIGIN:-http://localhost:3000,http://127.0.0.1:3000}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${CQ_MINIO_PORT:-9000}:9000"
+      - "${CQ_MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio-data:/data
     healthcheck:
@@ -175,7 +175,7 @@ services:
       # server-wide env on the pinned release (same as the shared one).
       MINIO_API_CORS_ALLOW_ORIGIN: ${MINIO_E2E_CORS_ALLOW_ORIGIN:-https://localhost:3000,https://127.0.0.1:3000}
     ports:
-      - "9002:9000"
+      - "${CQ_E2E_MINIO_PORT:-9002}:9000"
     volumes:
       - ./e2e-certs/minio:/etc/minio/certs:ro
       - e2e-minio-data:/data

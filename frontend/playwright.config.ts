@@ -37,6 +37,15 @@ ensureMinioCertificate();
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const API_URL = process.env.CQ_E2E_API_URL ?? "http://localhost:8000/api/v1";
 
+// Defaults pin the standard test stack; scripts/isolated-stack.sh exports
+// these CQ_E2E_* overrides for a private slot (different ports/project).
+const E2E_DATABASE_URL =
+  process.env.CQ_E2E_DATABASE_URL ??
+  "postgresql+asyncpg://test:test@localhost:15432/campusquest_test";
+const E2E_REDIS_URL = process.env.CQ_E2E_REDIS_URL ?? "redis://localhost:6379/0";
+const E2E_S3_ENDPOINT_URL =
+  process.env.CQ_E2E_S3_ENDPOINT_URL ?? "https://localhost:9002";
+
 const frontendPort = new URL(BASE_URL).port || "3000";
 const backendOrigin = new URL(API_URL).origin;
 const backendPort = new URL(API_URL).port || "8000";
@@ -51,15 +60,15 @@ const backendPort = new URL(API_URL).port || "8000";
  */
 const backendEnv: Record<string, string> = {
   ...process.env,
-  DATABASE_URL: "postgresql+asyncpg://test:test@localhost:15432/campusquest_test",
-  REDIS_URL: "redis://localhost:6379/0",
+  DATABASE_URL: E2E_DATABASE_URL,
+  REDIS_URL: E2E_REDIS_URL,
   // e2e-only https MinIO (compose profile "e2e", :9002): the pages are
   // https (P3-B), so an http presigned URL would be mixed content the
   // browser blocks. The shared :9000 instance stays http for everything
   // else. AWS_CA_BUNDLE makes boto3 trust the self-signed cert — a
   // deployment knob, zero product-code change — resolved absolutely so
   // it holds regardless of the spawned backend's CWD.
-  S3_ENDPOINT_URL: "https://localhost:9002",
+  S3_ENDPOINT_URL: E2E_S3_ENDPOINT_URL,
   AWS_CA_BUNDLE: join(__dirname, "..", "infra", "e2e-certs", "minio", "public.crt"),
   S3_BUCKET: "campusquest-test",
   S3_ACCESS_KEY: "campusquest",

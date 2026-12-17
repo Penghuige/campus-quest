@@ -27,9 +27,11 @@ description: CampusQuest 测试流程契约：改动类型→门禁矩阵、测�
 
 模板：`docs/quality/test-matrix/points-ledger.md`。纪律：**预期列先于测试检索从 spec 原文推导落笔**；找不到测试=缺口（列出，不补）；测试行为≠预期=不匹配（上报，不擅改——bug 或 spec 缺口由 review 裁定）；裁决类取舍在行内注记。每域一文件；checker：`backend/scripts/check_test_matrix.py`。
 
-## 本地栈借用协议（3000/8000 + 测试库）
+## 本地栈借用协议与隔离栈（3000/8000 + 测试库）
 
-e2e 电池与像素回归必须用 3000（MinIO CORS 白名单唯一端口，3002 已实证不通）。流程：向 campus reviewer 会话通告"借 3000"→ 其停常驻栈（owner 的 3000 环境）→ 跑电池 → 通告"还" → 其重启栈。**占用 campusquest_test@15432 的任何测试跑——包括不经端口的后端直跑（pytest/覆盖率采集/flake 挖掘）——都视同借栈，同样通告-等待-使用**（2026-10-08 起生效：直跑测试与电池并发用库会互相污染证据）。
+默认共享栈下，e2e 电池与像素回归必须用 3000（MinIO CORS 白名单唯一端口，3002 已实证不通）。流程：向 campus reviewer 会话通告"借 3000"→ 其停常驻栈（owner 的 3000 环境）→ 跑电池 → 通告"还" → 其重启栈。**占用共享 campusquest_test@15432 的任何测试跑——包括不经端口的后端直跑（pytest/覆盖率采集/flake 挖掘）——都视同借栈，同样通告-等待-使用**（2026-10-08 起生效：直跑测试与电池并发用库会互相污染证据）。
+
+并行/多 agent 推荐用隔离栈，不再借共享栈：`bash scripts/isolated-stack.sh up <slot>`（slot 1..20，独立 compose project + 端口偏移 + 独立 PG/Redis/MinIO/e2e MinIO/ClamAV，测试库自动迁移），随后 `bash scripts/isolated-stack.sh run <slot> make playwright-e2e`（或任意命令；env 会自动导出 `CQ_E2E_*`、`COMPOSE_PROJECT` 等），结束时 `bash scripts/isolated-stack.sh down <slot>`。隔离栈使用自己的数据库与端口，不占用共享 `campusquest_test@15432`。
 
 ## 像素基线纪律
 

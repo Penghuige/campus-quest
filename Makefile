@@ -241,6 +241,12 @@ BACKEND_UNIT_WORKER_CMD = cd backend && $(TEST_STACK_ENV) uv run pytest tests/un
         coverage-clean coverage-baseline coverage-ratchet pip-audit npm-audit \
         pre-push-full test-report report-smoke explore-round stack stack-down
 
+# Isolated test-stack slots (scripts/isolated-stack.sh) export
+# COMPOSE_PROJECT and the port variables; defaults keep the shared stack
+# unchanged (`make stack`/`stack-down` stay pinned to the default project).
+COMPOSE_PROJECT ?= campusquest
+EVIDENCE_PROJECT ?= $(COMPOSE_PROJECT)-evidence
+
 # The gate's self-bootstrapping first step (PR #6 final review P1): the
 # integration and e2e suites assume a MIGRATED campusquest_test and
 # reset-test-db: the pristine-database precondition, CI's own procedure
@@ -250,11 +256,11 @@ BACKEND_UNIT_WORKER_CMD = cd backend && $(TEST_STACK_ENV) uv run pytest tests/un
 # first-page assertions and pixel baselines. CI starts every job with a
 # pristine database; this gives the local gate the same precondition.
 reset-test-db:
-	docker compose -f infra/docker-compose.yml exec -T postgres psql -U campusquest -d campusquest \
+	docker compose -p $(COMPOSE_PROJECT) -f infra/docker-compose.yml exec -T postgres psql -U campusquest -d campusquest \
 	  -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='campusquest_test' AND pid <> pg_backend_pid()" \
 	  -c "DROP DATABASE IF EXISTS campusquest_test" \
 	  -c "CREATE DATABASE campusquest_test OWNER test"
-	docker compose -f infra/docker-compose.yml exec -T redis redis-cli -n 0 FLUSHDB
+	docker compose -p $(COMPOSE_PROJECT) -f infra/docker-compose.yml exec -T redis redis-cli -n 0 FLUSHDB
 	cd backend && $(TEST_STACK_ENV) uv run alembic upgrade head
 
 # The gate's opening precondition step (fresh schema for the backend
@@ -438,7 +444,7 @@ report-smoke:
 # Cadence ruling 2026-10-26: on demand after major merges (manual form).
 explore-round:
 	cd frontend && CQ_E2E=1 CQ_E2E_EXPLORE=1 CQ_E2E_LOGIN_RATELIMIT=1 \
-		CQ_E2E_API_URL=http://localhost:8000/api/v1 \
+		CQ_E2E_API_URL=$${CQ_E2E_API_URL:-http://localhost:8000/api/v1} \
 		npx playwright test e2e/exploratory-probe.spec.ts --project=chromium
 	$(MAKE) test-report
 
@@ -456,7 +462,7 @@ playwright-e2e:
 	# the webServer on 8000. CI has been paused since 2026-10-07, so these
 	# specs only ever ran green under whatever env each author exported
 	# locally; pin the battery to its own webServer explicitly.
-	cd frontend && CQ_E2E=1 CQ_E2E_LOGIN_RATELIMIT=1 CQ_E2E_API_URL=http://localhost:8000/api/v1 npm run test:e2e
+	cd frontend && CQ_E2E=1 CQ_E2E_LOGIN_RATELIMIT=1 CQ_E2E_API_URL=$${CQ_E2E_API_URL:-http://localhost:8000/api/v1} npm run test:e2e
 	# unexpected-skip guard (PR #6 final review P1; P1-visibility v2):
 	# watches EVERY e2e spec by default — a spec absent from the report
 	# or any skip not covered by e2e/noskip-exemptions.mjs (gate+reason
@@ -471,7 +477,7 @@ playwright-e2e:
 # talent file-completion path fails closed when this service is down, so
 # the release gate requires it up before the integration suite runs.
 release-evidence-scanner:
-	docker compose -p campusquest-evidence -f infra/docker-compose.clamav.yml up -d --wait --wait-timeout 360
+	docker compose -p $(EVIDENCE_PROJECT) -f infra/docker-compose.clamav.yml up -d --wait --wait-timeout 360
 
 # Every browser leg opens from the pristine precondition: the battery
 # seeds its own world, and its teardown cannot be trusted to leave the
@@ -494,7 +500,7 @@ release-gate: arch-lint coverage-clean release-test-db release-evidence-scanner 
 # login buckets the battery filled must not bleed into this stage.
 innovation-visual:
 	@$(MAKE) --no-print-directory reset-test-db
-	cd frontend && CQ_E2E=1 CQ_VISUAL=1 CQ_E2E_FIXED_LABELS=1 CQ_E2E_LOGIN_RATELIMIT=1 CQ_E2E_API_URL=http://localhost:8000/api/v1 npx playwright test innovation-talents-visual.spec.ts innovation-navigation-visual.spec.ts innovation-review-visual.spec.ts innovation-recruitment-visual.spec.ts --project=chromium
+	cd frontend && CQ_E2E=1 CQ_VISUAL=1 CQ_E2E_FIXED_LABELS=1 CQ_E2E_LOGIN_RATELIMIT=1 CQ_E2E_API_URL=$${CQ_E2E_API_URL:-http://localhost:8000/api/v1} npx playwright test innovation-talents-visual.spec.ts innovation-navigation-visual.spec.ts innovation-review-visual.spec.ts innovation-recruitment-visual.spec.ts --project=chromium
 
 # --- Plan 12 task 9: pixel visual regression --------------------------------
 #
@@ -512,7 +518,7 @@ visual-regression:
 	# Same relief+API_URL pair as playwright-e2e — the gate's legs share
 	# one stack, so the battery's login volume must not rate-limit the
 	# visual stage out of its own logins.
-	cd frontend && CQ_E2E=1 CQ_VISUAL=1 CQ_E2E_FIXED_LABELS=1 CQ_E2E_LOGIN_RATELIMIT=1 CQ_E2E_API_URL=http://localhost:8000/api/v1 npm run test:e2e:visual
+	cd frontend && CQ_E2E=1 CQ_VISUAL=1 CQ_E2E_FIXED_LABELS=1 CQ_E2E_LOGIN_RATELIMIT=1 CQ_E2E_API_URL=$${CQ_E2E_API_URL:-http://localhost:8000/api/v1} npm run test:e2e:visual
 
 # --- loadtest (spec: docs/superpowers/specs/2026-10-29-load-testing-design.md) --
 # On-demand capacity suite: locust against the local compose stack.
