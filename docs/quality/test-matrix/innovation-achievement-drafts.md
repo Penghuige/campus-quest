@@ -19,7 +19,7 @@
 
 ## 缺口明细
 
-- G-2 已闭合：Linux 初始 PNG 已生成、走查及重复比较通过；环境、范围及完整门禁剩余限制见 `docs/quality/innovation-linux-visual-walkthrough.md`。
+- G-2 已闭合：Linux 初始 PNG 已生成、走查及重复比较通过；环境、范围及完整门禁剩余限制见外部工作区 walkthrough（未入库）。
 
 ## 2026-10-09 本地验证
 

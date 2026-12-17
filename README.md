@@ -24,7 +24,7 @@
 - **积分体系**：不可变台账（Ledger）、并发安全的钱包与库存、按截止时间阶梯的奖励档位、可追溯的冲销
 - **排行榜**：日 / 月 / 总榜，Redis 投影可从 PostgreSQL 事实源随时重建
 - **社区**：评论、投票、表情、任务评分、匿名发言（管理员可审计揭示）、举报处理
-- **安全**：学号白名单注册 + 短信 OTP、员工 2FA（TOTP）、RBAC 权限矩阵、全链路审计日志、隐私字段不入 DTO
+- **安全**：学号 + 手机号 + 短信验证码注册与管理员审批（PENDING_APPROVAL）、统一登录（验证码 / 密码 / 记住设备）、管理员 TOTP 2FA、RBAC 权限矩阵、全链路审计日志、隐私字段不入 DTO
 
 ## 技术栈
 
@@ -34,7 +34,7 @@
 | 后端 | Python 3.12 · FastAPI · SQLAlchemy 2.x（异步）· Pydantic v2 |
 | 任务队列 | Celery（文件校验、通知调度、超期释放、清理） |
 | 数据 | PostgreSQL 16（事实源）· Redis 7（缓存 / 排行榜投影 / OTP）· MinIO（S3 兼容对象存储） |
-| 基础设施 | Docker Compose · Caddy（HTTPS 反代）· Alembic 迁移 · GitHub Actions CI（配额暂停期以本地门禁为准） |
+| 基础设施 | Docker Compose · Caddy（HTTPS 反代）· Alembic 迁移 · GitHub Actions CI（三必需检查 + 分支保护） |
 | 测试 | pytest（单元 / 真实 PostgreSQL 集成 / 并发不变量 / e2e）· 覆盖率棘轮 · 规约-测试对账矩阵 · axe 无障碍 · 跨浏览器 smoke |
 
 ## 架构
@@ -96,7 +96,7 @@ CQ_DEV_API_PROXY=http://localhost:8100 npm run dev
 | 角色 | 账号 | 密码 |
 |---|---|---|
 | 学生 | `20250001` ~ `20250020` | `student-demo-2026` |
-| 教师 | `teacher@campus.example.edu` | `admin-demo-2026` + TOTP |
+| 教师 | `teacher@campus.example.edu` | `admin-demo-2026`（TOTP 可选，演示脚本已预置） |
 | 管理员 | `admin@campus.example.edu` | `admin-demo-2026` + TOTP |
 
 > 演示账号与数据仅用于测试，勿在演示环境放置真实数据。
@@ -108,7 +108,8 @@ make test-backend     # 单元 + worker
 make test-integration # 真实 PostgreSQL 集成（含并发不变量）
 make frontend-unit    # 前端单元
 CQ_E2E=1 make playwright-e2e   # 全量 e2e（需 3000/8000 空闲；与常驻栈互斥，借用协议见 docs/quality/agent-tooling.md）
-make verify           # 全部门禁
+make verify           # 常用验证：lint、架构、后端测试、前端类型检查与构建
+make release-gate     # 完整发布门禁（需 compose 栈；逐项见 Makefile）
 ```
 
 测试规约见 `docs/quality/quality-gates.md`；每个业务域维护"spec 规则 ↔ 测试"对账矩阵（`docs/quality/test-matrix/`）。

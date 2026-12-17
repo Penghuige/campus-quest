@@ -17,11 +17,11 @@ description: CampusQuest 测试流程契约：改动类型→门禁矩阵、测�
 
 门禁命令纪律：裸跑 + 显式成功标记；数字出自当轮日志（agent-tooling §13）。
 
-`make pre-push` 是 push 前的本地快速门禁（`.githooks/pre-push` 自动执行，约 30s–2min，无需 stack）：覆盖率地板方向（ratchet-direction，只升不降）、矩阵的静态列（ruff format/check + mypy、typecheck + lint + check:css）、arch（import-linter + dependency-cruiser）、spec-测试矩阵一致性（check_test_matrix.py）、G3 占位符 guard、契约新鲜度（OpenAPI 快照 + 前端 TS 类型）与前端 coverage ratchet；不覆盖后端 coverage ratchet、integration、e2e、像素/axe（需 compose stack，归 `make pre-push-full`/`make release-gate`/CI）。跳过单次推送用 `git push --no-verify`。
+`make pre-push` 是 push 前的本地快速门禁（`.githooks/pre-push` 自动执行，约 30s–2min，无需 stack）：文档真源（docs-check：文档引用、spec 索引状态、QA 表、make 目标）、覆盖率地板方向（ratchet-direction，只升不降）、矩阵的静态列（ruff format/check + mypy、typecheck + lint + check:css）、arch（import-linter + dependency-cruiser）、spec-测试矩阵一致性（check_test_matrix.py）、G3 占位符 guard、契约新鲜度（OpenAPI 快照 + 前端 TS 类型）与前端 coverage ratchet；不覆盖后端 coverage ratchet、integration、e2e、像素/axe（需 compose stack，归 `make pre-push-full`/`make release-gate`/CI）。跳过单次推送用 `git push --no-verify`。
 
 ## 测试工件清单（G19，特性 PR 同 ship）
 
-见 AGENTS.md "Test artifacts manifest" 节。速查：新行为→矩阵行；会合法 skip 的测试→no-skip 豁免；稳定新界面→像素基线；spec 依赖的新选择器→契约 B 表；覆盖变化→棘轮地板走 `--update`；API 面变化→OpenAPI 快照+生成类型。
+唯一清单在 `AGENTS.md` 的「Test artifacts manifest」；不在此复制。自动入口：`make test-matrix`（矩阵自洽）、`make docs-check`（文档真源）、`make ratchet-direction`（地板只升不降）。
 
 ## 规约-测试对账矩阵方法论
 

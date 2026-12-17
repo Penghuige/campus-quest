@@ -135,7 +135,7 @@
 
 ### Task 5: 端到端用户验收、独立评审与交付
 
-**Files:** Create `docs/quality/innovation-talent-verification.md`、`innovation-talent-review.md`、`innovation-talent-visual.md`、`docs/handovers/2026-10-12-innovation-r4.md`；更新 roadmap、计划任务状态与最终规约矩阵，按最终结果更新现有 Draft PR 描述。
+**Files:** Create `docs/quality/innovation-talent-verification.md`、`innovation-talent-review.md`、`innovation-talent-visual.md`、R4 handover 记录（未入库）；更新 roadmap、计划任务状态与最终规约矩阵，按最终结果更新现有 Draft PR 描述。
 
 **Interfaces:** 消费 Tasks 1–4 实际服务/页面/契约/矩阵；交付功能、明确模拟的体验环境、同一最终提交证据与未通过的远端状态，不虚构上线/学校认证。
 

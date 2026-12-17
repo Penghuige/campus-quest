@@ -7,7 +7,7 @@ This file is the default entry point for coding agents working in this repositor
 When instructions conflict, use this precedence:
 
 1. The human's current explicit request.
-2. docs/superpowers/specs/2026-09-19-campusquest-design.md, together with any explicitly active amendment.
+2. docs/superpowers/specs/README.md (spec index) and docs/superpowers/specs/2026-09-19-campusquest-design.md, together with any explicitly active amendment.
 3. The implementation plan for an in-progress task, only within its authorized scope; historical plans do not override the current spec.
 4. This AGENTS.md and the quality documents under docs/quality/
 5. Official documentation matching the installed dependency version.
@@ -48,7 +48,7 @@ When deciding whether to copy a pattern from another codebase, read:
 - Use test-driven development for features and bug fixes.
 - Reproduce a bug with a failing regression test before fixing it.
 - Run focused tests while developing, then the relevant module gate before completion.
-- Run `make pre-push` before pushing (fast local gate — lint/types/architecture/contract freshness/frontend ratchet, ~30s–2min, no docker stack; the pre-push hook runs it automatically, `git push --no-verify` skips a single push).
+- Run `make pre-push` before pushing (fast local gate — docs truth, lint/types/architecture/contract freshness/frontend ratchet, ~30s–2min, no docker stack; the pre-push hook runs it automatically, `git push --no-verify` skips a single push).
 - Bring the local service stack up with `make stack`: it starts the compose stack with the report profile (`docker compose --profile report up -d`, bringing the `report-viewer` service up at http://127.0.0.1:8200/) and writes a fresh report for HEAD (including the commit's GitHub Actions record). The report viewer rides the report profile: bare `docker compose up -d` does NOT start it (documented behavior — the gate prerequisite, other sessions, and production all use bare up). `make stack-down` stops the stack and the viewer together; `make test-report` only regenerates the page.
 - Use a fresh verification run before claiming the task is complete.
 - Request code review for completed implementation tasks before merging them into a wider workstream.

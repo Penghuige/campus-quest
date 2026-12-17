@@ -1,6 +1,7 @@
 # CampusQuest V1 设计规格
 
 > 状态：Implemented — V1 已于 2026-10-05 上线；§10.1/§16.1/§42 修订已并入正文  
+> 当前有效修订索引：`docs/superpowers/specs/README.md`（active amendment 按索引与正文优先；本文件中的旧条款已按修订标注退役/重定向）
 > 历史状态：Design Approved / Implementation Not Started（2026-09-19）  
 > 日期：2026-09-19（初版）；修订随并入记录于对应小节  
 > 仓库：Penghuige/campus-quest  
@@ -26,7 +27,7 @@ CampusQuest 是一个面向本科生的校园众包任务平台。V1 重点服�
 
 核心闭环：
 
-1. 本科生通过学号白名单和唯一手机号注册。
+1. 本科生通过学号 + 手机号 + 短信验证码注册（进入 PENDING_APPROVAL，管理员审批后 ACTIVE；2026-10-16 认证扩展 II 起学号白名单已退役）。
 2. 教师创建 Task，并提前导入多个互不重复的 Assignment。
 3. 学生领取 Task 时，由系统随机分配一个可用 Assignment，不允许自行挑选关键词。
 4. 学生在截止时间前提交 CSV、XLSX 或 SQLite 文件。
@@ -165,7 +166,7 @@ V1 的设计优先级依次是：
 
 拥有全局权限：
 
-- 学生白名单管理。
+- 注册审批（PENDING_APPROVAL 通过/拒绝；原学生白名单管理已于 2026-10-16 退役）。
 - Teacher/Admin 账号管理。
 - 角色与权限管理。
 - 全部 Task、Assignment、Claim 和 Submission 管理。
@@ -183,7 +184,9 @@ V1 的设计优先级依次是：
 
 ## 5. 身份与账号体系
 
-### 5.1 StudentWhitelist
+### 5.1 StudentWhitelist（2026-10-16 起退役）
+
+> 2026-10-16 认证扩展 II 已取消学号白名单：任何人可用学号 + 手机号 + 短信验证码注册并进入 `PENDING_APPROVAL`；白名单管理页与 gate 已删除。当前注册/登录规则以 `2026-10-16-registration-approval-and-mobile-login-design.md` 为准。以下仅保留历史模型描述。
 
 学生注册前，管理员预先导入本科生学号白名单。
 
@@ -220,7 +223,7 @@ Student 的 username 就是学号。
 边界测试：
 
 - 20250010001：接受。
-- 000123456：若白名单存在则接受，前导 0 必须保留。
+- 000123456：接受（现行注册审核流程不查白名单），前导 0 必须保留。
 - ２０２５００１：拒绝。
 - 2025 001：拒绝。
 - 2025-001：拒绝。
@@ -266,7 +269,7 @@ Student 强制绑定手机号。
 
 ### 5.6 密码与会话
 
-学生登录：学号 + 密码。
+学生登录（2026-10-16 认证扩展 II 口径）：默认手机号 + 短信验证码；已设置密码的账号可用学号 + 密码。员工登录见下方 Teacher/Admin 条款；统一登录入口见 `2026-10-19-unified-login-design.md`。
 
 密码：
 
@@ -295,10 +298,14 @@ Teacher/Admin（按 V1.1 认证口径修订）：
 ### 5.7 User 状态
 
     PENDING_PHONE -> ACTIVE
+    PENDING_APPROVAL -> ACTIVE     (2026-10-16：管理员审批通过)
+    PENDING_APPROVAL -> BANNED     (2026-10-16：管理员拒绝，附可选理由)
     ACTIVE -> SUSPENDED
     ACTIVE -> BANNED
     SUSPENDED -> ACTIVE
     BANNED -> ACTIVE 仅 Admin 明确解除
+
+PENDING_APPROVAL 用户（2026-10-16 认证扩展 II）：可登录浏览，但领取/提交/兑换/社区写操作/头像修改冻结（403 `APPROVAL_PENDING`）。
 
 SUSPENDED/BANNED 用户：
 
@@ -427,7 +434,7 @@ ABANDONED / EXPIRED 是 Claim 的终态，不是 Assignment 的永久状态；�
 
 比较规则必须明确：
 
-- platform SHOULD 使用受控枚举/规范化值，例如 xiaohongshu、douyin、zhihu，而不是自由中文字符串。
+- platform MUST 引用平台注册表 `platforms.code`（2026-10-16 平台注册表修订；原受控枚举 xiaohongshu/douyin/zhihu 已退役为种子项），而不是自由中文字符串。
 - keyword 默认按 trim 后原始 Unicode 文本比较。
 - 是否大小写敏感需在 Task 创建时固定；中文场景默认按精确文本。
 - 禁止仅靠应用层查重。
@@ -2035,7 +2042,7 @@ Notification：
 
 A. 正常闭环
 
-    白名单 -> 注册 -> 手机验证 -> 登录
+    学号 + 手机号 + 短信验证码注册 -> PENDING_APPROVAL -> Admin 审批 -> ACTIVE
     -> 浏览 Task -> 随机领取
     -> 上传合法文件 -> 机器通过
     -> Teacher approve
@@ -2095,9 +2102,9 @@ G. 匿名社区
 
 ### 38.1 注册
 
-- 白名单存在 + 新手机号 -> 成功。
-- 白名单不存在 -> 拒绝。
-- 白名单 disabled -> 拒绝。
+- 手机号 + 短信码注册 -> PENDING_APPROVAL；Admin approve -> ACTIVE；reject -> BANNED。
+- PENDING_APPROVAL 冻结面 -> 403 APPROVAL_PENDING；浏览面放行。
+- 原学号白名单 gate 已退役（2026-10-16）-> 注册不再查询白名单。
 - 同学号两个并发注册 -> 只能一个成功。
 - 两个学号同手机号并发注册 -> 只能一个成功。
 - OTP 过期 -> 拒绝。
@@ -2375,7 +2382,7 @@ V1 奖励曲线：
 
 只有下面闭环全部满足，V1 才算实现完成：
 
-1. 白名单学号 + 唯一手机号注册有效。
+1. 学号 + 唯一手机号 + 短信验证码注册进入 PENDING_APPROVAL，管理员审批后 ACTIVE（2026-10-16 认证扩展 II；原白名单已退役）。
 2. 学号纯数字规则和 nickname 16 grapheme 正确。
 3. Teacher 能发布 Task 和批量导入唯一 Assignment。
 4. 系统随机领取，不能选择 Assignment。
@@ -2413,7 +2420,7 @@ V1 奖励曲线：
 自然拆分单元：
 
 - Foundation：项目骨架、配置、DB、Redis、对象存储、CI。
-- Identity：白名单、Student 注册、手机号、登录、2FA、RBAC。
+- Identity：注册审批（原白名单已退役）、Student 注册、手机号、登录、2FA、RBAC。
 - Task/Assignment：Task、导入、随机领取、并发控制、DDL。
 - Submission：上传、文件解析、机器校验、review。
 - Points/Rewards：Ledger、Wallet、Reservation、兑换。

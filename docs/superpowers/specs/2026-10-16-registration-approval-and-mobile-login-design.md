@@ -1,6 +1,6 @@
 # Registration Approval & Mobile Login Design（V1.1 认证扩展 II）
 
-> Status: DRAFT — awaiting owner review
+> Status: Implemented — active amendment (deployed; supersedes V1 spec §5.1 whitelist, §5.2 registration, §5.6 student login, §5.7 state machine, §37.4A, §38.1, §45 #1)
 > Date: 2026-10-16 · Amends: spec §5（注册/登录/状态机）；关联 2026-10-15-v1.1 spec §2
 > Owner decisions (2026-10-16): 审批前可登录但功能冻结 · 手机号即登录名 · 学生不用邮箱码 · 教师免 TOTP（现状）管理员保留双因子
 
