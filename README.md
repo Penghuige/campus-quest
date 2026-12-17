@@ -110,6 +110,8 @@ make frontend-unit    # 前端单元
 CQ_E2E=1 make playwright-e2e   # 全量 e2e（需 3000/8000 空闲；与常驻栈互斥，借用协议见 docs/quality/agent-tooling.md）
 make verify           # 常用验证：lint、架构、后端测试、前端类型检查与构建
 make release-gate     # 完整发布门禁（需 compose 栈；逐项见 Makefile）
+make dev-doctor       # 本地环境与 git 工作区自检
+make worktree-prune   # 列出可清理的已合并 worktree/本地分支（dry-run；APPLY=1 执行）
 ```
 
 测试规约见 `docs/quality/quality-gates.md`；每个业务域维护"spec 规则 ↔ 测试"对账矩阵（`docs/quality/test-matrix/`）。

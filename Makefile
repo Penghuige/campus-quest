@@ -3,7 +3,7 @@
 # so `uv run` never drifts; frontend tooling is committed in frontend/package.json.
 
 .PHONY: test-backend test-integration lint-backend verify dev-doctor \
-        arch-lint-backend arch-lint-frontend arch-lint arch-map
+        worktree-prune arch-lint-backend arch-lint-frontend arch-lint arch-map
 # Plan 10 task 11's release steps are individually runnable and composed
 # by `release-gate` below; .NOTPARALLEL keeps prerequisite order
 # deterministic even under `make -j`.
@@ -14,6 +14,12 @@ test-backend:
 
 dev-doctor:
 	bash scripts/dev-doctor.sh
+
+# Worktree/branch hygiene helper: default is a dry-run review of clean,
+# merged worktrees and merged local branches. `make worktree-prune APPLY=1`
+# removes only the items it listed; remote branches are advisory only.
+worktree-prune:
+	bash scripts/worktree-hygiene.sh $(if $(APPLY),--apply,)
 
 test-integration:
 	cd backend && uv run pytest tests/integration -v -m integration
