@@ -89,19 +89,15 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.modules.tasks.enums import ClaimStatus
-
-# Claim statuses that hold an Assignment/user slot (spec §8.2, §31.4-31.5).
-# COMPLETED/ABANDONED/EXPIRED are terminal and excluded from both partial
-# unique indexes below; the claim service reuses this
-# tuple for its availability predicates.
-ACTIVE_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.CLAIMED,
-    ClaimStatus.VALIDATING,
-    ClaimStatus.UNDER_REVIEW,
-    ClaimStatus.REVISION_REQUIRED,
+from app.modules.tasks.enums import (
+    ACTIONABLE_CLAIM_STATUSES,
+    ACTIVE_CLAIM_STATUSES,
 )
 
+# Claim statuses that hold an Assignment/user slot (spec §8.2, §31.4-31.5)
+# are the canonical ACTIVE_CLAIM_STATUSES from tasks.enums; COMPLETED/
+# ABANDONED/EXPIRED are terminal and excluded from both partial unique
+# indexes below.
 _ACTIVE_CLAIM_STATUS_LIST = ", ".join(
     f"'{status.value}'" for status in ACTIVE_CLAIM_STATUSES
 )
@@ -115,12 +111,8 @@ _WHERE_CLAIM_IS_ACTIVE = text(f"status IN ({_ACTIVE_CLAIM_STATUS_LIST})")
 # deferred ``AND revision <= grace`` would have excluded the rows a
 # review extended past grace, which are among the scan's most frequent
 # hits.
-_ACTIONABLE_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.CLAIMED,
-    ClaimStatus.REVISION_REQUIRED,
-)
 _ACTIONABLE_CLAIM_STATUS_LIST = ", ".join(
-    f"'{status.value}'" for status in _ACTIONABLE_CLAIM_STATUSES
+    f"'{status.value}'" for status in ACTIONABLE_CLAIM_STATUSES
 )
 _WHERE_CLAIM_IS_ACTIONABLE = text(f"status IN ({_ACTIONABLE_CLAIM_STATUS_LIST})")
 

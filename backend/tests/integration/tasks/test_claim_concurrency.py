@@ -62,6 +62,7 @@ from app.modules.tasks.claim_service import (
     ClaimService,
 )
 from app.modules.tasks.enums import (
+    ACTIVE_CLAIM_STATUSES,
     AssignmentAvailability,
     ClaimStatus,
     DeadlineMode,
@@ -71,7 +72,6 @@ from app.modules.tasks.enums import (
     TaskType,
 )
 from app.modules.tasks.models import (
-    ACTIVE_CLAIM_STATUSES,
     Assignment,
     AssignmentClaim,
     Task,

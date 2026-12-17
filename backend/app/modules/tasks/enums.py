@@ -41,6 +41,30 @@ class ClaimStatus(StrEnum):
     EXPIRED = "EXPIRED"
 
 
+# Canonical claim-status families (spec §8.2): the single authority for
+# the state-machine sets consumed by tasks, submissions and audit. Do
+# not re-declare these tuples in feature modules; import them here.
+ACTIVE_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
+    ClaimStatus.CLAIMED,
+    ClaimStatus.VALIDATING,
+    ClaimStatus.UNDER_REVIEW,
+    ClaimStatus.REVISION_REQUIRED,
+)
+
+# The states that still need student action: they occupy a quota slot,
+# may be abandoned/expired, accept a new upload, and enter validation.
+ACTIONABLE_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
+    ClaimStatus.CLAIMED,
+    ClaimStatus.REVISION_REQUIRED,
+)
+
+TERMINAL_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
+    ClaimStatus.COMPLETED,
+    ClaimStatus.ABANDONED,
+    ClaimStatus.EXPIRED,
+)
+
+
 class TaskType(StrEnum):
     DATA_CRAWL = "DATA_CRAWL"
 

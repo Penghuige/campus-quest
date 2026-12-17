@@ -144,7 +144,7 @@ from app.modules.tasks.deadlines import (
     reward_fraction,
     reward_points,
 )
-from app.modules.tasks.enums import ClaimStatus
+from app.modules.tasks.enums import TERMINAL_CLAIM_STATUSES, ClaimStatus
 from app.modules.tasks.models import AssignmentClaim
 
 __all__ = [
@@ -158,13 +158,9 @@ __all__ = [
 # module docstring: audit contract, not the §25 notification list).
 REWARD_LOCKED = "REWARD_LOCKED"
 
-# Claim statuses another owner already terminated; this service no-ops
-# on them (spec §26: the expiry/abandon side won the race).
-_TERMINAL_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.COMPLETED,
-    ClaimStatus.ABANDONED,
-    ClaimStatus.EXPIRED,
-)
+# Claim statuses another owner already terminated (canonical
+# TERMINAL_CLAIM_STATUSES); this service no-ops on them (spec §26: the
+# expiry/abandon side won the race).
 
 # The statuses that still await the review pipeline; each moves to
 # UNDER_REVIEW here. UNDER_REVIEW itself is the idempotent replay shape.
@@ -294,7 +290,7 @@ class RewardLockService:
             raise SubmissionNotValidatedError(submission_id, observed_status)
 
         status = ClaimStatus(claim.status)
-        if status in _TERMINAL_CLAIM_STATUSES:
+        if status in TERMINAL_CLAIM_STATUSES:
             # The expiry/abandon side won the race (§26): idempotent
             # no-op — never resurrect, never lock, never event.
             await db.commit()

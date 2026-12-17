@@ -129,7 +129,7 @@ from app.modules.submissions.validators.common import (
     report_from_json,
     report_to_json,
 )
-from app.modules.tasks.enums import ClaimStatus
+from app.modules.tasks.enums import ACTIONABLE_CLAIM_STATUSES, ClaimStatus
 from app.modules.tasks.models import AssignmentClaim, Task
 
 __all__ = [
@@ -150,15 +150,6 @@ DETECTION_PARSER_VERSION = "detect-1"
 #: transaction. A row still carrying this value is the fingerprint of
 #: an interrupted run.
 RUN_STARTED_PARSER_VERSION = "pending"
-
-#: The claim statuses tx1 maps to VALIDATING at validation start (spec
-#: §8.2: the two statuses that still need student action; VALIDATING
-#: frees the actionable-claim slot because the student can no longer
-#: influence the pipeline's speed).
-_CLAIM_ACTIONABLE_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.CLAIMED,
-    ClaimStatus.REVISION_REQUIRED,
-)
 
 _SUBMISSION_NOT_FOUND_MESSAGE = "提交记录不存在"
 
@@ -351,10 +342,7 @@ class ValidationService:
             .where(AssignmentClaim.id == submission.claim_id)
             .with_for_update()
         )
-        if (
-            claim is not None
-            and ClaimStatus(claim.status) in _CLAIM_ACTIONABLE_STATUSES
-        ):
+        if claim is not None and ClaimStatus(claim.status) in ACTIONABLE_CLAIM_STATUSES:
             # Deletion-claim guard (hardening pass 4b, lease-aware since
             # pass 5a, safety-first since the final-pass claim-ownership
             # ruling, spec §27): this transition moves EVERY submission
