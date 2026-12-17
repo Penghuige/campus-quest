@@ -179,6 +179,48 @@ jobs:
         working-directory: backend
         run: uv run alembic upgrade head
 
+      # The cleanup-jobs worker regression exercises the production S3
+      # adapter against a missing object (expects 404, not a connection
+      # error), so the unit shard needs MinIO too.
+      - name: Load pinned MinIO images from the release mirror
+        run: |
+          base="https://github.com/Penghuige/campus-quest/releases/download/ci-images-20260930"
+          curl -fsSL "$base/cq-minio-server.tar.gz" | gunzip -c | docker load
+          curl -fsSL "$base/cq-minio-mc.tar.gz"     | gunzip -c | docker load
+          docker image ls --format '{{.Repository}}:{{.Tag}}' | grep minio
+
+      - name: Start MinIO and wait until healthy
+        run: |
+          docker run -d --name minio-ci \
+            -p 9000:9000 \
+            -e MINIO_ROOT_USER=campusquest \
+            -e MINIO_ROOT_PASSWORD=campusquest-dev \
+            -e MINIO_API_CORS_ALLOW_ORIGIN=http://localhost:3000 \
+            --health-cmd 'mc ready local' \
+            --health-interval 5s \
+            --health-timeout 3s \
+            --health-retries 12 \
+            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+          for _ in $(seq 1 90); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' minio-ci)
+            if [ "$status" = "healthy" ]; then
+              echo "MinIO is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MinIO failed to become healthy:"
+          docker logs minio-ci
+          exit 1
+
+      - name: Create MinIO buckets
+        run: |
+          docker run --rm --network host --entrypoint sh \
+            quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z -c \
+            'mc alias set campusquest http://127.0.0.1:9000 campusquest campusquest-dev &&
+             mc mb --ignore-existing campusquest/campusquest &&
+             mc mb --ignore-existing campusquest/campusquest-test'
+
       # Coverage runs alongside the suites (branch coverage on app/); all
       # parts are merged in backend-coverage before the ratchet compares.
       - name: Unit and worker tests
