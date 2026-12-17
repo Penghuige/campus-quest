@@ -25,4 +25,4 @@
 
 ## 缺口明细
 
-- G-3 已闭合：Linux 初始 PNG 已生成、走查及重复比较通过；详见 `docs/quality/innovation-linux-visual-walkthrough.md`，不等同完整像素门禁通过。
+- G-3 已闭合：Linux 初始 PNG 已生成、走查及重复比较通过；详见外部工作区 walkthrough（未入库），不等同完整像素门禁通过。

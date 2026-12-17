@@ -35,6 +35,9 @@ blob-report/
 reports/*
 !reports/.gitkeep
 
+# Local-only test-dashboard collector (never committed; archived outside)
+.test-dashboard/
+
 # Environment / secrets (one block: rules were duplicated verbatim at
 # the file tail; the template lives at backend/.env.example)
 .env

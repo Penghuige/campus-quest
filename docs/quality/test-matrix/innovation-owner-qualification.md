@@ -1,7 +1,7 @@
 # 负责人资格开通规约对账
-> 覆盖章节：docs/superpowers/plans/2026-10-09-innovation-owner-qualification.md（未随 #142 入库：来源指针，待创新线落库后钉章节）
+> 覆盖章节：负责人资格计划（2026-10-09，未随 #142 入库：来源指针，待创新线落库后钉章节）
 
-预期依据用户方案A及 `docs/superpowers/plans/2026-10-09-innovation-owner-qualification.md`，先于测试实现落笔。
+预期依据用户方案A及负责人资格计划（2026-10-09，未入库），先于测试实现落笔。
 
 Q11为后续Actor核验补测的对账行，依据既有G10/G11/G12鉴权契约登记实际执行证据。
 
@@ -34,7 +34,7 @@ Q11为后续Actor核验补测的对账行，依据既有G10/G11/G12鉴权契约�
 - 本轮浏览器功能：工作区 `.local-dev/logs/qualification-browser-module.log`中的7项功能测试全部通过（运营2、负责人资料2、资格3）；`.local-dev/logs/qualification-browser-drafts.log`中的6项私有项目/成果草稿功能测试全部通过，合计13项功能测试全部执行，据此闭合G-1。同次module日志中的axe为15 passed、1 failed（student-tasks），属于保留的历史失败，不能据此宣称最终axe通过。
 - 最后仅调整SHOTS准备条件后的typecheck、lint、check:css复跑均退出0；完整日志为工作区 `.local-dev/logs/qualification-frontend-typecheck-final-surfaces.log`、`qualification-frontend-lint-final-surfaces.log`、`qualification-frontend-css-final-surfaces.log`。准备条件等待真实内容及有限动画完成，不修改生产样式、axe基线或业务行为。
 - 最终axe在SHOTS准备条件补齐后的完整日志为工作区 `.local-dev/logs/qualification-axe-content-ready.log`：16项全部通过原双向棘轮，未增加或删除豁免。结合390px移动端真实流程的键盘、Dialog焦点恢复与无横向溢出走查，本功能G-2已闭合；历史中间态/加载态失败记录继续保留。
-- 固定字体Linux视觉：仅新增`admin-owner-qualifications-linux.png`并更新`student-owner-profile-form-linux.png`两张资格相关基线，其他既有PNG未更新；最终`admin-owner-qualifications`、`student-owner-profile-form`、`admin-innovation-operations`、`admin-users`四个相关页面均通过。全16页比较为15 passed、1 student-tasks failed，继承的15142像素差异保留为G-5全站限制，不用本功能完成覆盖它。完整日志为工作区 `.local-dev/logs/qualification-visual-compare.log`、`qualification-visual-update.log`、`qualification-visual-final-matrix.log`，逐张走查见`docs/quality/innovation-owner-qualification-visual-walkthrough.md`。
+- 固定字体Linux视觉：仅新增`admin-owner-qualifications-linux.png`并更新`student-owner-profile-form-linux.png`两张资格相关基线，其他既有PNG未更新；最终`admin-owner-qualifications`、`student-owner-profile-form`、`admin-innovation-operations`、`admin-users`四个相关页面均通过。全16页比较为15 passed、1 student-tasks failed，继承的15142像素差异保留为G-5全站限制，不用本功能完成覆盖它。完整日志为工作区 `.local-dev/logs/qualification-visual-compare.log`、`qualification-visual-update.log`、`qualification-visual-final-matrix.log`，逐张走查记录见外部工作区（该 walkthrough 未入库）。
 - 上述数字属于已经完成的这轮执行记录。后续修复或新增测试后必须更新为最终树的新鲜结果；本功能浏览器、axe及相关视觉证据不从历史结果借用，完整发布电池、全站视觉限制、最终HEAD CI和合并审查仍见G-5。
 
 ## 缺口明细

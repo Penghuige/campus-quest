@@ -1,6 +1,6 @@
 # Platform Registry Design（spec §7 增补）
 
-> Status: DRAFT — awaiting owner review
+> Status: Implemented — active amendment (deployed; supersedes V1 spec §7 assignment.platform closed enum)
 > Date: 2026-10-16 · Amends: 2026-09-19-campusquest-design.md §7（assignment.platform 封闭枚举 → 开放注册表）
 > Origin: owner 生产首发招聘采集任务（task-baseline-recruitment-2026-10.md），方案 B 占位约定的枚举扩展收口
 

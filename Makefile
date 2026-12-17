@@ -80,7 +80,8 @@ verify: lint-backend arch-lint
 	cd frontend && npm run typecheck && npm run lint && npm run check:css && npm run build
 
 # Pre-push fast lane (~2 min, no docker stack): the CI gates that fail
-# most often and run fully locally — coverage-floor direction, backend
+# most often and run fully locally — docs truth guard (references, spec
+# index/status, QA CSV, make targets), coverage-floor direction, backend
 # lint/types/architecture, spec-test matrix coherence, G3 placeholder
 # guard, both contract-freshness checks (OpenAPI snapshot + generated
 # TS types), frontend typecheck/lint/CSS/unit-coverage ratchet. Wired
@@ -92,8 +93,8 @@ verify: lint-backend arch-lint
 # that delete or rename a page, a stale .next cache fails typecheck
 # with phantom page.js errors — `rm -rf frontend/.next/types
 # frontend/.next/dev/types` and re-run (next dev/build regenerates).
-.PHONY: pre-push ratchet-direction test-matrix placeholder-guard arch-map-check
-pre-push: ratchet-direction lint-backend arch-lint arch-map-check test-matrix placeholder-guard
+.PHONY: pre-push ratchet-direction test-matrix placeholder-guard arch-map-check docs-check
+pre-push: docs-check ratchet-direction lint-backend arch-lint arch-map-check test-matrix placeholder-guard
 	cd backend && $(TEST_STACK_ENV) uv run python scripts/dump_openapi.py ../frontend/openapi.snapshot.json
 	git diff --exit-code frontend/openapi.snapshot.json
 	cd frontend && npm run api:types:snapshot
@@ -133,6 +134,13 @@ test-matrix:
 # comments stay free; only the executable placeholder is gated.
 placeholder-guard:
 	! grep -rn "raise NotImplementedError" backend/app --include="*.py"
+
+# Docs truth guard (2026-12-18): docs/ reference integrity, spec index +
+# status consistency (docs/superpowers/specs/README.md), QA CSV
+# status/fix coherence, and README/AGENTS make targets existing.
+# Stdlib only — rides the pre-push fast lane and CI before uv sync.
+docs-check:
+	python3 scripts/check_docs_truth.py
 
 # --- Plan 10 task 11: the V1 release command ------------------------------
 #

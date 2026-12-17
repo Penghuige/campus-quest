@@ -108,7 +108,7 @@
 ### Task 6: Backend mutation campaign (report only)
 
 **Files:**
-- Create: `docs/evidence/2026-10-25-mutation-campaign.md`
+- Create: mutation campaign 报告（该报告未入库，详见本轮测试面板证据）
 
 - [x] **Step 1: Attempt mutmut** via `uv run --with mutmut mutmut run` with runner `uv run pytest tests/unit/tasks tests/unit/points -x -q` against `app/modules/tasks/claim_service.py` + `app/modules/points/ledger_service.py` (no pyproject changes; config via CLI/env; time-box 45 min wall clock, run in background). If the tool fights, fall back to a scripted hand-mutant set (15 mutants: boundary flips, guard drops, off-by-ones) applied one-at-a-time via sed from scripts under /tmp (nothing committed but the report).
 - [x] **Step 2: Record survivors** (mutant diff + which unit tests ran). NO claims of assertion gaps yet.

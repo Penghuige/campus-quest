@@ -2,20 +2,17 @@
 
 > Skills and tools improve implementation quality. They do not override the CampusQuest specification, implementation plans, or AGENTS.md.
 
-## 1. Default workflow skills
+## 1. Workflow skills (on demand)
 
-When available in the runtime, use the Superpowers workflow skill appropriate to the stage:
+Skills are selected by the task; there is no mandatory chain. Use only the skill that matches the current step and lowers cost:
 
-- brainstorming — before designing new behavior;
+- brainstorming — when the owner asks for it, before designing new behavior;
 - writing-plans — after approved architectural specs;
-- test-driven-development — before implementing a feature or bug fix;
-- systematic-debugging — before proposing fixes to unexplained failures;
-- requesting-code-review — after completing a meaningful implementation task;
-- receiving-code-review — before acting on review feedback;
+- test-driven-development / systematic-debugging — before implementing a feature or bug fix, or proposing a fix to an unexplained failure;
 - verification-before-completion — before claiming success;
-- dispatching-parallel-agents or subagent-driven-development — when executing independent plan tasks safely.
+- code review / receiving-code-review — when the owner or the merge protocol asks for a review.
 
-Do not create project code before the relevant design or plan gate has been satisfied.
+Do not create project code before the relevant design or plan gate has been satisfied. Project-specific test workflows live in `.claude/skills/campusquest-test-process/SKILL.md`; executable gates are authoritative over prose.
 
 ## 2. shadcn/ui skill
 
