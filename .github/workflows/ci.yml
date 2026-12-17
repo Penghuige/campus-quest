@@ -26,16 +26,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: Backend (Python 3.12)
+  # Backend runs as parallel shards so the ~8-minute integration suite no
+  # longer blocks static checks and unit tests. The final `backend-gate`
+  # job keeps the branch-protection required check name
+  # "Backend (Python 3.12)" unchanged while depending on every shard.
+  backend-static:
+    name: Backend static (Python 3.12)
     runs-on: ubuntu-latest
-
-    # Mirrors the integration-suite defaults in
-    # backend/tests/integration/db_guard.py. The service port mappings below
-    # publish PostgreSQL on localhost:15432 and Redis on localhost:6379, so
-    # these values are what both the tests and `alembic` (through
-    # app.core.config.get_settings) resolve. MinIO is published on
-    # localhost:9000 and initialized in a later step.
     env:
       DATABASE_URL: postgresql+asyncpg://test:test@localhost:15432/campusquest_test
       REDIS_URL: redis://localhost:6379/0
@@ -44,61 +41,15 @@ jobs:
       S3_ACCESS_KEY: campusquest
       S3_SECRET_KEY: campusquest-dev
       BUSINESS_TIMEZONE: Asia/Shanghai
-      # Runs the real-S3 smoke (tests/integration/test_object_storage_smoke.py)
-      # against the MinIO step container below; locally the same tests skip
-      # without this flag.
       CQ_S3_SMOKE: "1"
-      # Runs the production-composition smoke
-      # (tests/integration/test_composition_smoke.py, G18) — the full
-      # presign -> PUT -> finalize -> validation-job -> approve chain over
-      # the real PostgreSQL/Redis/MinIO services above with no core
-      # provider overridden; locally the same module skips without this
-      # flag.
       CQ_COMPOSITION_SMOKE: "1"
-      # Runs the real-Clamd smokes (tests/integration/test_evidence_scanner_smoke.py
-      # and the two innovation composition smokes) against the ClamAV
-      # step container below. Locally the same modules skip without this
-      # flag, and the local release-gate starts the identical compose
-      # stack (make release-evidence-scanner); without it here the
-      # adapter and innovation evidence paths sat unexercised and the
-      # app/integrations ratchet failed by 1.6pp.
       CQ_EVIDENCE_SCAN_SMOKE: "1"
-
-    services:
-      postgres:
-        # CI needs only the disposable test database, so the test role and
-        # database that infra/postgres/init/10-test-databases.sh carves out
-        # of the shared dev instance are created here directly through the
-        # POSTGRES_* environment instead of the init script.
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: test
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: campusquest_test
-        ports:
-          - 15432:5432
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -U test -d campusquest_test"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 12
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 12
-
     steps:
       - uses: actions/checkout@v7
 
-      # Ratchet direction gate (2026-10-19): coverage floors are
-      # one-way — a lowered or removed floor fails the PR unless its
-      # body carries the [floor-adjust] marker (a deliberate,
-      # reviewer-visible lowering). Stdlib-only; runs before uv sync.
+      # Ratchet direction gate (2026-10-19): coverage floors are one-way
+      # — a lowered or removed floor fails the PR unless its body carries
+      # the [floor-adjust] marker. Stdlib-only; runs before uv sync.
       - name: Coverage floor direction gate
         if: github.event_name == 'pull_request'
         env:
@@ -131,7 +82,6 @@ jobs:
         working-directory: backend
         run: uv run mypy
 
-      # Architecture contract gate (owner-approved addition 2026-10-16):
       # import-linter contracts in backend/pyproject.toml [tool.importlinter]
       # enforce the layering rules (backend-engineering §1-§2, the
       # identity directory-port rule in docs/architecture/interfaces.md).
@@ -141,16 +91,11 @@ jobs:
 
       # As-built map freshness: the derived docs/architecture/as-built.md
       # must match the scanned tree — the check normalizes the
-      # informational HEAD stamp, so only real drift fails (the same
-      # gate rides `make pre-push`).
+      # informational HEAD stamp, so only real drift fails.
       - name: As-built architecture map freshness
         working-directory: backend
         run: uv run python ../scripts/generate_as_built.py --check
 
-      # Spec-test matrix coherence (G19, owner-approved 2026-10-07):
-      # existed only as backend/scripts/check_test_matrix.py with no
-      # CI entry before 2026-10-19 — covered rows must cite real test
-      # files, gap/mismatch rows must be registered.
       - name: Spec-test matrix coherence (G19)
         working-directory: backend
         run: uv run python scripts/check_test_matrix.py
@@ -165,35 +110,163 @@ jobs:
       - name: Placeholder guard (G3)
         run: '! grep -rn "raise NotImplementedError" backend/app --include="*.py"'
 
-      # Contract-freshness gate, backend half (PR #4 review P1): the
-      # committed openapi.snapshot.json must match what the CURRENT
-      # backend serves. The frontend job regenerates the TS types from
-      # the same snapshot — together the two halves make "green build
-      # against a stale schema" impossible.
+      # Contract-freshness gate, backend half: the committed
+      # openapi.snapshot.json must match what the CURRENT backend serves.
       - name: OpenAPI snapshot freshness
         working-directory: backend
         run: |
           uv run python scripts/dump_openapi.py ../frontend/openapi.snapshot.json
           git diff --exit-code ../frontend/openapi.snapshot.json
 
+      - name: pip-audit gate
+        working-directory: backend
+        run: uv run python scripts/pip_audit_gate.py
+
+  backend-unit-worker:
+    name: Backend unit+worker (Python 3.12)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: campusquest_test
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U test -d campusquest_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql+asyncpg://test:test@localhost:15432/campusquest_test
+      REDIS_URL: redis://localhost:6379/0
+      S3_ENDPOINT_URL: http://localhost:9000
+      S3_BUCKET: campusquest-test
+      S3_ACCESS_KEY: campusquest
+      S3_SECRET_KEY: campusquest-dev
+      BUSINESS_TIMEZONE: Asia/Shanghai
+      CQ_S3_SMOKE: "1"
+      CQ_COMPOSITION_SMOKE: "1"
+      CQ_EVIDENCE_SCAN_SMOKE: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv (Python 3.12)
+        uses: astral-sh/setup-uv@v10.1.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Sync locked backend environment
+        working-directory: backend
+        run: uv sync --frozen
+
+      # Some unit/worker regressions open the disposable test database
+      # (e.g. the default worker session source), so migrate it first.
+      - name: Alembic upgrade head
+        working-directory: backend
+        run: uv run alembic upgrade head
+
+      # Coverage runs alongside the suites (branch coverage on app/); all
+      # parts are merged in backend-coverage before the ratchet compares.
+      - name: Unit and worker tests
+        working-directory: backend
+        run: uv run pytest tests/unit tests/workers --cov=app --cov-branch --cov-report= --cov-append
+
+      - name: Upload unit coverage part
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-unit
+          path: backend/.coverage
+          include-hidden-files: true
+          retention-days: 7
+
+  backend-integration:
+    name: Backend integration (Python 3.12) (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Shard "content": explicit feature directories.
+          - shard: content
+            pytest_args: tests/integration/innovation tests/integration/community tests/integration/tasks tests/integration/points
+          # Shard "core": everything else, including root test files and
+          # any future integration directory (so new tests are never
+          # silently dropped from CI).
+          - shard: core
+            pytest_args: tests/integration --ignore=tests/integration/innovation --ignore=tests/integration/community --ignore=tests/integration/tasks --ignore=tests/integration/points
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: campusquest_test
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U test -d campusquest_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql+asyncpg://test:test@localhost:15432/campusquest_test
+      REDIS_URL: redis://localhost:6379/0
+      S3_ENDPOINT_URL: http://localhost:9000
+      S3_BUCKET: campusquest-test
+      S3_ACCESS_KEY: campusquest
+      S3_SECRET_KEY: campusquest-dev
+      BUSINESS_TIMEZONE: Asia/Shanghai
+      CQ_S3_SMOKE: "1"
+      CQ_COMPOSITION_SMOKE: "1"
+      CQ_EVIDENCE_SCAN_SMOKE: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv (Python 3.12)
+        uses: astral-sh/setup-uv@v10.1.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Sync locked backend environment
+        working-directory: backend
+        run: uv sync --frozen
+
       # MinIO cannot be a job `services` entry: service containers cannot
-      # override the image CMD, and this image's default CMD does not start
-      # the server (infra/docker-compose.yml passes `server /data` too).
-      # Same pinned image, credentials, and `mc ready local` healthcheck as
-      # compose; started as a step container on localhost:9000 instead.
-      #
-      # The images load from the repo's own release assets
-      # (tag ci-images-20260930): quay.io stopped serving anonymous pulls
-      # for the minio namespace on ~2026-09-30, which broke every fresh
-      # runner. The tarballs are byte-identical mirrors of the pinned
-      # upstream tags and restore the original quay image names, so the
-      # run commands below are unchanged.
+      # override the image CMD. Same pinned image/credentials as compose,
+      # started as a step container on localhost:9000.
       - name: Load pinned MinIO images from the release mirror
         run: |
           base="https://github.com/Penghuige/campus-quest/releases/download/ci-images-20260930"
           curl -fsSL "$base/cq-minio-server.tar.gz" | gunzip -c | docker load
           curl -fsSL "$base/cq-minio-mc.tar.gz"     | gunzip -c | docker load
           docker image ls --format '{{.Repository}}:{{.Tag}}' | grep minio
+
       - name: Start MinIO and wait until healthy
         run: |
           docker run -d --name minio-ci \
@@ -218,8 +291,6 @@ jobs:
           docker logs minio-ci
           exit 1
 
-      # Mirrors infra/docker-compose.yml's minio-init job: same pinned mc
-      # image, alias setup, and idempotent bucket creation.
       - name: Create MinIO buckets
         run: |
           docker run --rm --network host --entrypoint sh \
@@ -228,11 +299,9 @@ jobs:
              mc mb --ignore-existing campusquest/campusquest &&
              mc mb --ignore-existing campusquest/campusquest-test'
 
-      # The evidence scanner (ClamAV): the same compose stack the local
-      # release-gate starts, so the smoke/composition tests above run
-      # against the real Clamd protocol instead of skipping. Freshclam
-      # downloads the signature database on a cold runner volume — the
-      # wait covers it (healthcheck start_period 180s).
+      # Evidence scanner (ClamAV): the same compose stack the local
+      # release-gate starts, so the real-Clamd smokes run instead of
+      # skipping. Freshclam downloads signatures on a cold runner volume.
       - name: Start evidence scanner (ClamAV)
         run: |
           docker compose -p campusquest-evidence \
@@ -244,50 +313,96 @@ jobs:
 
       # Runs against the still-empty service database: proves a clean
       # database migrates from zero to head and that the committed
-      # migrations match current models (no ungenerated migration).
+      # migrations match current models.
       - name: Alembic upgrade from empty database + check
         working-directory: backend
         run: |
           uv run alembic upgrade head
           uv run alembic check
 
-      # Dependency-vulnerability gate (owner-approved 2026-10-07):
-      # pip-audit over the locked environment; accepted findings must
-      # be rented in pip-audit-exemptions.json (reason + review date —
-      # an expired exemption is itself a failure).
-      - name: pip-audit gate
+      - name: Integration tests (${{ matrix.shard }})
         working-directory: backend
-        run: uv run python scripts/pip_audit_gate.py
+        run: |
+          uv run pytest ${{ matrix.pytest_args }} -m integration \
+            --cov=app --cov-branch --cov-report= --cov-append
 
-      # Coverage runs alongside the suites (branch coverage on app/);
-      # the two data files are combined and compared against the
-      # committed ratchet after the last suite finishes.
-      - name: Unit and worker tests
-        working-directory: backend
-        run: uv run pytest tests/unit tests/workers --cov=app --cov-branch --cov-report= --cov-append
+      - name: Upload integration coverage part
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-integration-${{ matrix.shard }}
+          path: backend/.coverage
+          include-hidden-files: true
+          retention-days: 7
 
-      - name: Integration tests
+  backend-coverage:
+    name: Backend coverage ratchet (Python 3.12)
+    runs-on: ubuntu-latest
+    needs: [backend-unit-worker, backend-integration]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv (Python 3.12)
+        uses: astral-sh/setup-uv@v10.1.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Sync locked backend environment
         working-directory: backend
-        run: uv run pytest tests/integration -m integration --cov=app --cov-branch --cov-report= --cov-append
+        run: uv sync --frozen
+
+      - name: Download unit coverage part
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-unit
+          path: backend/coverage-parts/unit
+
+      - name: Download content shard coverage part
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-integration-content
+          path: backend/coverage-parts/content
+
+      - name: Download core shard coverage part
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-integration-core
+          path: backend/coverage-parts/core
 
       # The ratchet (owner-approved 2026-10-07): per-module branch
       # coverage floors in coverage-ratchet.json — any module below its
-      # floor is red; raising floors is a deliberate --update commit
-      # (scripts/coverage_ratchet.py), never automatic. The suites above
-      # accumulate into one .coverage via --cov-append.
-      - name: Coverage ratchet
+      # floor is red. Merge the three shard data files first.
+      - name: Combine coverage and run ratchet
         working-directory: backend
-        run: uv run python scripts/coverage_ratchet.py
+        run: |
+          uv run python - <<'PY'
+          from pathlib import Path
+          from coverage import CoverageData
 
-      # Cross-talk diagnosis (B-item root fix, 2026-10-17): the raw
-      # coverage data, uploaded on EVERY outcome so a failed ratchet
-      # hands us the exact arcs for analysis. The dot-file is copied to
-      # a plain name first — upload-artifact's glob skips hidden files.
-      # Retire with the root fix.
+          parts = sorted(Path("coverage-parts").rglob(".coverage"))
+          if not parts:
+              raise SystemExit("no coverage parts downloaded")
+          combined = CoverageData(basename=".coverage")
+          combined.erase()
+          for part_path in parts:
+              data = CoverageData(basename=str(part_path))
+              data.read()
+              combined.update(data)
+              print(f"merged {part_path}")
+          combined.write()
+          print(f"combined {len(parts)} coverage data files")
+          PY
+          uv run python scripts/coverage_ratchet.py
+
+      # Cross-talk diagnosis: raw coverage data uploaded on every outcome
+      # so a failed ratchet hands us the exact arcs for analysis.
       - name: Upload coverage data (cross-talk diagnosis)
         if: always()
         working-directory: backend
         run: cp .coverage coverage-diagnosis.bin || true
+
       - name: Upload coverage data artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -295,6 +410,27 @@ jobs:
           name: coverage-data
           path: backend/coverage-diagnosis.bin
           retention-days: 7
+
+  # Aggregator job preserving the branch-protection required check name
+  # "Backend (Python 3.12)" while every shard runs in parallel.
+  backend-gate:
+    name: Backend (Python 3.12)
+    if: always()
+    needs: [backend-static, backend-unit-worker, backend-integration, backend-coverage]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every backend shard to pass
+        run: |
+          failed=0
+          for result in \
+            "${{ needs.backend-static.result }}" \
+            "${{ needs.backend-unit-worker.result }}" \
+            "${{ needs.backend-integration.result }}" \
+            "${{ needs.backend-coverage.result }}"; do
+            echo "backend shard result: $result"
+            if [ "$result" != "success" ]; then failed=1; fi
+          done
+          exit "$failed"
 
   frontend:
     name: Frontend (Node 22)

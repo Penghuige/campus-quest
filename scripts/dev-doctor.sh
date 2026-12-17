@@ -17,6 +17,50 @@ fail() { printf "  [FAIL] %s\n" "$1"; FAIL=$((FAIL + 1)); }
 
 echo "=== CampusQuest Dev Doctor ==="
 
+echo "0. Git workspace hygiene"
+if git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  branch="$(git -C "$ROOT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
+  if [ "$branch" = "HEAD" ]; then
+    warn "detached HEAD at $(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null) — create a branch before editing"
+  elif git -C "$ROOT_DIR" rev-parse --verify --quiet origin/main >/dev/null; then
+    behind="$(git -C "$ROOT_DIR" rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
+    if [ "${behind:-0}" -gt 0 ]; then
+      warn "branch $branch is $behind commit(s) behind origin/main — update or start a fresh worktree"
+    else
+      ok "branch $branch is not behind origin/main"
+    fi
+  else
+    warn "origin/main not found — run: git fetch origin"
+  fi
+  hooks_path="$(git -C "$ROOT_DIR" config --get core.hooksPath || true)"
+  case "$hooks_path" in
+    "") hooks_abs="" ;;
+    /*) hooks_abs="$hooks_path" ;;
+    *) hooks_abs="$ROOT_DIR/$hooks_path" ;;
+  esac
+  if [ -n "$hooks_abs" ] && [ -x "$hooks_abs/pre-push" ]; then
+    ok "pre-push hook active ($hooks_abs/pre-push)"
+  else
+    warn "core.hooksPath unset or pre-push missing (expected .githooks/pre-push)"
+  fi
+  wt_count="$(git -C "$ROOT_DIR" worktree list 2>/dev/null | wc -l | tr -d ' ')"
+  if [ "${wt_count:-0}" -gt 3 ]; then
+    warn "$wt_count worktrees registered — review with: make worktree-prune"
+  else
+    ok "$wt_count worktree(s) registered"
+  fi
+  merged_branches="$(git -C "$ROOT_DIR" for-each-ref --merged origin/main \
+    --format='%(refname:short)' refs/heads 2>/dev/null \
+    | grep -vxE 'main|ci-pipeline-hardening' | wc -l | tr -d ' ')"
+  if [ "${merged_branches:-0}" -gt 0 ]; then
+    warn "$merged_branches merged local branch(es) still present — review with: make worktree-prune"
+  else
+    ok "no stale merged local branches"
+  fi
+else
+  warn "not inside a git worktree"
+fi
+
 echo "1. Toolchain"
 for bin in docker uv node npm; do
   if command -v "$bin" >/dev/null 2>&1; then
