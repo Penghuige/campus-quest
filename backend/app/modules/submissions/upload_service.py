@@ -206,7 +206,7 @@ from app.modules.tasks.claim_service import (
     Claimer,
     UserNotFoundError,
 )
-from app.modules.tasks.enums import ClaimStatus
+from app.modules.tasks.enums import ACTIONABLE_CLAIM_STATUSES, ClaimStatus
 from app.modules.tasks.models import AssignmentClaim, Task
 from app.modules.tasks.service import TaskNotFoundError
 
@@ -239,13 +239,11 @@ __all__ = [
 # --- frozen value sets and constants -------------------------------------------------
 
 
-# Spec §10 checklist order: the states that still need student action.
+# Spec §10 checklist order: the states that still need student action
+# are the canonical ACTIONABLE_CLAIM_STATUSES from tasks.enums.
 # VALIDATING/UNDER_REVIEW mean a submission is already in flight; the
 # terminal states ended the claim — both families are CLAIM_NOT_SUBMITTABLE.
-SUBMITTABLE_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.CLAIMED,
-    ClaimStatus.REVISION_REQUIRED,
-)
+SUBMITTABLE_STATUSES = ACTIONABLE_CLAIM_STATUSES
 
 # Spec §13: dated retention policies snapshot submitted_at + N days;
 # PERMANENT is the explicit flag (never a sentinel date).

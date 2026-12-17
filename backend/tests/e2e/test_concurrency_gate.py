@@ -71,12 +71,12 @@ from app.modules.points.models import (
 from app.modules.submissions.enums import ValidationStatus
 from app.modules.submissions.models import RewardLockHistory, Submission
 from app.modules.tasks.enums import (
+    ACTIVE_CLAIM_STATUSES,
     AssignmentAvailability,
     ClaimStatus,
     RewardLockStatus,
 )
 from app.modules.tasks.models import (
-    ACTIVE_CLAIM_STATUSES,
     Assignment,
     AssignmentClaim,
 )

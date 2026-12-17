@@ -114,6 +114,9 @@ from app.modules.identity.enums import Role, UserStatus
 from app.modules.identity.events import DomainEvent, DomainEventPublisher
 from app.modules.tasks.deadlines import compute_claim_deadlines
 from app.modules.tasks.enums import (
+    ACTIONABLE_CLAIM_STATUSES,
+    ACTIVE_CLAIM_STATUSES,
+    TERMINAL_CLAIM_STATUSES,
     AssignmentAvailability,
     ClaimStatus,
     DeadlineMode,
@@ -121,7 +124,6 @@ from app.modules.tasks.enums import (
     TaskStatus,
 )
 from app.modules.tasks.models import (
-    ACTIVE_CLAIM_STATUSES,
     Assignment,
     AssignmentClaim,
     Task,
@@ -165,11 +167,9 @@ __all__ = [
 MAX_ACTIVE_CLAIMS = 3
 
 # Claims that occupy a quota slot (spec §8.2: CLAIMED and
-# REVISION_REQUIRED count; VALIDATING/UNDER_REVIEW do not).
-QUOTA_OCCUPYING_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.CLAIMED,
-    ClaimStatus.REVISION_REQUIRED,
-)
+# REVISION_REQUIRED count; VALIDATING/UNDER_REVIEW do not). The
+# actionable set is canonical in tasks.enums.
+QUOTA_OCCUPYING_STATUSES = ACTIONABLE_CLAIM_STATUSES
 
 # An assignment handed back by ABANDON/EXPIRE must never be randomly
 # re-assigned to the same user (spec §8.2/§8.3 exclusion set).
@@ -178,23 +178,11 @@ REASSIGN_EXCLUDED_STATUSES: tuple[ClaimStatus, ...] = (
     ClaimStatus.EXPIRED,
 )
 
-# Statuses that end the claim lifecycle (the ACTIVE_CLAIM_STATUSES
-# complement in models.py); the expiry ladder judges terminality
-# against this set, and replaying any terminal claim is a no-op.
-TERMINAL_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.COMPLETED,
-    ClaimStatus.ABANDONED,
-    ClaimStatus.EXPIRED,
-)
-
 # The statuses the expiry worker still acts on (spec §8.2 actionable
 # set — the same statuses the quota counts and abandon accepts).
 # Claims in the remaining ACTIVE statuses (VALIDATING/UNDER_REVIEW)
 # carry an already-submitted file the review pipeline owns.
-EXPIRY_ACTIONABLE_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.CLAIMED,
-    ClaimStatus.REVISION_REQUIRED,
-)
+EXPIRY_ACTIONABLE_STATUSES = ACTIONABLE_CLAIM_STATUSES
 
 # Audit-stream identifier for the expiry behavior history — twin of
 # CLAIM_ABANDONED in abandon_service (audit contract, deliberately

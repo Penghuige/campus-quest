@@ -103,8 +103,13 @@ from app.modules.audit.service import AuditLogWriter
 from app.modules.identity.events import Actor
 from app.modules.notifications.enums import DeliveryStatus
 from app.modules.notifications.models import NotificationDelivery
-from app.modules.tasks.enums import AssignmentAvailability, ClaimStatus
-from app.modules.tasks.models import ACTIVE_CLAIM_STATUSES, Assignment, AssignmentClaim
+from app.modules.tasks.enums import (
+    ACTIVE_CLAIM_STATUSES,
+    TERMINAL_CLAIM_STATUSES,
+    AssignmentAvailability,
+    ClaimStatus,
+)
+from app.modules.tasks.models import Assignment, AssignmentClaim
 
 __all__ = [
     "AUDIT_STATE_REPAIR_FAILED_DELIVERY",
@@ -144,9 +149,9 @@ _DELIVERY_NOT_STUCK_MESSAGE = "该通知投递当前不在发送中状态，无�
 # is Assignment -> AVAILABLE (models.py). COMPLETED is deliberately
 # absent — the sticky family whose repair target is COMPLETED, not
 # AVAILABLE (§8.2).
-_RELEASE_TERMINAL_CLAIM_STATUSES = frozenset(
-    {ClaimStatus.ABANDONED, ClaimStatus.EXPIRED}
-)
+_RELEASE_TERMINAL_CLAIM_STATUSES = frozenset(TERMINAL_CLAIM_STATUSES) - {
+    ClaimStatus.COMPLETED
+}
 
 
 class RepairTargetNotFoundError(BusinessError):

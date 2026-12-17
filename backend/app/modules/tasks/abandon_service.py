@@ -112,6 +112,7 @@ from app.modules.tasks.claim_service import (
     UserNotFoundError,
 )
 from app.modules.tasks.enums import (
+    ACTIONABLE_CLAIM_STATUSES,
     AssignmentAvailability,
     ClaimStatus,
 )
@@ -139,13 +140,10 @@ __all__ = [
 # configurability clause); the composition root wires the two together.
 DAILY_ABANDON_LIMIT = 2
 
-# Spec §8.2: the states that still need student action — the same set the
-# claim quota counts (QUOTA_OCCUPYING_STATUSES) — are the states a student
-# may walk away from.
-ABANDONABLE_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.CLAIMED,
-    ClaimStatus.REVISION_REQUIRED,
-)
+# Spec §8.2: the states that still need student action — the canonical
+# ACTIONABLE_CLAIM_STATUSES from tasks.enums (also the quota set) — are
+# the states a student may walk away from.
+ABANDONABLE_STATUSES = ACTIONABLE_CLAIM_STATUSES
 
 # Audit-stream identifier for the abandon behavior history (see module
 # docstring: audit contract, not the §25 notification event list).

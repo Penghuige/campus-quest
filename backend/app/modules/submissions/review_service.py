@@ -143,7 +143,11 @@ from app.modules.submissions.models import (
 from app.modules.submissions.reward_lock_service import SubmissionNotValidatedError
 from app.modules.submissions.validation_service import SubmissionNotFoundError
 from app.modules.tasks.collaborator_service import CollaboratorPermission
-from app.modules.tasks.enums import AssignmentAvailability, ClaimStatus
+from app.modules.tasks.enums import (
+    TERMINAL_CLAIM_STATUSES,
+    AssignmentAvailability,
+    ClaimStatus,
+)
 from app.modules.tasks.models import (
     Assignment,
     AssignmentClaim,
@@ -194,12 +198,6 @@ _AUDIT_TARGET_TYPE = "submission"
 
 # Spec §11.4: revision_deadline_at = max(baseline, reviewed_at + 24h).
 _REVISION_WINDOW = timedelta(hours=24)
-
-_TERMINAL_CLAIM_STATUSES: tuple[ClaimStatus, ...] = (
-    ClaimStatus.COMPLETED,
-    ClaimStatus.ABANDONED,
-    ClaimStatus.EXPIRED,
-)
 
 _PERMISSION_DENIED_MESSAGE = "你没有权限审核该任务的提交"
 _STALE_VERSION_MESSAGE = "只能审核最新版本的有效提交"
@@ -735,7 +733,7 @@ class ReviewService:
         if status is ClaimStatus.COMPLETED:
             await db.commit()  # release the lock, write nothing
             return ApprovalResult(claim=claim, grant=None, already_reviewed=True)
-        if status in _TERMINAL_CLAIM_STATUSES:
+        if status in TERMINAL_CLAIM_STATUSES:
             observed_status = claim.status
             observed_claim_id = claim.id
             await db.rollback()
@@ -1051,7 +1049,7 @@ class ReviewService:
         await self._require_review_permission(db, claim, actor)
 
         status = ClaimStatus(claim.status)
-        if status in _TERMINAL_CLAIM_STATUSES:
+        if status in TERMINAL_CLAIM_STATUSES:
             observed_status = claim.status
             observed_claim_id = claim.id
             await db.rollback()  # release the claim lock, write nothing

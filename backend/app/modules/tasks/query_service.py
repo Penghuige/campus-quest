@@ -83,9 +83,12 @@ from app.core.errors import BusinessError
 from app.core.rbac import is_admin
 from app.modules.identity.events import Actor
 from app.modules.tasks.collaborator_service import CollaboratorPermission
-from app.modules.tasks.enums import AssignmentAvailability, TaskStatus
-from app.modules.tasks.models import (
+from app.modules.tasks.enums import (
     ACTIVE_CLAIM_STATUSES,
+    AssignmentAvailability,
+    TaskStatus,
+)
+from app.modules.tasks.models import (
     Assignment,
     AssignmentClaim,
     Task,
