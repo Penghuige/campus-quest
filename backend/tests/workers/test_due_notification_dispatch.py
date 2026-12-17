@@ -98,7 +98,7 @@ def _set_required_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for name, value in {
         "DATABASE_URL": _database_url(),
         "REDIS_URL": os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
-        "S3_ENDPOINT_URL": "http://localhost:9000",
+        "S3_ENDPOINT_URL": os.environ.get("S3_ENDPOINT_URL", "http://localhost:9000"),
         "S3_BUCKET": "campusquest-test",
         "S3_ACCESS_KEY": "campusquest",
         "S3_SECRET_KEY": "campusquest-dev",

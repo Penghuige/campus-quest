@@ -112,6 +112,11 @@ make verify           # 常用验证：lint、架构、后端测试、前端类�
 make release-gate     # 完整发布门禁（需 compose 栈；逐项见 Makefile）
 make dev-doctor       # 本地环境与 git 工作区自检
 make worktree-prune   # 列出可清理的已合并 worktree/本地分支（dry-run；APPLY=1 执行）
+
+# 隔离测试栈（独立端口/项目/数据库，可并行；slot 1..20）
+bash scripts/isolated-stack.sh up 1
+bash scripts/isolated-stack.sh run 1 make playwright-e2e
+bash scripts/isolated-stack.sh down 1
 ```
 
 测试规约见 `docs/quality/quality-gates.md`；每个业务域维护"spec 规则 ↔ 测试"对账矩阵（`docs/quality/test-matrix/`）。

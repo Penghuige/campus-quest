@@ -32,7 +32,7 @@ def test_viewer_rides_the_report_profile() -> None:
 
 
 def test_viewer_binds_loopback_only() -> None:
-    assert "127.0.0.1:8200:8200" in _report_viewer_block()
+    assert "127.0.0.1:${CQ_REPORT_PORT:-8200}:8200" in _report_viewer_block()
 
 
 def test_viewer_mounts_reports_read_only() -> None:

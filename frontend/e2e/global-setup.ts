@@ -31,17 +31,24 @@ export const BACKEND_DIR = join(here, "..", "..", "backend");
 const MINIO_CA_BUNDLE = ensureMinioCertificate();
 
 /** The pinned test-stack env (the webServer's backendEnv contract). */
+const E2E_DATABASE_URL =
+  process.env.CQ_E2E_DATABASE_URL ??
+  "postgresql+asyncpg://test:test@localhost:15432/campusquest_test";
+const E2E_REDIS_URL = process.env.CQ_E2E_REDIS_URL ?? "redis://localhost:6379/0";
+const E2E_S3_ENDPOINT_URL =
+  process.env.CQ_E2E_S3_ENDPOINT_URL ?? "https://localhost:9002";
+
 export const backendEnv: NodeJS.ProcessEnv = {
   ...process.env,
-  DATABASE_URL: "postgresql+asyncpg://test:test@localhost:15432/campusquest_test",
-  REDIS_URL: "redis://localhost:6379/0",
+  DATABASE_URL: E2E_DATABASE_URL,
+  REDIS_URL: E2E_REDIS_URL,
   // Mirror playwright.config.ts's backendEnv: the e2e-only https MinIO
   // on :9002 (mixed content is blocked from https pages) + the CA
   // bundle that lets boto3 trust its self-signed certificate. The
   // bundle path is resolved lazily (the config module body provisions
   // the cert copy BEFORE webServers boot; this constant is only read
   // by spawns that run after that).
-  S3_ENDPOINT_URL: "https://localhost:9002",
+  S3_ENDPOINT_URL: E2E_S3_ENDPOINT_URL,
   AWS_CA_BUNDLE: MINIO_CA_BUNDLE,
   S3_BUCKET: "campusquest-test",
   S3_ACCESS_KEY: "campusquest",

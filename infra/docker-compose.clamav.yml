@@ -8,7 +8,7 @@ services:
     command:
       - "freshclam --config-file=/etc/clamav/freshclam.conf --daemon; exec clamd --foreground --config-file=/etc/clamav/clamd.conf"
     ports:
-      - "127.0.0.1:3310:3310"
+      - "127.0.0.1:${CQ_CLAMAV_PORT:-3310}:3310"
     volumes:
       - clamav-database:/var/lib/clamav
       - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro
