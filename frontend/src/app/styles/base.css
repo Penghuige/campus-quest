@@ -1,0 +1,209 @@
+/* --- base ----------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--foreground);
+  background: var(--background);
+}
+
+/* Visible keyboard focus everywhere (§12). */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* (reduced-motion overrides live in ONE consolidated block at the end
+   of this file — overrides placed before their base rules lose by
+   source order; see the audit note there) */
+
+/* --- motion system (review round 3: kill the "cheap feel") ---------------
+ *
+ * One orchestrated entrance: sections rise in with a soft settle
+ * (opacity+8px, 220ms, ease-out-soft) when their data mounts; lists
+ * stagger 40ms per child, capped so long lists never crawl. Only
+ * transform+opacity animate. Linear rewards attention, Vercel stays
+ * silent — a productivity tool takes the middle: ONE entrance moment,
+ * then quiet. */
+
+@keyframes cq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Entrances apply to sections; a section that CONTAINS sections (the
+   task-detail two-column grid) animates once at the outer layer only —
+   parent+child double-rise doubles the offset and desynchronizes. */
+.section,
+.hero {
+  animation: cq-rise var(--motion-in) var(--ease-out-soft) both;
+}
+
+/* Task grid (owner ruling 2026-10-10): EVERY card takes the
+ * orchestrated entrance, and the grid stays fast at ANY size — the
+ * component derives --grid-stagger from the card count so the stagger
+ * TAIL (last delay) never exceeds the 80ms the old three-child cap
+ * spent; total entrance keeps §11's ~300ms ceiling. The interval is
+ * monotone-decreasing in the count, so a load-more append can never
+ * push a completed entrance back before its (now larger) delay and
+ * visibly rewind. */
+.task-grid > li {
+  animation: cq-rise var(--motion-in) var(--ease-out-soft) both;
+  animation-delay: calc(var(--grid-stagger, 40ms) * var(--card-index, 0));
+}
+
+@keyframes cq-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --- auth page shell (§2: authentication stays visually serious) ---------- */
+
+.auth-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: var(--background);
+}
+
+/* Auth pages share one background illustration; the card keeps its own
+ * opaque surface so forms stay readable over the busy artwork. */
+.auth-shell--image {
+  background-image: url("/auth/login-background.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* --- 登录成功后的撕纸转场（业主 2026-11-22 / 撕口对齐 2026-11-23） --------
+ *
+ * 覆盖层是登录海报本身的左右两半：两半各自铺同一张 cover 图；撕口不是
+ * 画出来的锯齿，而是**原图自己的撕裂边缘**——loginReveal.ts 取
+ * loginTearContour.ts 里从海报上采样出的轮廓，按当前视口的 cover 映射
+ * 写成两条互补的 clip-path（内联 style）。撕开时两半沿这条真实轮廓向
+ * 两侧平移，露出已经就绪的下一页。纯装饰，aria-hidden，不接收焦点。 */
+.login-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  cursor: progress;
+}
+
+.login-reveal__half {
+  position: absolute;
+  inset: 0;
+  background-color: var(--surface-1);
+  background-image: url("/auth/login-background.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  will-change: transform;
+  filter: drop-shadow(0 0 1.5rem var(--overlay-scrim));
+}
+
+.login-reveal--tear .login-reveal__half--left {
+  animation: cq-tear-left var(--motion-tear) var(--ease-in-out) forwards;
+}
+
+.login-reveal--tear .login-reveal__half--right {
+  animation: cq-tear-right var(--motion-tear) var(--ease-in-out) forwards;
+}
+
+/* reduced-motion 的落点：原地淡出（设计系统 §11：更少、更轻，而非零）。 */
+.login-reveal--reduced {
+  animation: cq-fade-out var(--motion-out) var(--ease-standard) forwards;
+}
+
+@keyframes cq-tear-left {
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes cq-tear-right {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes cq-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Portrait screens crop the wide artwork to the blue half when centered,
+ * so anchor left to keep the paper side (and the school mark) in view —
+ * the reveal halves follow the same anchor, or the cover would visibly
+ * differ from the page it is replacing. */
+@media (orientation: portrait) {
+  .auth-shell--image,
+  .login-reveal__half {
+    background-position: left center;
+  }
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 24rem;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.auth-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.auth-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.auth-subtitle {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--muted-foreground);
+}
+
+.auth-alt-action {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+

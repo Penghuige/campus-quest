@@ -77,7 +77,7 @@ from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 from uuid import UUID
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from sqlalchemy.exc import (  # env-free: see module docstring
     DBAPIError,
     OperationalError,
@@ -179,7 +179,7 @@ async def collect_due_deliveries(
     ]
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.dispatch_due_notifications",
     autoretry_for=_RETRYABLE_DB_TRANSIENTS,

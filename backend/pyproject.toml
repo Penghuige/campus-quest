@@ -97,6 +97,22 @@ ignore_missing_imports = true
 module = ["boto3.*", "botocore.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# celery ships no py.typed; shared_task decorators are untyped, so the
+# import and decorator boundaries are declared once here instead of
+# repeating inline ignores at every worker task.
+module = ["celery", "celery.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["app.workers.*"]
+disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+# regex ships no py.typed (identity validation's Unicode-aware pattern engine).
+module = ["regex"]
+ignore_missing_imports = true
+
 [tool.coverage.run]
 # Branch coverage on the application package only (owner-approved
 # 2026-10-07): tests/, alembic/, and scripts/ are out of scope by

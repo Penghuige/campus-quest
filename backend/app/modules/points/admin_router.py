@@ -7,8 +7,9 @@ services (plus the settings surface's full-key extension, which lives
 in the system router with the store it writes).
 
 Guard pair (G10, the admin family posture): every route here mounts
-``require_admin_actor`` (Admin role + ACTIVE + confirmed TOTP, spec
-§33.4) plus the store-backed ``require_management_network_from_store``
+``require_admin_actor`` (Admin role + ACTIVE; TOTP 2FA disabled,
+2026-12-18; spec §33.4) plus the store-backed
+``require_management_network_from_store``
 (assembled in identity's admin router — the W4 footgun closure), so a
 Teacher/Student direct call is 403 and an enabled network policy
 refuses out-of-network peers. The review-grant routes stay Admin-only
@@ -71,6 +72,7 @@ from app.modules.identity.events import Actor
 from app.modules.notifications.models import NotificationTemplate
 from app.modules.notifications.template_admin import NotificationTemplateAdminService
 from app.modules.points.admin_service import (
+    UNSET,
     PointsAdminService,
     RewardAdminService,
     RewardItemChanges,
@@ -523,32 +525,47 @@ def _grant_line_response(line: RewardReviewGrantLine) -> RewardReviewGrantRespon
     )
 
 
+def _non_nullable[T](value: T | None, field: str) -> T:
+    if value is None:
+        raise BusinessError(
+            ErrorCode.VALIDATION_ERROR,
+            "该字段不允许为空",
+            status_code=422,
+            details={"field": field},
+        )
+    return value
+
+
 def _reward_item_changes(body: RewardItemUpdateRequest) -> RewardItemChanges:
     """Translate field PRESENCE into the service's UNSET discipline:
     only ``model_fields_set`` fields ride the command, an explicit null
     clears a nullable column, and the non-nullable fields refuse an
     explicit null at the transport."""
     provided = body.model_fields_set
-    values: dict[str, object] = {}
-    for nullable_field in (
-        "description",
-        "stock",
-        "per_user_term_limit",
-        "available_from",
-        "available_until",
-        "fulfillment_instructions",
-    ):
-        if nullable_field in provided:
-            values[nullable_field] = getattr(body, nullable_field)
-    for non_nullable_field in ("name", "point_cost", "requires_manual_review"):
-        if non_nullable_field in provided:
-            value = getattr(body, non_nullable_field)
-            if value is None:
-                raise BusinessError(
-                    ErrorCode.VALIDATION_ERROR,
-                    "该字段不允许为空",
-                    status_code=422,
-                    details={"field": non_nullable_field},
-                )
-            values[non_nullable_field] = value
-    return RewardItemChanges(**values)  # type: ignore[arg-type]
+    return RewardItemChanges(
+        name=(_non_nullable(body.name, "name") if "name" in provided else UNSET),
+        description=body.description if "description" in provided else UNSET,
+        point_cost=(
+            _non_nullable(body.point_cost, "point_cost")
+            if "point_cost" in provided
+            else UNSET
+        ),
+        stock=body.stock if "stock" in provided else UNSET,
+        per_user_term_limit=(
+            body.per_user_term_limit if "per_user_term_limit" in provided else UNSET
+        ),
+        available_from=(body.available_from if "available_from" in provided else UNSET),
+        available_until=(
+            body.available_until if "available_until" in provided else UNSET
+        ),
+        requires_manual_review=(
+            _non_nullable(body.requires_manual_review, "requires_manual_review")
+            if "requires_manual_review" in provided
+            else UNSET
+        ),
+        fulfillment_instructions=(
+            body.fulfillment_instructions
+            if "fulfillment_instructions" in provided
+            else UNSET
+        ),
+    )

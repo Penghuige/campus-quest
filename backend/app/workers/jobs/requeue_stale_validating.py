@@ -92,7 +92,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from sqlalchemy.exc import (  # env-free: see module docstring
     DBAPIError,
     OperationalError,
@@ -200,7 +200,7 @@ async def collect_stale_uploaded_ids(
     return list(rows)
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.requeue_stale_validating",
     autoretry_for=_RETRYABLE_DB_TRANSIENTS,

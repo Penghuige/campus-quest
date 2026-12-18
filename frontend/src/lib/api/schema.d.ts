@@ -1976,8 +1976,8 @@ export interface paths {
          * @description FAILED deliveries with last_error + attempts, newest first (the
          *     spec §25.4 failure query). Stayed Admin-only under the delegation
          *     ruling (the points review family is the widened one; PR #2
-         *     hardening ruling): any ACTIVE+TOTP teacher reading every user's
-         *     delivery errors was judged too broad for V1.
+         *     hardening ruling): any ACTIVE teacher reading every user's delivery
+         *     errors was judged too broad for V1.
          */
         get: operations["list_notification_failures_api_v1_admin_notification_failures_get"];
         put?: never;

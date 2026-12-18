@@ -31,7 +31,7 @@ GET          ``/submissions/{submission_id}/download`` — a short-lived
              response carries the URL, never the key (spec §33.3). The
              one dual-population route: the dual identity guard admits
              the owning Student (state gate) and reviewing staff
-             (management gate, confirmed TOTP — PR #4 hardening 5.2).
+             (management gate, role + ACTIVE — PR #4 hardening 5.2).
 ===========  =========================================================
 
 URL-shape ruling (documented deviation inside the spec §28 family): the
@@ -43,8 +43,8 @@ The route keeps the spec's ``/submissions/upload-complete`` segment with
 behavior and permission semantics are unchanged).
 
 Teacher surface (``require_staff_management_actor``, spec §33.4 — staff
-role + ACTIVE + confirmed TOTP; ownership/collaborator standing is
-judged in the services/query):
+role + ACTIVE; ownership/collaborator standing is judged in the
+services/query):
 
 ===========  =========================================================
 Method path  Purpose
@@ -341,7 +341,7 @@ DbSession = Annotated[AsyncSession, Depends(get_db_session)]
 StudentActor = Annotated[Actor, Depends(require_approved_student_actor)]
 # The download route is the one submissions path two populations share:
 # owning Students (plain §5.7 state gate) and reviewing staff (the
-# §33.4 management gate, confirmed TOTP) — the dual-population identity
+# §33.4 management gate, role + ACTIVE) — the dual-population identity
 # guard selects the arm by role (PR #4 hardening 5.2).
 DownloadActor = Annotated[
     Actor, Depends(require_active_student_or_staff_management_actor)

@@ -38,7 +38,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Any
 
-from celery import Celery  # type: ignore[import-untyped]
+from celery import Celery
 
 from app.core.config import Settings, get_settings
 

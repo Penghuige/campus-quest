@@ -31,7 +31,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from redis.exceptions import RedisError
 
 from app.core.config import Settings, get_settings
@@ -98,7 +98,7 @@ def run_ranking_projection(
     }
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.project_ranking_update",
     autoretry_for=_RETRYABLE_TRANSIENTS,

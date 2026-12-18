@@ -52,7 +52,7 @@ Design decisions:
   delegation LANDED (Plan 08 T4).** The PR #2 hardening ruling held the
   decisions to Admin-only until a delegation model existed; the
   ``reward_review_grants`` table (migration 0021) is that model. Admin
-  reviews globally (spec §4.3); an ACTIVE+TOTP TEACHER holding a live
+  reviews globally (spec §4.3); an ACTIVE TEACHER holding a live
   ``REWARD_REVIEW`` grant may decide and queue-read too — the read was
   widened with the writes by the same ruling's read/write-consistency
   clause (the queue exposes every requester's identity, so it can never

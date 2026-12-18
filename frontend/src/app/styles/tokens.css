@@ -1,0 +1,239 @@
+/* Token bridge: the full §3 color set (surface / text / border / semantic /
+ * rarity). `inline` theme entries never emit declarations — they only teach
+ * the compiler that `bg-surface-1` means `var(--surface-1)`. */
+@theme inline {
+  /* surface */
+  --color-background: var(--background);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-brand: var(--surface-brand);
+  --color-overlay: var(--overlay);
+  --color-overlay-scrim: var(--overlay-scrim);
+  /* text */
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-inverse-foreground: var(--inverse-foreground);
+  /* border */
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-focus-ring: var(--focus-ring);
+  /* semantic */
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-strong: var(--warning-strong);
+  --color-warning-muted: var(--warning-muted);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-muted: var(--danger-muted);
+  --color-info: var(--info);
+  /* rarity */
+  --color-rarity-normal: var(--rarity-normal);
+  --color-rarity-rare: var(--rarity-rare);
+  --color-rarity-epic: var(--rarity-epic);
+  --color-rarity-legendary: var(--rarity-legendary);
+}
+
+:root {
+  /* surface — Plan 11 §5: warm-neutral ground (less blue-grey than the
+     V1 hue-250 paper); surfaces carry hierarchy, borders stay quiet. */
+  --background: oklch(97.4% 0.005 90);
+  --surface-1: oklch(100% 0 0);
+  --surface-2: oklch(96.2% 0.006 90);
+  --overlay: oklch(98% 0.004 90);
+  /* Brand wash (§5 "one soft brand wash token"): the ONLY page-level
+     tint the refresh allows — hero/progress emphasis, never a page bg. */
+  --surface-brand: oklch(96% 0.03 258);
+
+  /* text — hues aligned to the warm ground; near-neutral by design. */
+  --foreground: oklch(26% 0.015 75);
+  --muted-foreground: oklch(50% 0.015 75);
+  --subtle-foreground: oklch(60% 0.012 75);
+  --inverse-foreground: oklch(98.5% 0.004 90);
+
+  /* INK rail palette — one shared inverse/navigation surface contract. */
+  --rail-bg: oklch(21% 0.018 262);
+  --rail-border: oklch(28% 0.02 262);
+  --rail-foreground: oklch(97% 0.004 90);
+  --rail-muted: oklch(73% 0.015 90);
+  --rail-subtle: oklch(62% 0.015 90);
+  --rail-hover: oklch(26% 0.02 262);
+  --rail-active-bg: oklch(28% 0.035 264);
+  --rail-active-foreground: oklch(86% 0.08 264);
+  --rail-active-keyline: oklch(72% 0.13 264);
+  --rail-focus-ring: oklch(82% 0.08 264);
+
+  /* Defect #3 (QA 2026-09-30): the rail width is a LIVE token — the
+     resizer writes an inline px override on <html>, collapse swaps to
+     the icon-rail width. No width transition either way (motion
+     contract: only transform/opacity animate). Mirrored in
+     lib/sidebarPreference.ts (pin-tested). */
+  --rail-width: 14.5rem;
+  --rail-width-collapsed: 4.5rem;
+
+  /* border — softer than V1 (§7: background contrast before border;
+     only interactive/selected states earn stronger keylines). */
+  --border: oklch(91.5% 0.007 90);
+  --border-strong: oklch(82% 0.01 90);
+  --focus-ring: oklch(50% 0.18 264);
+
+  /* semantic */
+  --primary: oklch(50% 0.18 264);
+  --primary-strong: oklch(44% 0.18 264);
+  --primary-foreground: oklch(99% 0.004 250);
+  --success: oklch(52% 0.13 152);
+  --success-muted: oklch(96.5% 0.03 152);
+  --warning: oklch(62% 0.13 70);
+  --warning-strong: oklch(46% 0.12 70);
+  --warning-muted: oklch(96.5% 0.03 70);
+  --danger: oklch(51% 0.19 27);
+  --danger-foreground: oklch(99% 0.004 27);
+  --danger-muted: oklch(96.5% 0.025 27);
+  --info: oklch(52% 0.12 240);
+
+  /* shape — §7: slightly rounder large panels; pills stay a badge-only
+     shape (999px inline where used). */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.125rem;
+
+  /* shadow (elevation is secondary to border + surface; §7) — one
+     raised level for dialog/popover/hero objects (§5 surface-raised). */
+  --shadow-xs: 0 1px 2px oklch(26% 0.015 75 / 0.05);
+  --shadow-sm: 0 1px 2px oklch(26% 0.015 75 / 0.05),
+    0 2px 6px oklch(26% 0.015 75 / 0.07);
+  --shadow-raised: 0 1px 2px oklch(26% 0.015 75 / 0.04),
+    0 4px 12px oklch(26% 0.015 75 / 0.07);
+
+  /* spacing scale (few values, consistently reused; §6) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* font-size scale (typography hierarchy without bare rem literals;
+     body text = --text-base, metadata steps down from it; §5) */
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.375rem;
+  /* Icon glyphs (T6 fold): the star picker's 1.5rem star joins the scale
+     instead of a one-off literal (§3 token-first). Doubles as the page
+     title step (Plan 11 §6: page title slightly larger and stronger). */
+  --text-xl: 1.5rem;
+  /* Display/hero (Plan 11 §6): rare — the Student dashboard's
+     next-action hero is the only planned consumer. */
+  --text-2xl: 1.625rem;
+  /* The dashboard stat band's focal number (achievement motif). */
+  --text-3xl: 2.5rem;
+
+  /* rarity accents (§4: restrained, recognizable; accent ONLY — never a
+     page-wide background, and the text label always renders alongside).
+     Lightness kept <= 52% so badge TEXT in the accent passes AA contrast. */
+  --rarity-normal: oklch(50% 0.015 260);
+  --rarity-rare: oklch(50% 0.13 250);
+  --rarity-epic: oklch(46% 0.15 300);
+  --rarity-legendary: oklch(50% 0.11 80);
+
+  /* control sizing: 44px minimum comfortable target (§12) */
+  --control-height: 2.75rem;
+
+  /* typography + motion */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+    sans-serif;
+  --duration-fast: 150ms;
+  /* Plan 11 §14 motion contract: 120–180ms surface/opacity/transform
+     transitions; --lift-hover is the 1–2px hover lift interactive cards
+     may take. Everything obeys prefers-reduced-motion (see base). */
+  --duration-slow: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --lift-hover: -1px;
+
+  /* Motion spec (review round 3 — the "cheap feel" diagnosis): enters
+     are 220ms with a soft settle (NN/g 200–500ms band; >300ms flags in
+     productivity tools), exits/hovers faster; stagger is 40ms per list
+     child, capped. Only transform+opacity animate (GPU-composited);
+     reduced motion keeps fades, drops movement. */
+  --motion-in: 220ms;
+  --motion-out: 140ms;
+  /* 登录成功后的撕纸转场留给眼睛的读秒（业主 2026-11-22）。 */
+  --motion-tear: 640ms;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --stagger: 40ms;
+  /* The skeleton sweep is the product's only animation loop. */
+  --duration-skeleton: 1.8s;
+  --ease-in-out: ease-in-out;
+  /* Quest-motif geometry: one node/rail grammar across goal rails,
+     claim nodes, and the hero mini rail (audit: values were drifting). */
+  --node-size: 0.75rem;
+  --rail-track-height: 0.375rem;
+  /* Hairline gaps inside tight rows (label/title stacks, mini lists). */
+  --gap-hairline: 2px;
+  /* Frosted mobile nav blur. */
+  --blur-nav: 14px;
+  /* Display tracking for large numerals/titles (unify the strays). */
+  --tracking-tight: -0.015em;
+
+  /* Modal scrim: foreground-tinted translucency (dialog/popover only). */
+  --overlay-scrim: oklch(26% 0.015 75 / 0.3);
+
+  /* Cartoon pop palette (owner 2026-11-24 hero refresh), re-tuned to the
+     owner's mockup (paste-files/72f51b3c…): values sampled directly from
+     the reference image. `--cq-pop-blue` is the royal-blue status accent
+     (tab bar, status tags, outline CTA, done steps); `--cq-pop-yellow` is
+     the key-guidance accent (onboarding tag, filled CTA, current step);
+     `--shell-wash-*` carry the page-ground gradient; `--cq-*-soft` carry
+     the pale bubble/wave tints; `--hero-shadow-blue` is the soft blue
+     card projection. Hex kept for fidelity to the sampled target. */
+  --cq-pop-blue: #1b4bd6;
+  --cq-pop-blue-deep: #163bb0;
+  --cq-pop-blue-ink: #2a3350;
+  --cq-pop-yellow: #ffc53d;
+  --cq-pop-amber: #e0a82e;
+  --cq-blue-soft: #d6e4ff;
+  --cq-yellow-soft: #ffe7a3;
+  --shell-wash-yellow: #fef6dd;
+  --shell-wash-mid: #ffffff;
+  --shell-wash-blue: #e9edf3;
+  --hero-shadow-blue: rgba(27, 75, 214, 0.14);
+  /* Start splash (ink reference): paper cream, ink title, entry ink,
+   * arrow ink, focus ring. Illustration-only — no product surface uses
+   * these. */
+  --welcome-paper: #f5f3ec;
+  --welcome-ink: #18221f;
+  --welcome-entry: #254657;
+  --welcome-entry-hover: #152f3d;
+  --welcome-arrow: #383835;
+  --welcome-focus: #385d97;
+  /* Landing intro / seal scenes (owner 2026-11-24). The muted copy tone,
+   * the cursor hint, the deep ink stage and the card/paper surfaces keep
+   * the reference palette inside tokens. */
+  --welcome-muted: #535350;
+  --welcome-hint: #7c817a;
+  --welcome-deep: #040a0a;
+  --welcome-deep-ink: #cbd8d2;
+  --welcome-deep-muted: #a5b7b9;
+  --welcome-seal-card: rgba(9, 19, 22, 0.9);
+  --welcome-seal-card-active: rgba(14, 32, 38, 0.96);
+  --welcome-seal-card-line: rgba(196, 216, 220, 0.2);
+  --welcome-seal-paper: #f5f3ec;
+  --welcome-seal-reading: #344b41;
+  --welcome-seal-reading-label: #69756d;
+  --welcome-seal-stamp-ink: #662a1c;
+  /* Scroll-cue ink as RGB channels so the reference alpha values stay
+   * declarative (rgba(var(--welcome-cue-…), 0.82)). */
+  --welcome-cue-light: 255, 255, 255;
+  --welcome-cue-ink: 13, 13, 13;
+}
+

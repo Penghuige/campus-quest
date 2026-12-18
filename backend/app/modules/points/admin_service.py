@@ -85,7 +85,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, fields
 from datetime import datetime
-from typing import Final
+from typing import Final, cast
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
@@ -539,18 +539,27 @@ class RewardAdminService:
         # Validate the MERGED row before mutating: a window bound edited
         # alone is checked against the surviving other bound, and a
         # refused update leaves the locked row untouched (validate
-        # before touch, backend-engineering §6).
-        merged = {
-            "name": provided.get("name", item.name),
-            "point_cost": provided.get("point_cost", item.point_cost),
-            "stock": provided.get("stock", item.stock),
-            "per_user_term_limit": provided.get(
-                "per_user_term_limit", item.per_user_term_limit
+        # before touch, backend-engineering §6). The provided() map is
+        # deliberately object-typed (it holds heterogeneous fields), so
+        # each merged value is cast back to its RewardItemChanges field
+        # type at this single validation seam.
+        _validate_catalog_shape(
+            name=cast(str, provided.get("name", item.name)),
+            point_cost=cast(int, provided.get("point_cost", item.point_cost)),
+            stock=cast(int | None, provided.get("stock", item.stock)),
+            per_user_term_limit=cast(
+                int | None,
+                provided.get("per_user_term_limit", item.per_user_term_limit),
             ),
-            "available_from": provided.get("available_from", item.available_from),
-            "available_until": provided.get("available_until", item.available_until),
-        }
-        _validate_catalog_shape(**merged)  # type: ignore[arg-type]
+            available_from=cast(
+                "datetime | None",
+                provided.get("available_from", item.available_from),
+            ),
+            available_until=cast(
+                "datetime | None",
+                provided.get("available_until", item.available_until),
+            ),
+        )
 
         before = {field: _snapshot_value(getattr(item, field)) for field in provided}
         for field, value in provided.items():

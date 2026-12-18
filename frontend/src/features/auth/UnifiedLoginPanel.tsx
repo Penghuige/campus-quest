@@ -394,7 +394,7 @@ function IdentifierForm({
     void onSendCode(autoSend.identifier);
     // onSendCode reads only refs/state through its parameters here —
     // the dependency is the nudge itself.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the auto-send nudge sequence is the sole trigger; callback identity is not a re-send signal.
   }, [autoSend]);
 
   // The code field takes focus the moment it renders (auto-send's

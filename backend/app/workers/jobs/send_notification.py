@@ -42,7 +42,7 @@ import logging
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from sqlalchemy import select
 
 from app.modules.notifications.delivery_service import DeliveryService
@@ -138,9 +138,7 @@ def build_delivery_service(
     )
 
 
-@shared_task(  # type: ignore[untyped-decorator]
-    bind=True, name="workers.send_notification_delivery"
-)
+@shared_task(bind=True, name="workers.send_notification_delivery")
 def send_notification_delivery(
     self: Any, delivery_id: str, request_id: str
 ) -> dict[str, Any]:

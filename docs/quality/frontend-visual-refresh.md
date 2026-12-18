@@ -416,7 +416,7 @@ Visual work MUST NOT change:
 
 Preferred change order:
 
-1. tokens in `globals.css`;
+1. tokens in `src/app/styles/tokens.css` (imported by `globals.css`);
 2. shell/nav primitives;
 3. shared UI primitives;
 4. Student dashboard + task/claim surfaces;

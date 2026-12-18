@@ -290,7 +290,8 @@ async def _enforce_rate_limit(
 async def require_admin_management_actor(actor: StaffActor) -> Actor:
     """The Admin composition of the management gate (spec §4.3/§33.4):
     everything ``require_staff_management_actor`` demands (staff role,
-    ACTIVE, confirmed TOTP) plus ADMIN — the hard-hide and reveal surfaces
+    ACTIVE; TOTP 2FA disabled, 2026-12-18) plus ADMIN — the hard-hide
+    and reveal surfaces
     are Admin-only by the task 3/8 rulings, and the services re-check the
     role so a wiring slip cannot widen them."""
     if not rbac.is_admin(actor.role):

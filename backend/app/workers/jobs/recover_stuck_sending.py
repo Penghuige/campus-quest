@@ -80,7 +80,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from sqlalchemy.exc import (  # env-free: see module docstring
     DBAPIError,
     OperationalError,
@@ -121,7 +121,7 @@ async def recover_stuck_sending_deliveries(
     return await _recover_deliveries(session, now, stuck_after=stuck_after, limit=limit)
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.recover_stuck_sending",
     autoretry_for=_RETRYABLE_DB_TRANSIENTS,

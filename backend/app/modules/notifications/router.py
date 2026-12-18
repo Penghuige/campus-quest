@@ -221,8 +221,8 @@ async def list_notification_failures(
     """FAILED deliveries with last_error + attempts, newest first (the
     spec §25.4 failure query). Stayed Admin-only under the delegation
     ruling (the points review family is the widened one; PR #2
-    hardening ruling): any ACTIVE+TOTP teacher reading every user's
-    delivery errors was judged too broad for V1."""
+    hardening ruling): any ACTIVE teacher reading every user's delivery
+    errors was judged too broad for V1."""
     deliveries, total = await service.list_failures(db, limit=limit, offset=offset)
     return NotificationFailuresResponse(
         items=[

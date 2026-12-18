@@ -1,0 +1,249 @@
+/* --- 双创 discovery controls: filter disclosure, breadcrumbs, detail title --- */
+.ie-split__filters > summary {
+  padding: 0.35rem 0.1rem;
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ie-split__filters[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+.ie-split__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: rgba(26, 25, 23, 0.62);
+  font-size: var(--text-sm);
+}
+
+.ie-split__crumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ie-split__crumbs a:hover {
+  color: var(--poster-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ie-split__crumbs [aria-current="page"] {
+  color: var(--poster-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ie-split__title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: var(--text-xl);
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+/* --- 导师库卡片流 + 卡片预览（owner 2026-12-06） ----------------------------
+ * Wireframe ruling: the header band carries the search field; the body is
+ * a card grid with a sticky 卡片预览 rail, and every card exposes exactly
+ * two entries — 预览 (fills the rail) and 查看详情 (a real page). Below
+ * 64rem the rail swaps in place of the grid, like the shared split view. */
+.mentor-head {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The detail page has no list rail beside it, so the card fills the shell. */
+.mentor-detail {
+  max-width: none;
+}
+
+.mentor-head__copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Detail header keeps the single-column band: the back capsule sits above
+ * the title on the left (the band's `> a` rule gives it the frosted look). */
+.mentor-detail-head {
+  gap: var(--space-3);
+}
+
+.mentor-search {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mentor-browse {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.mentor-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mentor-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-xs);
+}
+
+.mentor-card__focus {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mentor-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.mentor-preview {
+  min-width: 0;
+}
+
+.mentor-preview__inner,
+.mentor-preview__empty {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+
+.mentor-preview__back {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .poster-plain .page-head.mentor-head {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem);
+  }
+
+  .mentor-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .mentor-browse {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    align-items: start;
+  }
+
+  .mentor-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mentor-preview {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .mentor-browse:not([data-has-preview="true"]) .mentor-preview {
+    display: none;
+  }
+
+  .mentor-browse[data-has-preview="true"] .mentor-list {
+    display: none;
+  }
+
+  .mentor-preview__back {
+    display: inline-flex;
+  }
+}
+
+/* ==== owner 2026-12-01: admin shell joins the MINT student theme ==========
+ *
+ * Owner request: the admin workspace must read as the SAME theme as the
+ * student side — cream paper ground, mint navigation surface, deep-mint
+ * (teal) accents — while the admin grammar stays serious
+ * (design-system §8: tables, filters, explicit confirmations; never
+ * gamified).
+ *
+ * How the unification works, token-first (§3):
+ *  - `.app-shell--admin` re-declares the rail palette to the poster mint
+ *    family (`--poster-mint` / `--poster-mint-deep`): every rail rule
+ *    (sidebar, side-nav states, folder tabs, resizer, rail account,
+ *    skeleton tones) reads these variables, so one block recolors the
+ *    whole navigation. The active row is a white pill with deep-mint ink
+ *    and keyline, echoing the student surfaces.
+ *  - `--primary` follows the deep mint so admin buttons, links and focus
+ *    rings match the student palette.
+ *  - The page ground becomes the cream poster paper instead of the
+ *    cartoon yellow→blue wash, and the bubble/wave backdrop is dropped:
+ *    the student mint theme is flat paper, not a gradient backdrop.
+ *  - Teacher / campus shells stay untouched: without `.app-shell--admin`
+ *    the ink palette and the plain ground win exactly as before. */
+.app-shell--admin {
+  --rail-bg: var(--poster-mint);
+  --rail-border: color-mix(in oklab, var(--poster-mint-deep) 20%, transparent);
+  --rail-foreground: var(--poster-ink);
+  --rail-muted: color-mix(in oklab, var(--poster-ink) 72%, var(--poster-mint-deep));
+  --rail-subtle: color-mix(in oklab, var(--poster-ink) 55%, var(--poster-mint-deep));
+  --rail-hover: color-mix(in oklab, var(--poster-mint-deep) 12%, var(--poster-mint));
+  --rail-active-bg: #ffffff;
+  --rail-active-foreground: var(--poster-mint-deep);
+  --rail-active-keyline: var(--poster-mint-deep);
+  --rail-focus-ring: var(--poster-mint-deep);
+  --primary: var(--poster-mint-deep);
+  --primary-strong: color-mix(in oklab, var(--poster-mint-deep) 82%, #000);
+  --focus-ring: var(--poster-mint-deep);
+}
+
+/* The mint student theme sits on flat cream paper — no gradient wash and
+ * no decorative bubble/wave backdrop behind the admin work surface. */
+.app-shell--admin .app-body--wash {
+  background: var(--poster-paper);
+}
+
+.app-shell--admin .shell-backdrop {
+  display: none;
+}
+
+/* The wash card grammar carries a royal-blue projection by default; inside
+ * the admin scope the same white cards take the mint tint so the surfaces
+ * read as one family with the student theme. */
+.app-shell--admin .app-body--wash .section,
+.app-shell--admin .app-body--wash .panel {
+  border-color: color-mix(in oklab, var(--poster-mint-deep) 14%, var(--surface-1));
+  box-shadow: none;
+}
+
+/* The dashboard's metric values take the deep mint — the one accent the
+ * admin overview earns (numbers are the content there). */
+.app-shell--admin .metric-value {
+  color: var(--poster-mint-deep);
+}
+

@@ -1,0 +1,536 @@
+/* ==== owner 2026-11-27: the poster theme beyond the homepage =================
+ *
+ * 任务广场 (/tasks), 排行榜 (/rankings) and the 创新创业 group (/innovation
+ * and its four sections) ride the SAME design language as 我的主页. Their
+ * page roots carry `.home-poster` — which already brings the paper ground,
+ * the full-bleed mint band, the cream chrome and the rarity-tinted glass
+ * task cards — plus `.poster-plain`, the marker for the generic board
+ * primitives below. The dashboard does NOT carry `.poster-plain`, so its
+ * own section treatments stay untouched. No collage photo on these pages
+ * (owner: the photo stays a homepage element); the background remains. */
+
+.poster-plain .section {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  padding: var(--space-5);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    0 4px 10px rgba(26, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Nested blocks inside a glass card stay flat (same discipline as the
+ * dashboard's `.section .section` rule) so cards never stack card-on-card. */
+.poster-plain .section .section,
+.poster-plain .section .panel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Detail archetypes (任务详情 / 我的任务 / 双创运营工作台) join the board:
+ * the band goes full-bleed like every other poster page, and the body
+ * cards take the same glass recipe as the sections. */
+.poster-plain .task-detail,
+.poster-plain .claim-detail {
+  max-width: none;
+  gap: var(--space-6);
+}
+
+/* Board-width views (owner 2026-11-27): the tracked 42/56rem reading steps
+ * leave the right half of a full-bleed poster page empty. On the board these
+ * views take the viewport between the gutters, so a card's left page margin
+ * equals its right page margin instead of hugging the left edge. */
+.poster-plain .rewards-view,
+.poster-plain .rankings-view,
+.poster-plain .notifications-view {
+  max-width: none;
+  width: 100%;
+}
+
+/* auto-fit (not auto-fill): an unfilled fourth track would otherwise sit
+ * empty on the right of the shelf, reading as a broken layout. */
+.poster-plain .reward-grid {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+/* 人才库 joins the same board width (owner 2026-11-27): the tracked 56rem
+ * step would leave the right side of the page empty. */
+.poster-plain .ie-talent-directory {
+  max-width: none;
+}
+
+/* The task page's siblings (comments / rating) sat on the old 56rem step
+ * while the detail body went full-bleed — same right-hand void. */
+.poster-plain .community-section,
+.poster-plain .task-rating {
+  max-width: none;
+  width: 100%;
+}
+
+/* The homepage band's 7fr/5fr split exists only to seat the collage photo.
+ * Poster subpages carry no photo, so every one of their bands is a single
+ * left-aligned column (otherwise the title lands in the photo column). */
+.poster-plain .page-head {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.poster-plain .task-detail .page-head,
+.poster-plain .claim-detail .page-head {
+  gap: var(--space-3);
+}
+
+/* Description card fills the row height beside the decision column, so the
+ * board never shows a short card floating over empty paper. */
+.poster-plain .task-detail-body {
+  align-items: stretch;
+}
+
+/* Titles here are task names, often three lines: step the display size
+ * down a notch so the band still lands on the shared 309px measure. */
+.poster-plain .task-detail .page-title,
+.poster-plain .claim-detail .page-title {
+  font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+}
+
+/* Back-navigation links wear the frosted capsule from the owner's reference
+ * (owner 2026-11-27): translucent glass fill, hairline white stroke, an
+ * inset top highlight and a soft teal projection. The tint follows the
+ * surface underneath (mint band or paper), and the label stays ink-dark so
+ * contrast never depends on the glass. `justify-self` keeps the link a
+ * compact capsule inside the band's grid instead of stretching a row. */
+.poster-plain .back-link,
+.poster-plain .page-head > a,
+.app-body--wash:has(.home-poster) .app-topbar-actions .back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: fit-content;
+  padding: 0.4rem 1.05rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55),
+    rgba(214, 238, 231, 0.5)
+  );
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  line-height: 1.35;
+  text-decoration: none;
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  box-shadow:
+    0 10px 22px -12px rgba(13, 148, 136, 0.4),
+    0 2px 6px rgba(26, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition:
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.poster-plain .back-link:hover,
+.poster-plain .page-head > a:hover,
+.app-body--wash:has(.home-poster) .app-topbar-actions .back-link:hover {
+  color: var(--poster-ink);
+  text-decoration: none;
+  transform: translateY(var(--lift-hover));
+  box-shadow:
+    0 14px 26px -12px rgba(13, 148, 136, 0.46),
+    0 3px 8px rgba(26, 25, 23, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.poster-plain .back-link:focus-visible,
+.poster-plain .page-head > a:focus-visible,
+.app-body--wash:has(.home-poster) .app-topbar-actions .back-link:focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+.poster-plain .task-decision,
+.poster-plain .claim-panel {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  padding: var(--space-5);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    0 4px 10px rgba(26, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.poster-plain .task-facts .fact-row {
+  border-bottom-color: rgba(26, 25, 23, 0.08);
+}
+
+.poster-plain .fact-label {
+  color: rgba(26, 25, 23, 0.65);
+}
+
+.poster-plain .assignment-item {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(26, 25, 23, 0.08);
+}
+
+.poster-plain .task-description {
+  color: rgba(26, 25, 23, 0.82);
+}
+
+.poster-plain .segmented-tabs {
+  padding: 0.25rem;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 8px 20px -10px rgba(13, 148, 136, 0.16);
+}
+
+.poster-plain .segmented-tabs .tab-link {
+  border-radius: 999px;
+}
+
+.poster-plain .segmented-tabs .tab-link[aria-current="page"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  box-shadow: none;
+}
+
+.poster-plain .board-row {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(26, 25, 23, 0.08);
+  border-radius: 12px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.poster-plain .board-row:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+/* The load-more footer joins the card family instead of floating loose. */
+.poster-plain .list-footer {
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 10px 24px -10px rgba(13, 148, 136, 0.14);
+}
+
+/* Same mint-band height as 我的主页 (owner 2026-11-27): the homepage band
+ * measures 309px at 1280 (32px top + content + 48px bottom). These boards
+ * carry less copy, so they get that height as a floor and centre their
+ * content inside it — identical band geometry across the whole student
+ * workspace. Mobile keeps the natural (compact) height. */
+@media (min-width: 48rem) {
+  .poster-plain .page-head {
+    min-height: 19.3125rem;
+    align-content: center;
+  }
+}
+
+/* Torn zigzag under the mint band, same as the homepage (owner 2026-11-27).
+ * The homepage draws it with SVG markup; these boards reuse the IDENTICAL
+ * path as a background image, so every .page-head in the 任务 / 排行榜 /
+ * 创新创业 pages gets the edge without touching each page's JSX. */
+.poster-plain .page-head::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 28px;
+  z-index: 2;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 36' preserveAspectRatio='none'%3E%3Cpath d='M0,18 L32,12 L64,22 L98,10 L132,24 L170,13 L210,21 L248,9 L286,23 L328,14 L365,20 L405,11 L445,24 L488,12 L528,19 L570,8 L612,23 L654,13 L695,21 L738,10 L780,22 L822,12 L864,24 L905,11 L948,20 L990,9 L1034,23 L1076,13 L1118,21 L1160,11 L1202,24 L1245,12 L1288,20 L1330,10 L1372,22 L1410,14 L1440,18 L1440,36 L0,36 Z' fill='%23FAF8F3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 28px;
+}
+
+/* Links inside the paper ground use the teal ink instead of the generic
+ * royal-blue primary, so text and cards read as one palette. */
+.poster-plain .section-link {
+  color: var(--poster-mint-deep);
+  text-decoration-color: color-mix(in oklab, var(--poster-mint-deep) 35%, transparent);
+}
+
+.poster-plain .section-link:hover {
+  color: var(--poster-ink);
+}
+
+/* Secondary text links on the paper/glass surfaces (筛选 reset, pagination,
+ * row titles) follow the mint ink instead of the royal-blue primary, so they
+ * belong to the poster palette; buttons and the back-link capsules keep
+ * their own treatments. */
+.poster-plain .ie-draft-actions a:not(.btn):not(.back-link),
+.poster-plain .section-title a {
+  color: var(--poster-mint-deep);
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--poster-mint-deep) 35%,
+    transparent
+  );
+}
+
+.poster-plain .ie-draft-actions a:not(.btn):not(.back-link):hover,
+.poster-plain .section-title a:hover {
+  color: var(--poster-ink);
+}
+
+/* Lightweight underline tabs (owner 2026-11-27): the flat link rows on 我的
+ * 档案 and 创新创业 become a quiet tab strip — ink labels, a hairline
+ * baseline, and a 2px mint indicator that follows hover / the current page.
+ * No pill, no glass: this is the lightest navigation step on the board. */
+.poster-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.75rem;
+  border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+}
+
+.poster-tabs a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.1rem 0.6rem;
+  color: rgba(26, 25, 23, 0.58);
+  font-size: var(--text-md);
+  font-weight: 700;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.poster-tabs a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.poster-tabs a:hover,
+.poster-tabs a[aria-current="page"] {
+  color: var(--poster-ink);
+}
+
+.poster-tabs a:hover::after {
+  background: color-mix(in oklab, var(--poster-mint-deep) 45%, transparent);
+}
+
+.poster-tabs a[aria-current="page"]::after {
+  background: var(--poster-mint-deep);
+}
+
+.poster-tabs a:focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+/* Innovation sub-navigation (owner 2026-11-28): a vertical sidebar in
+ * the white band below the mint headline — plain link rows, not a card.
+ * The main content sits in the column to its right; the narrow band
+ * keeps the bottom bar, so the in-page rail hides there. */
+.innovation-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.innovation-sidebar {
+  display: grid;
+  gap: 0.25rem;
+  align-self: start;
+}
+
+.innovation-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  color: var(--poster-ink);
+  text-decoration: none;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.innovation-sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(26, 25, 23, 0.08);
+  color: var(--poster-ink);
+  text-decoration: none;
+  transform: translateX(2px);
+}
+
+.innovation-sidebar-link:focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+.innovation-sidebar-link[aria-current="page"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+}
+
+.innovation-sidebar-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.7rem;
+  background: var(--poster-mint);
+  color: var(--poster-mint-deep);
+}
+
+.innovation-sidebar-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.innovation-sidebar-label {
+  font-weight: 800;
+}
+
+.innovation-sidebar-desc {
+  color: rgba(26, 25, 23, 0.62);
+  font-size: var(--text-sm);
+}
+
+.innovation-main {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (min-width: 40rem) {
+  .innovation-layout {
+    grid-template-columns: minmax(14rem, 17rem) 1fr;
+    gap: var(--space-5);
+  }
+
+  .innovation-sidebar {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+/* Narrow band: the four sections live in the bottom bar, so the in-page
+ * sidebar is a duplicate — hide it and let the main column go full width. */
+@media (max-width: 40rem) {
+  .innovation-sidebar {
+    display: none;
+  }
+}
+
+/* The workspace exit closes the mint headline band (owner 2026-11-28). */
+.home-poster .page-head .workspace-exit-link {
+  margin-top: var(--space-2);
+}
+
+/* Profile's flat tab bar joins the pill grammar (通知 filter tabs too). */
+.poster-plain .tab-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 8px 20px -10px rgba(13, 148, 136, 0.16);
+}
+
+.poster-plain .tab-bar .tab-link {
+  border-radius: 999px;
+  color: var(--poster-ink-muted);
+}
+
+.poster-plain .tab-bar .tab-link[aria-current="page"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  font-weight: 700;
+}
+
+/* Primary actions take the homepage CTA grammar (ochre pill, ink keyline,
+ * hard offset shadow) instead of the royal-blue button. */
+.poster-plain .btn-primary {
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+}
+
+.poster-plain .btn-primary:hover:not(:disabled) {
+  background: var(--poster-ochre-hover);
+}
+
+.poster-plain .btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 1px 1px 0 var(--poster-ink);
+}
+
+/* Reward shelf + notification rows join the same glass family. */
+.poster-plain .reward-card {
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 28px -12px rgba(13, 148, 136, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.poster-plain .notif-item {
+  border: 1px solid rgba(26, 25, 23, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.poster-plain .notif-item:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.poster-plain .notif-item[data-unread="true"] {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: color-mix(in oklab, var(--poster-mint-deep) 28%, rgba(26, 25, 23, 0.1));
+}
+
+/* Empty states join the glass family instead of reading as a grey slab on
+ * the paper ground (owner 2026-11-27: no grey cards). */
+.poster-plain .empty-state {
+  justify-self: center;
+  width: min(34rem, 100%);
+  margin-inline: auto;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 16px;
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 10px 24px -12px rgba(13, 148, 136, 0.18);
+}
+

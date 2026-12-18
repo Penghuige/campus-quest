@@ -7,7 +7,7 @@
  * `background_color` are CONVERTED FROM the shared OKLCH design tokens via
  * `oklchToHex` — manifests are parsed as sRGB before any page CSS exists,
  * so raw `oklch()` strings would be unreliably supported there. The unit
- * test pins both the token strings (against globals.css) and the resulting
+ * test pins both the token strings (against the expanded stylesheet) and the resulting
  * hex values.
  *
  * Icons are project-owned PNGs under `public/icons/`, generated from the

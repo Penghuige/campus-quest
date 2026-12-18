@@ -81,7 +81,7 @@ function polygon(points: ReadonlyArray<readonly [number, number]>): string {
  * complementary clip-path polygons that meet exactly on that curve.
  *
  * Mirrors the CSS: `background-size: cover`, `background-position: center`,
- * except portrait keeps `left center` (globals.css) so the paper side and
+ * except portrait keeps `left center` (base.css) so the paper side and
  * the school mark stay in view.
  */
 export function tearPolygons({ width, height }: Viewport): TearPolygons {

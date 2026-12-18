@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Any
 
-from celery import Celery  # type: ignore[import-untyped]
+from celery import Celery
 
 from app.core.config import Settings, get_settings
 from app.workers.celery_app import create_celery_app

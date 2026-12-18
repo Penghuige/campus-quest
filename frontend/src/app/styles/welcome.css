@@ -1,0 +1,1193 @@
+/* ==== 开始页 / welcome (owner 2026-11-24, ink-splash reference) ============
+ *
+ * Replaces the earlier liquid / cube-dot stage with the approved splash:
+ * paper-cream ground, school logo top-left, centred serif title, a
+ * "直接进入" text entry top-right and a down chevron that also enters.
+ * Colours come from the `--welcome-*` :root tokens, and the serif face
+ * is self-hosted from /public so the title renders the same everywhere.
+ */
+@font-face {
+  font-family: "HeroSerif";
+  src: url("/fonts/hero-serif.woff2") format("woff2");
+  font-weight: 250 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.welcome-stage {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--welcome-paper);
+}
+
+.welcome-brand {
+  position: absolute;
+  z-index: 3;
+  top: 1.75rem;
+  left: 2rem;
+}
+
+.welcome-brand img {
+  display: block;
+  width: 196px;
+  height: 53px;
+  object-fit: contain;
+  object-position: left top;
+  user-select: none;
+}
+
+.welcome-title {
+  position: absolute;
+  z-index: 2;
+  top: 31%;
+  left: 50%;
+  margin: 0;
+  padding-left: 0.12em;
+  transform: translate(-50%, -50%);
+  color: var(--welcome-ink);
+  font-family: "HeroSerif", "Noto Serif SC", "Source Han Serif SC", SimSun, serif;
+  font-size: clamp(4rem, 8.75vw, 7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.welcome-entry {
+  position: absolute;
+  z-index: 3;
+  top: 1.75rem;
+  right: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--welcome-entry);
+  font-family: "HeroSerif", "Noto Serif SC", SimSun, serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.welcome-entry:hover {
+  color: var(--welcome-entry-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.welcome-entry svg {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 10px;
+}
+
+.welcome-stage :is(button, a):focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--welcome-focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 47.9375rem) {
+  .welcome-brand {
+    top: 1.125rem;
+    left: 1rem;
+  }
+
+  .welcome-brand img {
+    width: min(196px, calc(100vw - 176px));
+    height: auto;
+  }
+
+  .welcome-entry {
+    top: 1.125rem;
+    right: 1rem;
+    padding: 0 2px;
+  }
+
+  .welcome-title {
+    top: 36%;
+    font-size: clamp(2.75rem, 13vw, 3.5rem);
+  }
+}
+
+/* ==== owner 2026-11-24: landing scenes (intro + 聚树成印) =================
+ *
+ * The approved reference site, ported scene-for-scene: the ink hero, the
+ * photo/copy intro and the 聚树成印 journey swap like the reference instead
+ * of scrolling end to end. Both decorative backdrops are the reference's own
+ * WebGL programs, vendored under /public/welcome/scene (photo trail bundle +
+ * three.js particle tree); the CSS below is their scoped host layer.
+ */
+@font-face {
+  font-family: "IntroSerif";
+  src: url("/fonts/intro-serif.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IntroSans";
+  src: url("/fonts/intro-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OrbitSerif";
+  src: url("/fonts/orbit-serif.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OrbitSans";
+  src: url("/fonts/orbit-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.welcome-landing {
+  position: relative;
+  min-height: 100svh;
+  background: var(--welcome-paper);
+}
+
+/* --- ink hero ------------------------------------------------------------ */
+
+.welcome-hero {
+  height: 100svh;
+  min-height: 100svh;
+  background: var(--welcome-paper);
+}
+
+.welcome-hero__painting {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.welcome-hero[data-mode="static"] .welcome-hero__painting {
+  opacity: 1;
+}
+
+.welcome-hero__ink {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.welcome-hero:not([data-mode="animated"]) .welcome-hero__ink {
+  display: none;
+}
+
+.welcome-cursor-hint {
+  position: absolute;
+  z-index: 3;
+  right: 1.875rem;
+  bottom: 1.5rem;
+  margin: 0;
+  color: var(--welcome-hint);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.25;
+  pointer-events: none;
+  display: none;
+}
+
+.welcome-hero[data-mode="animated"] .welcome-cursor-hint {
+  display: block;
+}
+
+/* --- scene swap chrome --------------------------------------------------- */
+
+html.welcome-doc {
+  background: var(--welcome-paper);
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+}
+
+.welcome-landing [hidden][class],
+.welcome-landing :where([hidden]) {
+  display: none;
+}
+
+.welcome-landing .scene-next {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--welcome-arrow);
+  transform: translateX(-50%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.welcome-landing .scene-next svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.welcome-landing .scene-next .arrow-halo {
+  stroke: var(--welcome-paper);
+  stroke-width: 3.5;
+}
+
+.welcome-landing .scene-next:active svg {
+  transform: translateY(2px);
+}
+
+.welcome-landing .scene-next:disabled {
+  cursor: default;
+}
+
+.welcome-landing .scene-next:focus-visible,
+.welcome-landing .stamp:focus-visible,
+.welcome-landing .orbit-reading:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--welcome-focus);
+  outline-offset: 3px;
+}
+
+#scene-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--welcome-paper);
+}
+
+html.welcome-doc[data-scene-phase="out"] #scene-shade,
+html.welcome-doc[data-scene-phase="in"] #scene-shade {
+  visibility: visible;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.scene-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The landing's exit cover (owner 2026-11-25): /login paints this same poster
+ * as its shell background, so the hand-off keeps one image on screen instead
+ * of flashing white between the two documents. Sits above #scene-shade. */
+.welcome-login-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  background: var(--surface-1) url("/auth/login-background.png") center / cover no-repeat;
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  .welcome-login-cover {
+    background-position: left center;
+  }
+}
+
+/* --- intro: photo carousel + promise + WebGL photo-card trail ------------ */
+
+.welcome-landing .intro-section {
+  position: relative;
+  z-index: 1;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding: 4rem clamp(2rem, 5vw, 6rem) 6.5rem;
+  background: var(--welcome-paper);
+  touch-action: pan-y;
+}
+
+.intro-grid {
+  width: 100%;
+  max-width: 90rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  column-gap: clamp(2rem, 4vw, 4.5rem);
+  align-items: center;
+}
+
+.visual-column {
+  min-width: 0;
+}
+
+.photo-window {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.photo-window img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-standard);
+  pointer-events: none;
+  user-select: none;
+}
+
+.photo-window img[data-active="true"] {
+  z-index: 1;
+  opacity: 1;
+}
+
+.copy-zone {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: clamp(26.25rem, 62svh, 40rem);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.intro-copy {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 3rem clamp(0.75rem, 2.5vw, 3rem);
+}
+
+.intro-title {
+  margin: 0;
+  color: var(--welcome-ink);
+  font-family: "IntroSerif", "Noto Serif SC", SimSun, serif;
+  font-size: clamp(2.75rem, 4.6vw, 4.75rem);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  text-align: left;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.title-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.intro-uses {
+  list-style: none;
+  margin: 2.125rem 0 0;
+  padding: 0;
+  color: var(--welcome-muted);
+  font-family: "IntroSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: clamp(0.9375rem, 1.15vw, 1.125rem);
+  font-weight: 400;
+  line-height: 1.9;
+  letter-spacing: 0.015em;
+}
+
+@media (max-width: 47.9375rem) {
+  .welcome-landing .intro-section {
+    padding: 2.5rem 1.5rem 3.5rem;
+  }
+
+  .intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .copy-zone {
+    grid-row: 1;
+    min-height: 21.25rem;
+  }
+
+  .visual-column {
+    grid-row: 2;
+  }
+
+  .intro-copy {
+    padding: 2rem 0.75rem;
+  }
+
+  .intro-title {
+    font-size: clamp(2.5rem, 10.8vw, 3.875rem);
+    line-height: 1.32;
+  }
+
+  .intro-uses {
+    margin-top: 1.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.95;
+  }
+}
+
+/* --- seal: particle tree journey (vendored WebGL host) ------------------- */
+
+.welcome-landing #seal-experience {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  visibility: hidden;
+  overflow: hidden;
+  background: var(--welcome-deep);
+  color: var(--welcome-deep-ink);
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.welcome-landing #seal-experience #stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.welcome-landing #seal-experience canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-landing #seal-ui {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.welcome-landing #seal-ui[data-ready="true"] {
+  visibility: visible;
+}
+
+.welcome-landing #seal-ui .stamp {
+  pointer-events: auto;
+}
+
+/* The reference inspect panel stays in the DOM for the scene script's
+ * controls, but only the ?inspect=1 preview path reveals it. */
+.welcome-landing #seal-ui #tools {
+  display: none;
+}
+
+html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
+  display: block;
+}
+
+.welcome-landing #seal-ui #tools .actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.welcome-landing #seal-ui #tools .seek-label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.welcome-landing #scroll-space {
+  position: relative;
+  z-index: -1;
+  height: 900svh;
+  pointer-events: none;
+}
+
+.welcome-landing .stamp {
+  position: fixed;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.welcome-landing .stamp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-landing .stamp:active {
+  transform: scale(0.985);
+}
+
+.welcome-landing #feedback {
+  position: fixed;
+  width: 100%;
+  margin: 0;
+  padding: 0 1.5rem;
+  color: var(--welcome-seal-stamp-ink);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.welcome-landing #seal-experience.paper {
+  background: var(--welcome-seal-paper);
+  color: var(--welcome-seal-reading);
+  color-scheme: light;
+}
+
+/* scroll cue */
+
+.welcome-landing #hint.scroll-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: max-content;
+  margin: 0;
+  opacity: 1;
+  pointer-events: none;
+  --cue-rgb: var(--welcome-cue-light);
+  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.welcome-landing #hint .scroll-prompt-label {
+  color: rgba(var(--cue-rgb), 0.82);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.welcome-landing #hint .scroll-prompt-track {
+  position: relative;
+  display: block;
+  width: 2px;
+  height: 36px;
+  overflow: hidden;
+  background: rgba(var(--cue-rgb), 0.24);
+}
+
+.welcome-landing #hint .scroll-prompt-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 2px;
+  height: 12px;
+  background: rgba(var(--cue-rgb), 0.9);
+  animation: rb-hint-fall 1.7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.welcome-landing #seal-experience.paper #hint.scroll-prompt {
+  --cue-rgb: var(--welcome-cue-ink);
+}
+
+.welcome-landing #seal-experience.stamping #hint.scroll-prompt,
+.welcome-landing #seal-experience.paper #hint.scroll-prompt {
+  opacity: 0;
+}
+
+.welcome-landing #seal-experience.stamping #hint .scroll-prompt-bar,
+.welcome-landing #seal-experience.paper #hint .scroll-prompt-bar {
+  animation-play-state: paused;
+}
+
+@keyframes rb-hint-fall {
+  0% {
+    transform: translateY(-14px);
+  }
+
+  to {
+    transform: translateY(38px);
+  }
+}
+
+/* orbit cards */
+
+.welcome-landing #seal-orbit {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  isolation: isolate;
+  pointer-events: none;
+  color: var(--welcome-deep-ink);
+}
+
+.welcome-landing #seal-orbit .orbit-title {
+  position: absolute;
+  left: 50%;
+  top: clamp(2rem, 10svh, 7rem);
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--welcome-deep-ink);
+  font-family: "OrbitSerif", "Noto Serif SC", SimSun, serif;
+  font-size: clamp(1.5rem, 3.125vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  white-space: nowrap;
+  will-change: opacity, transform;
+}
+
+.welcome-landing #seal-orbit .orbit-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+}
+
+.welcome-landing #seal-orbit[data-entered="true"] .orbit-char {
+  animation: orbit-character-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--char-index) * 28ms);
+}
+
+.welcome-landing #seal-orbit[data-paused="true"] .orbit-char {
+  animation-play-state: paused;
+}
+
+@keyframes orbit-character-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.welcome-landing #seal-orbit .orbit-track {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+}
+
+.welcome-landing #seal-orbit .orbit-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 228px;
+  height: 104px;
+  padding: 10px 0;
+  display: grid;
+  grid-template-rows: 18px 60px;
+  gap: 6px;
+  border-radius: 2px;
+  background: var(--welcome-seal-card);
+  box-shadow: inset 0 0 0 1px var(--welcome-seal-card-line);
+  text-align: center;
+  opacity: 0;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.welcome-landing #seal-orbit .orbit-card[data-primary="true"] {
+  background: var(--welcome-seal-card-active);
+}
+
+.welcome-landing #seal-orbit .orbit-label {
+  margin: 0;
+  color: var(--welcome-deep-muted);
+  font-family: "OrbitSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0.04em;
+}
+
+.welcome-landing #seal-orbit .orbit-sentence {
+  margin: 0;
+  color: var(--welcome-deep-ink);
+  font-family: "OrbitSerif", "Noto Serif SC", SimSun, serif;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 30px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.welcome-landing #seal-orbit .orbit-sentence span {
+  display: block;
+}
+
+/* One complete semantic copy, visible as a list only in static mode. */
+
+.welcome-landing #seal-orbit[data-mode="animated"] .orbit-reading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.welcome-landing #seal-orbit[data-mode="static"] .orbit-title,
+.welcome-landing #seal-orbit[data-mode="static"] .orbit-track {
+  display: none;
+}
+
+.welcome-landing #seal-orbit[data-mode="static"] .orbit-reading {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 2rem));
+  max-height: min(calc(58svh - 1rem), var(--static-list-height, 55svh));
+  padding: 0.25rem 0.75rem 0.75rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  color: var(--welcome-seal-reading);
+  scrollbar-width: thin;
+}
+
+.welcome-landing #seal-orbit .orbit-reading h2 {
+  margin: 0 0 1.125rem;
+  color: var(--welcome-seal-reading);
+  font-family: "OrbitSerif", SimSun, serif;
+  font-size: clamp(1.3125rem, 5.8vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.welcome-landing #seal-orbit .orbit-reading ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.875rem;
+}
+
+.welcome-landing #seal-orbit .orbit-reading li {
+  display: grid;
+  gap: 3px;
+  text-align: center;
+}
+
+.welcome-landing #seal-orbit .reading-label {
+  color: var(--welcome-seal-reading-label);
+  font-family: "OrbitSans", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.welcome-landing #seal-orbit .reading-sentence {
+  color: var(--welcome-seal-reading);
+  font-family: "OrbitSerif", SimSun, serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+@media (max-width: 47.9375rem) {
+  .welcome-cursor-hint {
+    right: 1.125rem;
+  }
+}
+
+/* ==== owner 2026-11-24: cartoon hero refresh (start-cover palette) ==========
+ *
+ * Five owner-requested changes, all scoped to the student workspace shell
+ * (`.app-body--wash`) so other routes / the gate frames are untouched:
+ *
+ *  1. the folder-tab strip recolours to the start-cover blue — the tab
+ *     SHAPE (raised geometry, active keyline, radius) is unchanged, only
+ *     the ink hue shifts to blue and the active keyline picks up yellow;
+ *  2. the hero card goes white with a two-tone hard cartoon shadow
+ *     (-4px 4px yellow 30% / +4px 4px blue 28%, zero blur);
+ *  3. tag colours split: the status eyebrow is a BLUE pill, the key
+ *     CTA is YELLOW (the "重点引导");
+ *  4. the page ground is a very faint left-yellow → right-blue wash;
+ *  5. corner bubbles + three irregular yellow→blue waves ride behind
+ *     the content at the page bottom (see components/shell/ShellBackdrop).
+ *
+ * Overrides sit AFTER the base `.app-tabbar` / `.folder-tab` / `.hero`
+ * rules (source order) and gain specificity from `.app-body--wash`. */
+.app-body--wash {
+  position: relative;
+  background: linear-gradient(
+    96deg,
+    var(--shell-wash-yellow) 0%,
+    var(--shell-wash-mid) 46%,
+    var(--shell-wash-blue) 100%
+  );
+}
+
+/* The backdrop lives behind the content: topbar / tabbar / main are
+ * lifted above it, so the bubbles and waves never occlude interactive
+ * surfaces. `overflow: hidden` keeps the corner bubbles from scrolling
+ * the page. */
+.shell-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-body--wash > .app-topbar,
+.app-body--wash > .app-tabbar,
+.app-body--wash > .app-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* The topbar hosts floating layers (the 切换账号 popover and its fixed
+ * scrim). Both it and the main column sat at z-index 1, so the later
+ * main column painted OVER the open menu and swallowed its clicks
+ * (owner report 2026-12-01). The bar must own the higher plane. */
+.app-body--wash > .app-topbar {
+  z-index: 3;
+}
+
+.shell-bubble {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  opacity: 0.85;
+}
+
+.shell-bubble--blue-tl {
+  width: 170px;
+  height: 170px;
+  top: -70px;
+  left: -50px;
+  background: radial-gradient(circle at 32% 28%, var(--cq-blue-soft), color-mix(in oklab, var(--cq-blue-soft) 70%, var(--surface-1)));
+}
+
+.shell-bubble--yellow-tr {
+  width: 150px;
+  height: 150px;
+  top: -48px;
+  right: -38px;
+  background: radial-gradient(circle at 30% 30%, var(--cq-yellow-soft), color-mix(in oklab, var(--cq-yellow-soft) 70%, var(--surface-1)));
+}
+
+.shell-bubble--yellow-mid {
+  width: 96px;
+  height: 96px;
+  top: 38%;
+  right: 4%;
+  opacity: 0.7;
+  background: radial-gradient(circle at 30% 30%, var(--cq-yellow-soft), color-mix(in oklab, var(--cq-yellow-soft) 70%, var(--surface-1)));
+}
+
+.shell-bubble--blue-br {
+  width: 200px;
+  height: 200px;
+  right: -70px;
+  bottom: 160px;
+  opacity: 0.75;
+  background: radial-gradient(circle at 32% 28%, var(--cq-blue-soft), color-mix(in oklab, var(--cq-blue-soft) 70%, var(--surface-1)));
+}
+
+@media (max-width: 40rem) {
+  .shell-bubble {
+    opacity: 0.35;
+  }
+  .shell-bubble--blue-tl { width: 120px; height: 120px; }
+  .shell-bubble--yellow-tr { width: 100px; height: 100px; }
+  .shell-bubble--blue-br { width: 140px; height: 140px; }
+}
+
+.shell-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(180px, 28vh, 360px);
+  display: block;
+}
+
+.shell-waves__layer--1 { opacity: 0.5; }
+.shell-waves__layer--2 { opacity: 0.6; }
+.shell-waves__layer--3 { opacity: 0.72; }
+
+/* --- tabbar → solid mockup royal blue; active = white pill ---------------- */
+@media (min-width: 40rem) {
+  .app-body--wash .app-tabbar {
+    background: var(--cq-pop-blue);
+    border-bottom: 1px solid var(--cq-pop-blue-deep);
+  }
+
+  .app-body--wash .folder-tab {
+    background: transparent;
+    border-color: transparent;
+    color: color-mix(in oklab, var(--surface-1) 88%, transparent);
+  }
+
+  .app-body--wash .folder-tab:hover {
+    background: color-mix(in oklab, var(--surface-1) 14%, transparent);
+    color: var(--surface-1);
+  }
+
+  /* Active tab reads as a white pill on the blue bar (mockup): white fill,
+   * blue label, fully rounded, no keyline / no raised transform. */
+  .app-body--wash .folder-tab[aria-current="page"] {
+    background: var(--surface-1);
+    color: var(--cq-pop-blue);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .app-body--wash .folder-tab:focus-visible {
+    outline-color: var(--cq-pop-yellow);
+  }
+
+  .app-body--wash .folder-tab .folder-tab-icon {
+    color: currentColor;
+  }
+
+  .app-body--wash .folder-tab[aria-current="page"] .folder-tab-icon {
+    color: var(--cq-pop-blue);
+  }
+
+  .app-body--wash .folder-tab-disabled {
+    background: transparent;
+    color: color-mix(in oklab, var(--surface-1) 45%, transparent);
+  }
+}
+
+/* --- hero card → white + soft blue projection (mockup) ---------------------
+ * Tag colour split (owner spec): BLUE = status, YELLOW = key guidance.
+ *   - `.hero-eyebrow` default = blue status text; add `--guidance` for the
+ *     onboarding/empty hero's yellow guidance label.
+ *   - `.hero-cta` default = blue outline button; add `--guidance` for the
+ *     onboarding hero's filled yellow CTA.
+ *   - mini-rail: done = blue, current = yellow (the step to act on),
+ *     future = quiet grey. */
+.hero {
+  background: var(--surface-1);
+  box-shadow: 0 6px 18px var(--hero-shadow-blue);
+  border: 1px solid color-mix(in oklab, var(--cq-pop-blue) 12%, var(--surface-1));
+}
+
+/* Eyebrow = coloured text with a small dot marker (no pill). `currentColor`
+ * keeps the dot and text in lockstep; `--guidance` flips both to yellow. */
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--cq-pop-blue);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.hero-eyebrow::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.hero-eyebrow--guidance {
+  color: var(--cq-pop-yellow);
+}
+
+/* Preview-only ordinal badge (①/②/③) replaces the dot so the 3-up review
+ * mirrors the mockup exactly; hidden on the real single hero. The NUMBER
+ * takes the eyebrow's colour (currentColor) — yellow for the guidance
+ * hero, blue for the status heroes — so the ordinal tracks the title
+ * colour; the circle is a faint tint of that same colour for shape. */
+.hero-eyebrow-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, currentColor 16%, var(--surface-1));
+  color: currentColor;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hero-eyebrow--with-badge::before {
+  display: none;
+}
+
+/* Default hero CTA = blue outline (status/active heroes). Overrides
+ * `.btn-primary`'s blue fill; keeps `.btn` geometry. */
+.hero-cta.btn-primary {
+  background: var(--surface-1);
+  color: var(--cq-pop-blue);
+  border: 1px solid var(--cq-pop-blue);
+  box-shadow: none;
+}
+
+.hero-cta.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cq-pop-blue) 8%, var(--surface-1));
+  color: var(--cq-pop-blue);
+}
+
+.hero-cta.btn-primary:active:not(:disabled) {
+  background: color-mix(in oklab, var(--cq-pop-blue) 16%, var(--surface-1));
+}
+
+/* Guidance CTA (onboarding/empty hero) = filled yellow. */
+.hero-cta--guidance.btn-primary {
+  background: var(--cq-pop-yellow);
+  color: var(--cq-pop-blue-ink);
+  border-color: var(--cq-pop-amber);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--cq-pop-amber) 55%, transparent);
+}
+
+.hero-cta--guidance.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--surface-1) 12%, var(--cq-pop-yellow));
+  color: var(--cq-pop-blue-ink);
+}
+
+.hero-cta--guidance.btn-primary:active:not(:disabled) {
+  background: color-mix(in oklab, var(--cq-pop-amber) 32%, var(--cq-pop-yellow));
+}
+
+/* Mini rail: done = blue, current = yellow (act-here guidance), future = grey. */
+.mini-rail-seg {
+  background: color-mix(in oklab, var(--cq-pop-blue) 8%, var(--surface-1));
+}
+
+.mini-rail-seg[data-state="done"] {
+  background: var(--cq-pop-blue);
+}
+
+.mini-rail-seg[data-state="current"] {
+  background: var(--cq-pop-yellow);
+}
+
+/* --- student content cards (cartoon restyle) — student shell only ----------
+ * Scoped to `.app-body--wash` so teacher / admin / campus surfaces keep
+ * their calm workstation grammar (design-system §10/§11: never gamify
+ * Admin). One card family on the wash: every grouping that is NOT itself
+ * a grid of discrete cards becomes a white card with a soft blue
+ * projection, matching the hero.
+ *
+ *   - `.section`           → the card (padding + surface + shadow + keyline)
+ *   - `.section:has(.task-grid)` → stays on the page ground: the task
+ *                            cards ARE the discrete surface there, so the
+ *                            wrapper is just a heading label (no nested
+ *                            card frame).
+ *   - `.section .section` / `.section .panel` → inner blocks go flat so a
+ *                            carded section never stacks a second card or
+ *                            doubles its padding.
+ *   - `.task-card` / top-level `.panel` → inherit the soft elevation so
+ *                            standalone cards read as the same family.
+ * Rarity accents (border + wash) are preserved: these rules touch only
+ * `box-shadow` on `.task-card`, never its `border-color` / `background`. */
+.app-body--wash .section {
+  background: var(--surface-1);
+  border: 1px solid color-mix(in oklab, var(--cq-pop-blue) 10%, var(--surface-1));
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: 0 4px 14px var(--hero-shadow-blue);
+}
+
+.app-body--wash .section:has(.task-grid) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+/* Standalone panels join the family; the `.section .panel` rule below is
+ * more specific, so a panel nested in a carded section still goes flat. */
+.app-body--wash .panel {
+  border-color: color-mix(in oklab, var(--cq-pop-blue) 10%, var(--surface-1));
+  box-shadow: 0 4px 14px var(--hero-shadow-blue);
+}
+
+.app-body--wash .section .section,
+.app-body--wash .section .panel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.app-body--wash .task-card {
+  box-shadow: 0 4px 14px var(--hero-shadow-blue);
+}
+
+.app-body--wash .task-card:hover,
+.app-body--wash .task-card:focus-within {
+  box-shadow: 0 6px 20px var(--hero-shadow-blue);
+}
+
+/* In-card accents track the cartoon palette (wash-scoped). Semantic
+ * success/warning keep their meaning (design-system §12: color never
+ * carries meaning alone — the badge text is the cue); only the
+ * `--primary`-derived status accents shift to the mockup royal blue so
+ * progress fills, info nodes, and unread dots read as one family with
+ * the hero and tabbar. */
+.app-body--wash .goal-rail {
+  background: color-mix(in oklab, var(--cq-pop-blue) 12%, var(--surface-2));
+}
+
+.app-body--wash .goal-rail-fill {
+  background: var(--cq-pop-blue);
+}
+
+.app-body--wash .goal-rail-node[data-reached="true"] {
+  background: var(--cq-pop-blue);
+}
+
+.app-body--wash .claim-row[data-tone="info"] .claim-node {
+  background: var(--cq-pop-blue);
+}
+
+.app-body--wash .dash-note[data-unread="true"] .dash-note-title::before {
+  background: var(--cq-pop-blue);
+}
+

@@ -1,0 +1,558 @@
+/* --- forms (§9 Forms) ------------------------------------------------------ */
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Login page's conditional fast-login banner (mounted only when a remembered
+   device probe returns a mask). */
+.login-fast-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.login-fast-hint p {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+/* The stale-device guidance that replaces the banner after a refused
+   click (probe answer raced out) — plain hint tier, never an alert. */
+.login-fast-stale {
+  margin-bottom: var(--space-4);
+}
+
+/* --- recent-logins quick-switch cards (batch 2, 2026-10-20) ---------------
+ * One row per remembered account: a role-tinted initial (the anonymous
+ * page cannot fetch avatars), the G11 mask, the badge + nickname, and
+ * the device-local removal verb. Zero entries render nothing at all.
+ */
+.login-recent {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.login-recent-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.login-recent-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.login-recent-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: var(--text-md);
+  flex-shrink: 0;
+}
+
+.login-recent-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.login-recent-sub {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.login-recent-remove {
+  flex-shrink: 0;
+}
+
+/* The shells' 切换账号 popover (2026-10-23 owner feedback): the menu
+   anchors to the topbar's action row and floats BELOW the trigger —
+   the dialog's raised recipe (surface + border + shadow) at popover
+   scale. The scrim is a transparent fixed layer that only catches
+   outside clicks; the menu rides above it. */
+.switch-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.switch-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.switch-menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 50;
+  width: min(19rem, calc(100vw - 2 * var(--space-4)));
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+}
+
+.switch-menu-title {
+  margin: 0;
+  padding-inline: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.switch-menu-cards {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.switch-menu-other {
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  padding: var(--space-2) var(--space-1) 0;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.switch-menu-other:hover {
+  color: inherit;
+}
+
+/* The multi-slot batch (2026-10-24): a card whose mask matches the
+   remembered-slot probe shows the 免登录 chip — this pick lands without
+   a code. A quiet local accent, not a page-wide tint. */
+.switch-menu-fast {
+  flex-shrink: 0;
+  align-self: center;
+  font-size: var(--text-2xs);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px var(--space-2);
+  white-space: nowrap;
+}
+
+/* The banner's multi-account note (等 N 个) — the same quiet register. */
+.login-fast-count {
+  color: var(--text-2);
+}
+
+.field {
+  display: grid;
+  align-content: start; /* multi-column rows: keep shorter fields top-aligned */
+  gap: var(--space-1);
+}
+
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field-label {
+  font-size: var(--text-md);
+  font-weight: 550;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* Tabular numerals for counters (§5). */
+.field-counter {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Over-limit styling supplements — never replaces — the counter/error text. */
+.field-counter[data-over="true"] {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.field-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+/* Private innovation drafts use the same restrained form and list hierarchy. */
+.ie-draft-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ie-draft-row {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ie-draft-copy {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ie-draft-excerpt {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.ie-draft-row > .btn { flex-shrink: 0; }
+.ie-draft-form, .ie-draft-remote { min-width: 0; }
+.ie-draft-textarea { resize: vertical; }
+
+.ie-draft-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.ie-draft-remote dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.ie-draft-remote dd {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--foreground);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.input::placeholder {
+  color: var(--subtle-foreground);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.input:disabled {
+  background: var(--surface-2);
+  cursor: not-allowed;
+  /* Disabled states remain legible (§9 Forms). */
+  color: var(--muted-foreground);
+}
+
+/* --- buttons (§9 Buttons: one primary action per view) -------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 550;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  /* Buttons are buttons even when they are links (hero CTA, shell
+     CTAs): never the anchor underline, whatever the element. */
+  text-decoration: none;
+  transition:
+    background-color var(--motion-out) var(--ease-out-soft),
+    border-color var(--motion-out) var(--ease-out-soft);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-strong);
+}
+
+.btn-secondary {
+  background: var(--surface-1);
+  color: var(--foreground);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+/* Destructive actions (§9 destructive hierarchy): solid danger fill,
+   darkened on hover; disabled state inherits .btn opacity. */
+.btn-danger {
+  background: var(--danger);
+  color: var(--danger-foreground);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--danger) 88%, black);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.spinner {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: cq-spin 0.7s linear infinite;
+}
+
+@keyframes cq-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.link {
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--primary-strong);
+}
+
+/* --- global link underlines (owner ruling 2026-10-20) -----------------------
+ * ZERO underlines on every link shape site-wide — the accent color and
+ * the 500 weight carry the affordance; hover speaks through the color
+ * step, never a restored line. ONE layer here beats per-site patches;
+ * focus-visible outlines (the accessibility red line) are untouched.
+ */
+a,
+a:hover,
+a:visited {
+  text-decoration: none;
+}
+
+/* --- alerts / result summaries -------------------------------------------- */
+
+.alert {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.alert p {
+  margin: 0;
+}
+
+/* Non-color cue: a bold marker precedes every error line (§12). */
+.alert-marker {
+  margin-right: var(--space-1);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.alert-error {
+  background: var(--danger-muted);
+  border-color: var(--danger);
+}
+
+.alert-success {
+  background: var(--success-muted);
+  border-color: var(--success);
+}
+
+/* Request IDs are shown on unexpected server failure (§10 Error). */
+.req-id {
+  margin: 0;
+  font-size: var(--text-2xs);
+  color: var(--subtle-foreground);
+  word-break: break-all;
+}
+
+/* --- OTP request row (phone + inline secondary action) -------------------- */
+
+.otp-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.otp-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.otp-row .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 26rem) {
+  .otp-row {
+    flex-direction: column;
+  }
+}
+
+/* --- staff 2FA setup (Plan 09 Task 8; design-system §9 Forms, §2 serious) ----- */
+
+/* One-time secrets are displayable text, not masked inputs: monospace,
+   wrap-anywhere (base32 secrets and otpauth URIs have no break chars),
+   surface-2 step above the card. */
+.secret-box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.secret-line {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.secret-label {
+  font-size: var(--text-2xs);
+  color: var(--subtle-foreground);
+}
+
+.secret-box .mono {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Copy affordances under a secret block: label left, status right. */
+.copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.copy-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.copy-status {
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+  min-width: 4rem;
+}
+
+/* Recovery codes: the one-time list — two tidy monospace columns on the
+   auth card, one on narrow viewports. Text IS the content; no copy of the
+   codes is hidden in attributes. */
+.recovery-codes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.recovery-codes li {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.recovery-codes .mono {
+  font-size: var(--text-md);
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 26rem) {
+  .recovery-codes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Vertical rhythm between the setup steps and the page's other blocks. */
+.totp-step,
+.invite-flow {
+  display: grid;
+  gap: var(--space-4);
+}
+

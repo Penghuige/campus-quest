@@ -29,7 +29,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 
 from app.core.config import Settings, get_settings
 
@@ -112,7 +112,7 @@ def run_rebuild_all_rankings(
     }
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.rebuild_all_rankings",
 )

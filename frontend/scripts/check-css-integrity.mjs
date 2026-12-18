@@ -9,10 +9,19 @@ import postcss from "postcss";
 import tailwindcss from "@tailwindcss/postcss";
 
 const cssPath = "src/app/globals.css";
-const extraCssPaths = readdirSync("src/app")
-  .filter((name) => name.endsWith(".css") && name !== "globals.css")
-  .sort()
-  .map((name) => `src/app/${name}`);
+// globals.css imports cascade-ordered partials from src/app/styles/; the
+// integrity scan discovers every stylesheet under src/app so partial
+// rules count as defined and raw-color/!important checks cover them too.
+function collectCssFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return collectCssFiles(path);
+    return entry.name.endsWith(".css") ? [path] : [];
+  });
+}
+const extraCssPaths = collectCssFiles("src/app")
+  .filter((path) => path !== cssPath)
+  .sort();
 const cssPaths = [cssPath, ...extraCssPaths];
 const cssByPath = new Map(cssPaths.map((path) => [path, readFileSync(path, "utf8")]));
 const globals = cssByPath.get(cssPath);
@@ -55,7 +64,7 @@ const defined = new Set(definedInStylesheets);
 
 // --- defined classes, compiled pipeline: Tailwind v4 generates utilities
 // by scanning the source for candidates, so a used utility never appears
-// in globals.css. Compile through the SAME postcss pipeline the app uses
+// in globals.css or its partials. Compile through the SAME postcss pipeline the app uses
 // and harvest the emitted selectors (unescaping variant syntax, so the
 // compiled `.md\:grid` defines the class token `md:grid`). A compilation
 // failure propagates and fails the guard — never silently skipped.

@@ -31,7 +31,8 @@ POST         ``/rewards/{reward_id}/redeem`` — the atomic freeze
 Review surfaces (spec §4.2-§4.3, §33.4; the ``/teacher`` prefix is the
 module's management namespace) — behind ``require_reward_review_actor``,
 the scoped-delegation guard (Plan 08 T4): the staff management gate
-(ACTIVE + confirmed TOTP) plus review standing — ADMIN passes globally,
+(ACTIVE; TOTP 2FA disabled, 2026-12-18) plus review standing — ADMIN
+passes globally,
 a TEACHER only with a live REWARD_REVIEW grant:
 
 ===========  =========================================================
@@ -343,7 +344,7 @@ async def require_reward_review_actor(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> Actor:
     """The review-surface guard: the staff management gate's checks
-    (TEACHER/ADMIN + ACTIVE + confirmed TOTP, spec §33.4) plus review
+    (TEACHER/ADMIN + ACTIVE, spec §33.4; TOTP 2FA disabled) plus review
     standing — ADMIN passes globally (spec §4.3), a TEACHER only while a
     live REWARD_REVIEW grant row exists (spec §4.2 按管理员授权审核; the
     grants themselves are administered through ``RewardAdminService``).
