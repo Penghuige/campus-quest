@@ -19,8 +19,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
-import { getTask } from "@/features/tasks/api";
-import { ratingText } from "@/features/tasks/display";
+import { getTask } from "@/lib/api/tasks";
+import { ratingText } from "@/lib/tasks/display";
 
 import { putTaskRating, type RatingResultDto } from "./api";
 import {

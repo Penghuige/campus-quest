@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";

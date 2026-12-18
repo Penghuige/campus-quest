@@ -20,10 +20,10 @@ import {
   SectionHeading,
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
-import { useSection, type SectionState } from "@/components/ui/useSection";
-import { listRewards, myWallet, type WalletDto } from "@/features/points/api";
-import { monthlyBoard, type BoardDto } from "@/features/rankings/api";
-import { listNotifications } from "@/features/notifications/api";
+import { useSection, type SectionState } from "@/lib/useSection";
+import { listRewards, myWallet, type WalletDto } from "@/lib/api/points";
+import { monthlyBoard, type BoardDto } from "@/lib/api/rankings";
+import { listNotifications } from "@/lib/api/notifications";
 import { formatDeadlineSummary, parseServerInstant } from "@/lib/time";
 import {
   listMyClaims,
@@ -31,10 +31,10 @@ import {
   type MyClaimDto,
   type MyClaimsPageDto,
   type TaskCardDto,
-} from "@/features/tasks/api";
-import { claimStatusView, claimStepView, currentStepLabel } from "@/features/tasks/display";
+} from "@/lib/api/tasks";
+import { claimStatusView, claimStepView, currentStepLabel } from "@/lib/tasks/display";
 import { TaskCard } from "@/features/tasks/TaskCard";
-import { useNow } from "@/features/tasks/useNow";
+import { useNow } from "@/lib/useNow";
 
 import {
   claimsSummaryView,

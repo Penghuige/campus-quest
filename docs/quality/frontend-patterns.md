@@ -10,7 +10,8 @@ Preferred feature structure:
 frontend/src/
 ├── app/
 ├── components/
-│   ├── forms/              # feature-neutral form primitives (AuthField, SubmitButton, CopyButton)
+│   ├── forms/              # feature-neutral form primitives (AuthField, SubmitButton, CopyButton, FormErrorSummary)
+│   ├── shell/              # app chrome (shells, nav primitives, NotificationBell)
 │   └── ui/                 # shared low-level primitives
 ├── features/
 │   ├── auth/
@@ -22,7 +23,14 @@ frontend/src/
 │   ├── notifications/
 │   └── admin/
 └── lib/
-    ├── api/
+    ├── api/                # shared typed API wrappers (admin/tasks/points/rankings/notifications/submissions)
+    ├── platforms/          # platform registry view/dictionary
+    ├── tasks/              # shared task display helpers
+    ├── notifications/      # shared inbox view helpers
+    ├── userLabels.ts       # shared role/status wording
+    ├── workspace.ts        # role landing/gate helpers
+    ├── useNow.ts           # display clock hook
+    ├── useSection.ts       # section load/retry hook
     ├── session.ts          # cross-feature session state hook
     ├── accessToken.ts
     ├── time.ts
@@ -40,7 +48,11 @@ The bottom-layer boundaries are machine-checked by `make arch-lint`
 `components/ui`, `components/forms` and `lib` never reach into
 features/app, and features never import `app/`. `components/forms` may
 use `components/ui` and `lib`; `lib` may not reach components.
-Cross-feature imports are warn-level visibility, not errors.
+Cross-feature imports are warn-level visibility, not errors. Shared pure
+helpers, API wrappers, and the platform dictionary live under `lib/`; the
+remaining two composition warnings (dashboard → tasks/TaskCard, admin →
+submissions/ValidationReport) are intentional reusable-view aggregation and
+stay visible for review.
 
 ## 2. Server/client boundary
 

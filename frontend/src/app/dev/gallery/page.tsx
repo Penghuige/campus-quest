@@ -53,8 +53,8 @@ import {
 } from "@/components/ui/sectionStates";
 import { BoardRow } from "@/features/rankings/Leaderboard";
 import { TaskCard } from "@/features/tasks/TaskCard";
-import type { TaskCardDto } from "@/features/tasks/api";
-import { rarityView, type RarityKey } from "@/features/tasks/display";
+import type { TaskCardDto } from "@/lib/api/tasks";
+import { rarityView, type RarityKey } from "@/lib/tasks/display";
 
 import { RewardTileGallery } from "./RewardTileGallery";
 import { CommentGallery } from "./CommentGallery";

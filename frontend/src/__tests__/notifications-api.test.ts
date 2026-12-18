@@ -13,7 +13,7 @@ import {
   fetchUnreadCount,
   listNotifications,
   markNotificationRead,
-} from "../features/notifications/api";
+} from "../lib/api/notifications";
 
 type RecordedRequest = { url: string; method: string; body?: unknown };
 

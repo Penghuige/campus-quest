@@ -1,7 +1,7 @@
 /**
  * PR #4 hardening Task 3: role-to-workspace routing — the four
  * owner-named regressions against the PURE decision module the shells
- * and login forms consume (`features/auth/workspace.ts`), plus the
+ * and login forms consume (`lib/workspace.ts`), plus the
  * admin shell's gate (Plan 09 Task 10):
  *
  * 1. student login lands on the student home;
@@ -31,7 +31,7 @@ import {
   studentWorkspaceGate,
   teacherWorkspaceGate,
   TEACHER_LANDING_PATH,
-} from "../features/auth/workspace";
+} from "../lib/workspace";
 
 describe("login landing by role", () => {
   test("regression 1: a student login lands on the student home", () => {

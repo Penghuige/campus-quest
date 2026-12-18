@@ -22,7 +22,7 @@ import {
   PinnedLengthMismatchError,
   type PutTransport,
   type UploadIntentDto,
-} from "../features/submissions/api";
+} from "../lib/api/submissions";
 
 type RecordedRequest = {
   url: string;

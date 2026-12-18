@@ -43,7 +43,7 @@ import {
   updateRewardItem,
   type AdminRewardItemDto,
   type RewardCatalogueDto,
-} from "./adminApi";
+} from "@/lib/api/admin";
 import {
   adminReasonReady,
   describeAdminMutationError,

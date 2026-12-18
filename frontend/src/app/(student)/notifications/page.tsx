@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { NotificationInbox } from "@/features/notifications/NotificationInbox";
-import { parseInboxFilter } from "@/features/notifications/inboxView";
+import { parseInboxFilter } from "@/lib/notifications/inboxView";
 
 export const metadata: Metadata = {
   title: "通知 · 智汇华师",

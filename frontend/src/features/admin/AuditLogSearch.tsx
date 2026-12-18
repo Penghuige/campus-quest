@@ -21,7 +21,7 @@ import {
 import { hasMorePages, mergeOffsetPage } from "@/lib/offsetPages";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 
-import { listAuditLogs, type AuditLogDto } from "./adminApi";
+import { listAuditLogs, type AuditLogDto } from "@/lib/api/admin";
 import { roleLabel } from "./adminView";
 import { Button } from "@/components/ui/button";
 

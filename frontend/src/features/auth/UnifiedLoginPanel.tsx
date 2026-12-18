@@ -28,7 +28,7 @@ import { COPY_GENERIC_FAIL, isApiError } from "@/lib/errors";
 
 import { AuthField } from "@/components/forms/AuthField";
 import { FastLoginHint } from "./FastLoginHint";
-import { FormErrorSummary } from "./FormErrorSummary";
+import { FormErrorSummary } from "@/components/forms/FormErrorSummary";
 import { RecentLoginCardButton } from "./RecentLoginCard";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import {

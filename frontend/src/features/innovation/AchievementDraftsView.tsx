@@ -4,7 +4,7 @@ import { AchievementReviewPanel } from "./AchievementReviewPanel";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionError, SectionHeading, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { AuthField } from "@/components/forms/AuthField";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { useSession } from "@/lib/session";

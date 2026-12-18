@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { SectionError, SectionSkeleton } from '@/components/ui/sectionStates';
-import { useSection } from '@/components/ui/useSection';
+import { useSection } from '@/lib/useSection';
 import { useSession } from '@/lib/session';
 import { getAuthEpoch } from '@/lib/accessToken';
 import { getTalentProfile, getTalentTags, getTalentFiles, saveTalentProfile, publishTalentProfile, hideTalentProfile, revokeTalentContact, removeTalentFile, revokeTalentFile, type TalentProfileDto, type TalentTagDto, type TalentFileDto, type TalentContactChannel } from './talentApi';

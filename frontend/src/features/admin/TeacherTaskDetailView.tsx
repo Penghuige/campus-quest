@@ -19,8 +19,8 @@ import { useCallback, useEffect, useState } from "react";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
 import { isApiError } from "@/lib/errors";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
-import { formatFileSize } from "@/features/submissions/api";
-import { rarityView } from "@/features/tasks/display";
+import { formatFileSize } from "@/lib/api/submissions";
+import { rarityView } from "@/lib/tasks/display";
 
 import { getTeacherTask, type TaskTransitionDto, type TeacherTaskDto } from "./teacherApi";
 import { publishBlockedReason, taskEditable, taskStatusView } from "./teacherView";

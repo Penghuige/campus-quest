@@ -39,7 +39,7 @@ import { isApiError } from "@/lib/errors";
 
 import { AuthField } from "@/components/forms/AuthField";
 import { CopyButton } from "@/components/forms/CopyButton";
-import { FormErrorSummary } from "./FormErrorSummary";
+import { FormErrorSummary } from "@/components/forms/FormErrorSummary";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { beginTotpSetup, confirmTotpSetup } from "./api";
 import {

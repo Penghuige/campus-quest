@@ -15,8 +15,8 @@
  * Client boundary: the real row renders the 标为已读 button with a
  * handler — neither crosses from the server gallery page.
  */
-import type { NotificationItemDto } from "@/features/notifications/api";
-import { inboxItemView } from "@/features/notifications/inboxView";
+import type { NotificationItemDto } from "@/lib/api/notifications";
+import { inboxItemView } from "@/lib/notifications/inboxView";
 import { NotificationRow } from "@/features/notifications/NotificationInbox";
 import { parseServerInstant } from "@/lib/time";
 

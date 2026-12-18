@@ -15,7 +15,7 @@
  */
 import { BUSINESS_TIME_CONFIG, type BusinessTimeConfig } from "@/lib/time";
 
-import type { GrowthDto, OwnedHonorDto } from "@/features/rankings/api";
+import type { GrowthDto, OwnedHonorDto } from "@/lib/api/rankings";
 
 // --- summary metrics ---------------------------------------------------------------
 

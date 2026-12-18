@@ -10,7 +10,7 @@
  * here. Overdue copy deliberately shows NO number (patterns §3: decay
  * settlement is the server's).
  */
-import { claimRewardLine } from "@/features/tasks/display";
+import { claimRewardLine } from "@/lib/tasks/display";
 import { parseServerInstant } from "@/lib/time";
 
 /** The claim facts the reward view needs (all server-provided). */

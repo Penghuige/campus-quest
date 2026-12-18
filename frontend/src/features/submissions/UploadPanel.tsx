@@ -29,7 +29,7 @@ import {
   putFileToPresignedUrl,
   type FileTypeKey,
   type UploadIntentDto,
-} from "./api";
+} from "@/lib/api/submissions";
 import { describeSubmissionError } from "./submissionErrors";
 import {
   initialUploadFlowState,

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { claimTask } from "../features/tasks/api";
+import { claimTask } from "../lib/api/tasks";
 import { describeClaimError } from "../features/tasks/claimErrors";
 import { describeSectionError } from "../lib/errors";
 import { isApiError } from "../lib/errors";

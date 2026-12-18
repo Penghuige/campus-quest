@@ -14,7 +14,7 @@ import {
   validatePlatformDisplayName,
   validatePlatformSortOrder,
   type PlatformDto,
-} from "../features/platforms/platformView";
+} from "../lib/platforms/platformView";
 
 const DICT: PlatformDto[] = [
   { code: "xiaohongshu", display_name: "小红书", sort_order: 1 },

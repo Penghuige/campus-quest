@@ -35,13 +35,13 @@ import {
   SectionHeading,
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import {
   aroundMeBoard,
   boardForPeriod,
   type BoardDto,
   type RankingPeriodKey,
-} from "@/features/rankings/api";
+} from "@/lib/api/rankings";
 import {
   aroundMeView,
   boardView,

@@ -28,7 +28,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FormErrorSummary } from "@/features/auth/FormErrorSummary";
+import { FormErrorSummary } from "@/components/forms/FormErrorSummary";
 
 import { createTeacherTask, type TeacherTaskDto } from "./teacherApi";
 import {

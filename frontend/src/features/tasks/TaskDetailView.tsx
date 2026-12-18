@@ -18,10 +18,10 @@ import { SectionError } from "@/components/ui/sectionStates";
 import { isApiError } from "@/lib/errors";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 
-import { getTask, type TaskDetailDto } from "./api";
+import { getTask, type TaskDetailDto } from "@/lib/api/tasks";
 import { ClaimButton } from "./ClaimButton";
-import { availabilityText, deadlineView, ratingText, rarityView } from "./display";
-import { useNow } from "./useNow";
+import { availabilityText, deadlineView, ratingText, rarityView } from "@/lib/tasks/display";
+import { useNow } from "@/lib/useNow";
 
 export function TaskDetailView({ taskId }: { taskId: string }) {
   const [detail, setDetail] = useState<TaskDetailDto | null>(null);

@@ -7,10 +7,10 @@
  * verdict-ed (window_open, stock); claim grouping reads the backend's own
  * status values; rank emptiness is the server's my_rank=null.
  */
-import type { RewardItemDto, WalletDto } from "@/features/points/api";
-import type { BoardDto } from "@/features/rankings/api";
-import type { MyClaimDto } from "@/features/tasks/api";
-import { isActiveClaim, isRevisionClaim } from "@/features/tasks/display";
+import type { RewardItemDto, WalletDto } from "@/lib/api/points";
+import type { BoardDto } from "@/lib/api/rankings";
+import type { MyClaimDto } from "@/lib/api/tasks";
+import { isActiveClaim, isRevisionClaim } from "@/lib/tasks/display";
 
 // --- points + nearest-reward progress ----------------------------------------
 

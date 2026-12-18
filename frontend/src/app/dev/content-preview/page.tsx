@@ -17,7 +17,7 @@ import {
   UserIcon,
 } from "@/components/shell/navIcons";
 import { TaskCard } from "@/features/tasks/TaskCard";
-import type { TaskCardDto } from "@/features/tasks/api";
+import type { TaskCardDto } from "@/lib/api/tasks";
 
 /**
  * Dev-only preview of the student dashboard's CONTENT cards inside the

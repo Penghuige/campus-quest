@@ -32,7 +32,7 @@ import { WorkspaceFolderTabs } from "@/components/shell/WorkspaceFolderTabs";
 import { PRIMARY_NAV } from "@/components/shell/primaryNav";
 import { FolderIcon, ReviewIcon, SlotsIcon, TrophyIcon, UserIcon } from "@/components/shell/navIcons";
 import { nicknameInitial } from "@/components/shell/nicknameInitial";
-import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { NotificationBell } from "@/components/shell/NotificationBell";
 import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 

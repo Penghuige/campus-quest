@@ -22,7 +22,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 
 import { SectionError } from "@/components/ui/sectionStates";
-import { formatFileSize } from "@/features/submissions/api";
+import { formatFileSize } from "@/lib/api/submissions";
 
 import {
   confirmAssignmentImport,
@@ -52,8 +52,8 @@ export interface AssignmentImportProps {
   onImported?: (result: ImportConfirmDto) => void;
 }
 import { Button } from "@/components/ui/button";
-import { usePlatformNames } from "@/features/platforms/platformDictionary";
-import { platformDisplayName } from "@/features/platforms/platformView";
+import { usePlatformNames } from "@/lib/platforms/platformDictionary";
+import { platformDisplayName } from "@/lib/platforms/platformView";
 
 
 type ImportPhase =

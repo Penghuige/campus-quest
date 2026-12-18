@@ -34,7 +34,7 @@ import {
   type ChallengeView,
 } from "@/features/auth/api";
 import { AuthField } from "@/components/forms/AuthField";
-import { FormErrorSummary } from "@/features/auth/FormErrorSummary";
+import { FormErrorSummary } from "@/components/forms/FormErrorSummary";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { useSession } from "@/lib/session";
 import { useCooldown } from "@/features/auth/useCooldown";

@@ -7,7 +7,7 @@ import {
   SectionError,
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
-import { useSection, type SectionState } from "@/components/ui/useSection";
+import { useSection, type SectionState } from "@/lib/useSection";
 import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 import type { components } from "@/lib/api/schema";
