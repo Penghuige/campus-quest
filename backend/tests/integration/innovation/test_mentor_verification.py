@@ -266,8 +266,14 @@ async def test_authority_boundaries(client, db_session, clock):
         ).status_code == 403
     for path in (ADMIN, f"{ADMIN}/{teacher.id}"):
         assert (await client.get(path, headers=th)).status_code == 403
-        assert (await client.get(path, headers=no_totp)).status_code == 403
         assert (await client.get(path)).status_code == 401
+    # TOTP 2FA is disabled (owner decision 2026-12-18): an ACTIVE Admin
+    # without a TOTP credential reaches the review queue; the absent
+    # application for this teacher answers not-found, not permission-denied.
+    assert (await client.get(ADMIN, headers=no_totp)).status_code == 200
+    assert (
+        await client.get(f"{ADMIN}/{teacher.id}", headers=no_totp)
+    ).status_code == 404
     assert (
         await client.post(
             f"{ADMIN}/{teacher.id}/approve", headers=th, json={"version": 1}

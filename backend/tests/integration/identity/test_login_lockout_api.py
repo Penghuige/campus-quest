@@ -18,11 +18,9 @@ from datetime import UTC, datetime
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
-import pyotp
 import pytest
 import pytest_asyncio
 import redis.asyncio as aioredis
-from cryptography.fernet import Fernet
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,7 +31,7 @@ from app.db.session import get_db_session
 from app.main import create_app
 from app.modules.identity.dependencies import get_business_clock
 from app.modules.identity.enums import Role, UserStatus
-from app.modules.identity.models import TotpCredential, User
+from app.modules.identity.models import User
 from app.modules.identity.providers import (
     get_email_sender,
     get_identity_redis,
@@ -161,10 +159,9 @@ async def _seed_teacher(db: AsyncSession) -> User:
     return user
 
 
-async def _seed_staff_with_totp(db: AsyncSession) -> str:
-    """ACTIVE ADMIN with password + confirmed TOTP — the unified door's
-    totp_required mid-state is ADMIN-only (a TEACHER completes at
-    verify by §2.3), and these lockout legs walk that mid-state."""
+async def _seed_staff(db: AsyncSession) -> User:
+    """ACTIVE ADMIN with password (TOTP 2FA is disabled, owner decision
+    2026-12-18)."""
     user = User(
         username=_STAFF_EMAIL,
         password_hash=hash_password(_STAFF_PASSWORD),
@@ -176,18 +173,7 @@ async def _seed_staff_with_totp(db: AsyncSession) -> str:
     )
     db.add(user)
     await db.flush()
-    secret = pyotp.random_base32()
-    db.add(
-        TotpCredential(
-            user_id=user.id,
-            secret_encrypted=Fernet(
-                get_settings().totp_encryption_key.encode()
-            ).encrypt(secret.encode()),
-            confirmed_at=_T0,
-        )
-    )
-    await db.flush()
-    return secret
+    return user
 
 
 async def _student_login(client: httpx.AsyncClient, password: str) -> httpx.Response:
@@ -211,39 +197,6 @@ async def test_student_five_wrong_passwords_then_correct_is_locked(
     error = _envelope(correct)
     assert error["code"] == "ACCOUNT_LOCKED"
     assert 0 < error["details"]["retry_after_seconds"] <= 900
-
-
-async def _staff_totp_attempt(
-    client: httpx.AsyncClient,
-    api_clock: FrozenClock,
-    api_email: FakeEmailSender,
-    api_redis: aioredis.Redis,
-    *,
-    totp_code: str,
-) -> httpx.Response:
-    """One full staff code-login cycle at the unified door. The email
-    cooldown's TTL runs on the WALL clock (redis ex=), so a FrozenClock
-    advance cannot expire it — the key is deleted between cycles
-    instead (the cooldown CRAFT has its own suite; this one targets the
-    lockout counter). Each cycle mints a fresh pending (single-use) and
-    spends ``totp_code`` on the totp leg."""
-    await api_redis.delete(f"emailcode:cooldown:{_STAFF_EMAIL}")
-    requested = await client.post(
-        "/api/v1/auth/challenge/request", json={"identifier": _STAFF_EMAIL}
-    )
-    assert requested.status_code == 202, requested.text
-    code = str(api_email.messages[-1].variables["code"])
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={"identifier": _STAFF_EMAIL, "code": code},
-        )
-    ).json()
-    assert pending["status"] == "totp_required", pending
-    return await client.post(
-        "/api/v1/auth/challenge/totp",
-        json={"pending_token": pending["pending_token"], "totp_code": totp_code},
-    )
 
 
 async def _staff_mobile_code_attempt(
@@ -282,7 +235,7 @@ async def test_staff_wrong_codes_count_and_lock(
     §6) — at the unified door via the staff MOBILE arm, where a wrong
     code counts with no interleaved success to reset the streak (the
     email arm's verify success resets it)."""
-    await _seed_staff_with_totp(db_session)
+    await _seed_staff(db_session)
 
     for _ in range(5):
         wrong = await _staff_mobile_code_attempt(
@@ -296,14 +249,11 @@ async def test_staff_wrong_codes_count_and_lock(
     assert _envelope(locked)["code"] == "ACCOUNT_LOCKED"
 
 
-async def test_staff_wrong_password_counts_before_second_factor(
+async def test_staff_wrong_password_counts_but_success_resets(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
-    api_email: FakeEmailSender,
-    api_redis: aioredis.Redis,
 ) -> None:
-    secret = await _seed_staff_with_totp(db_session)
+    await _seed_staff(db_session)
 
     for _ in range(4):
         wrong = await client.post(
@@ -312,17 +262,13 @@ async def test_staff_wrong_password_counts_before_second_factor(
         )
         assert wrong.status_code == 401, wrong.text
 
-    # A success between failures resets the streak (V1.1 §6) — for an
-    # ADMIN that means the FULL cycle (password leg + totp leg), not
-    # the totp_required mid-state.
-    ok = await _staff_totp_attempt(
-        client,
-        api_clock,
-        api_email,
-        api_redis,
-        totp_code=pyotp.TOTP(secret).at(api_clock.now()),
+    # A success between failures resets the streak (V1.1 §6).
+    ok = await client.post(
+        "/api/v1/auth/login",
+        json={"identifier": _STAFF_EMAIL, "password": _STAFF_PASSWORD},
     )
     assert ok.status_code == 200, ok.text
+    assert ok.json()["status"] == "authenticated"
 
     for _ in range(4):
         wrong = await client.post(
@@ -337,7 +283,7 @@ async def test_staff_wrong_password_counts_before_second_factor(
         json={"identifier": _STAFF_EMAIL, "password": _STAFF_PASSWORD},
     )
     assert fifth.status_code == 200, fifth.text
-    assert fifth.json()["status"] == "totp_required"
+    assert fifth.json()["status"] == "authenticated"
 
 
 async def test_rate_limit_429_never_counts_as_failure(

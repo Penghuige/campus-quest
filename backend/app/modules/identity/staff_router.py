@@ -1,11 +1,12 @@
 # backend/app/modules/identity/staff_router.py
-"""Staff authentication and mandatory TOTP setup (spec §5.8, §33.4).
+"""Staff invitation acceptance and legacy TOTP setup endpoints (spec §5.6, §5.8).
 
-Single responsibility: the staff entry surface — staff login (verified
-email + password + TOTP-or-recovery), single-use invitation acceptance,
-and the TOTP setup endpoints a pending staff session uses to finish its
-own 2FA onboarding. Every route is thin; services and providers come
-from ``providers``, the session-cookie contract from ``routing_common``.
+Single responsibility: the staff entry surface — single-use invitation
+acceptance and the dormant TOTP setup endpoints. TOTP 2FA is disabled
+(owner decision 2026-12-18): accepting an invitation opens a complete
+session for every role and staff login is verified email + password.
+Every route is thin; services and providers come from ``providers``,
+the session-cookie contract from ``routing_common``.
 """
 
 from __future__ import annotations
@@ -56,13 +57,11 @@ async def accept_staff_invitation(
 ) -> StaffSessionResponse:
     """Trade the single-use invitation token for a staff session.
 
-    V1.1 §2.3: a TEACHER acceptance is a COMPLETE login (optional
-    password, no TOTP onboarding — ``totp_required: false``); an ADMIN
-    acceptance is the V1 pending-TOTP onboarding session
-    (``totp_required: true``; management endpoints stay closed until 2FA
-    is confirmed). The accept writes its durable audit row inside the
-    service's transaction, carrying this request's correlation pair
-    (§30).
+    Every role receives a COMPLETE login (``totp_required: false``; TOTP
+    2FA is disabled, owner decision 2026-12-18): a TEACHER's password is
+    optional, an ADMIN's is mandatory. The accept writes its durable
+    audit row inside the service's transaction, carrying this request's
+    correlation pair (§30).
     """
     pending = await staff.accept_staff_invitation(
         db,
@@ -84,7 +83,10 @@ async def begin_totp_setup(
     staff: Annotated[StaffService, Depends(get_staff_service)],
     db: DbSession,
 ) -> TotpSetupResponse:
-    """Generate (or rotate) the pending TOTP secret; displayed once (§5.8)."""
+    """Legacy optional TOTP enrollment: generate or rotate the secret
+
+    Dormant: TOTP 2FA is disabled (owner decision 2026-12-18).
+    """
     setup = await staff.begin_totp_setup(db, actor.user_id)
     return TotpSetupResponse(secret=setup.secret, otpauth_uri=setup.otpauth_uri)
 
@@ -96,6 +98,9 @@ async def confirm_totp_setup(
     staff: Annotated[StaffService, Depends(get_staff_service)],
     db: DbSession,
 ) -> TotpConfirmResponse:
-    """Confirm with one valid code; recovery codes shown exactly once."""
+    """Legacy optional TOTP enrollment: confirm with one valid code.
+
+    Dormant: TOTP 2FA is disabled (owner decision 2026-12-18).
+    """
     codes = await staff.confirm_totp_setup(db, actor.user_id, body.code)
     return TotpConfirmResponse(recovery_codes=codes)

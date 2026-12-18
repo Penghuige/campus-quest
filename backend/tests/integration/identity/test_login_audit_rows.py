@@ -2,8 +2,7 @@
 """The §30 login audit rows through the real unified login flow.
 
 The audit-log matrix's G-3/G-4: the code-login services write
-EMAIL_LOGIN_SUCCEEDED / EMAIL_LOGIN_TOTP_REQUIRED (V1.1 2026-10-15)
-and MOBILE_LOGIN_SUCCEEDED (V1.1 2026-10-16) via AuditLogWriter, but
+EMAIL_LOGIN_SUCCEEDED and MOBILE_LOGIN_SUCCEEDED via AuditLogWriter, but
 no test anywhere asserted the rows — the write code survived the PR-3
 route retirement because the unified challenge facade still calls the
 services, so the gap is assertions, not behavior. These tests walk the
@@ -15,9 +14,9 @@ Channel snapshot mapping (spec's «channel=email_code / +device /
 +totp» / «channel=mobile_code» shorthand against the written shapes):
 
 - teacher email-code completion → {"channel": "email_code"};
-- ADMIN without a remembered cookie → EMAIL_LOGIN_TOTP_REQUIRED (no
-  snapshot), then the totp leg → {"channel": "email_code+totp"};
-- ADMIN completing AT verify with a valid remembered cookie →
+- ADMIN email-code completion → {"channel": "email_code"} (TOTP 2FA is
+  disabled, owner decision 2026-12-18: no mid-login row);
+- ADMIN completing with a valid remembered cookie →
   {"channel": "email_code", "remembered_device": true} (the «+device»
   variant — the only leg that records the device fact; the mobile
   student row is unconditionally {"channel": "mobile_code"});
@@ -27,7 +26,7 @@ Channel snapshot mapping (spec's «channel=email_code / +device /
   _staff_login_succeeded helper).
 
 The success INFO log renders the same channel shorthand
-(channel=email_code / +device / +totp) one line per login — the
+(channel=email_code / +device) one line per login — the
 ops-triage counterpart of the snapshot; the email legs pin it via
 caplog (ported with CQ-REFACTOR-PORT-01).
 """
@@ -42,7 +41,6 @@ from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID, uuid4
 
 import httpx
-import pyotp
 import pytest
 import pytest_asyncio
 import redis.asyncio as aioredis
@@ -192,10 +190,6 @@ async def _seed_user(
     return user
 
 
-def _totp_code(secret: str, clock: FrozenClock) -> str:
-    return pyotp.TOTP(secret).at(clock.now())
-
-
 def _device_cookie(response: httpx.Response) -> tuple[str, str]:
     """The minted slot cookie as (name, value) — Secure cookies do not
     ride the http://test jar, so the credential goes on the request
@@ -323,80 +317,55 @@ async def test_teacher_email_code_login_writes_one_succeeded_audit_row(
     assert "channel=email_code" in caplog.text
 
 
-async def test_admin_email_login_writes_totp_required_then_succeeded_rows(
+async def test_admin_email_login_writes_succeeded_rows_without_totp(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_email: FakeEmailSender,
     api_redis: aioredis.Redis,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The ADMIN second-leg dispatch: the code leg answers totp_required
-    with an EMAIL_LOGIN_TOTP_REQUIRED row (no snapshot — nothing
-    migrated yet), the totp leg writes the email_code+totp success, and
-    a later remembered-cookie completion writes the «+device» variant
-    ({remembered_device: true}) AT verify — three rows, each pinned;
-    the mailbox appears on none of them (G11) and each success INFO log
+    """TOTP 2FA is disabled (owner decision 2026-12-18): an ADMIN's good
+    email code completes at verify with one EMAIL_LOGIN_SUCCEEDED row
+    (channel=email_code, no mid-login row), and a later remembered-cookie
+    completion writes the «+device» variant ({remembered_device: true}).
+    The mailbox appears on neither row (G11) and each success INFO log
     renders its own channel shorthand."""
-    secret = pyotp.random_base32()
     admin = await _seed_user(
         db_session,
         username=f"audit-admin-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
-        totp_secret=secret,
     )
     await db_session.commit()
     caplog.set_level(logging.INFO, logger="app.modules.identity.email_login_service")
 
-    # Leg 1: the code is good, the second factor is owed.
+    # Leg 1: the code completes the login directly and mints a cookie.
     code = await _email_request_and_code(client, api_email, api_redis, admin.username)
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={"identifier": admin.username, "code": code},
-        )
-    ).json()
-    assert pending["status"] == "totp_required", pending
-
-    totp_rows = await _login_audit_rows(db_session, admin.id)
-    assert [row.action for row in totp_rows] == ["EMAIL_LOGIN_TOTP_REQUIRED"]
-    _assert_self_targeted_login_row(
-        totp_rows[0], admin, action="EMAIL_LOGIN_TOTP_REQUIRED", role=Role.ADMIN
-    )
-    assert totp_rows[0].after_snapshot is None
-    _assert_identifier_never_lands_on_the_row(totp_rows[0], admin.username)
-
-    # Leg 2: the totp completion (remember_device mints the cookie the
-    # third leg consumes).
-    finished = await client.post(
-        "/api/v1/auth/challenge/totp",
+    verified = await client.post(
+        "/api/v1/auth/challenge/verify",
         json={
-            "pending_token": pending["pending_token"],
-            "totp_code": _totp_code(secret, api_clock),
+            "identifier": admin.username,
+            "code": code,
             "remember_device": True,
         },
     )
-    assert finished.status_code == 200, finished.text
-    assert finished.json()["status"] == "authenticated"
-    cookie = _device_cookie(finished)
+    assert verified.status_code == 200, verified.text
+    assert verified.json()["status"] == "authenticated"
+    assert verified.json()["role"] == "ADMIN"
+    cookie = _device_cookie(verified)
 
-    after_totp = await _login_audit_rows(db_session, admin.id)
-    assert [row.action for row in after_totp] == [
-        "EMAIL_LOGIN_SUCCEEDED",
-        "EMAIL_LOGIN_TOTP_REQUIRED",
-    ]
-    succeeded = after_totp[0]
+    rows = await _login_audit_rows(db_session, admin.id)
+    assert [row.action for row in rows] == ["EMAIL_LOGIN_SUCCEEDED"]
+    succeeded = rows[0]
     _assert_self_targeted_login_row(
         succeeded, admin, action="EMAIL_LOGIN_SUCCEEDED", role=Role.ADMIN
     )
-    assert succeeded.after_snapshot == {"channel": "email_code+totp"}
+    assert succeeded.after_snapshot == {"channel": "email_code"}
     _assert_identifier_never_lands_on_the_row(succeeded, admin.username)
-    # Log face, leg 2: the totp completion renders its own shorthand.
-    assert "channel=email_code+totp" in caplog.text
+    assert "channel=email_code" in caplog.text
     caplog.clear()
 
-    # Leg 3: a valid remembered cookie replaces the second factor — the
-    # login completes AT verify with the device fact snapshotted.
+    # Leg 2: a valid remembered cookie completes AT verify with the
+    # device fact snapshotted.
     warm_code = await _email_request_and_code(
         client, api_email, api_redis, admin.username
     )
@@ -407,18 +376,13 @@ async def test_admin_email_login_writes_totp_required_then_succeeded_rows(
     )
     assert warm.status_code == 200, warm.text
     assert warm.json()["status"] == "authenticated"
-    # Log face, leg 3: the remembered-device completion is the ONLY leg
-    # whose log renders the «+device» shorthand.
     assert "channel=email_code+device" in caplog.text
 
     final_rows = await _login_audit_rows(db_session, admin.id)
     assert sorted(row.action for row in final_rows) == [
         "EMAIL_LOGIN_SUCCEEDED",
         "EMAIL_LOGIN_SUCCEEDED",
-        "EMAIL_LOGIN_TOTP_REQUIRED",
     ]
-    # Pick by snapshot, not list position: the two success rows differ
-    # only in their channel payload.
     device_row = next(
         row
         for row in final_rows
@@ -428,12 +392,6 @@ async def test_admin_email_login_writes_totp_required_then_succeeded_rows(
         device_row, admin, action="EMAIL_LOGIN_SUCCEEDED", role=Role.ADMIN
     )
     _assert_identifier_never_lands_on_the_row(device_row, admin.username)
-    totp_channel_row = next(
-        row
-        for row in final_rows
-        if row.after_snapshot == {"channel": "email_code+totp"}
-    )
-    assert totp_channel_row is succeeded  # leg 2's row survived untouched
 
 
 # --- G-4: the mobile-code login family ------------------------------------------------

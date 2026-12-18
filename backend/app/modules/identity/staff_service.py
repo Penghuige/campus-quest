@@ -1,12 +1,11 @@
 # backend/app/modules/identity/staff_service.py
-"""Staff invitations and mandatory TOTP 2FA onboarding (spec §5.6, §5.8).
+"""Staff invitations and staff password authentication (spec §5.6, §5.8).
 
 `StaffService` owns the staff lifecycle: Admin creates a one-shot,
 short-lived invitation; the invitee trades the single-use token for an
-Argon2id password and a PENDING session; that session is not a management
-session until one valid TOTP code confirms the credential; only then does
-`authenticate_staff` (verified email + password + TOTP-or-recovery-code)
-open a normal session.
+Argon2id password and a complete session. TOTP 2FA is disabled (owner
+decision 2026-12-18): `authenticate_staff` opens a session on verified
+email + password, and the legacy TOTP setup endpoints remain dormant.
 
 Design decisions:
 
@@ -22,19 +21,10 @@ Design decisions:
   the same transaction that creates the user and mints the pending
   session — two concurrent accepts of one token serialize, and the loser
   fails without creating anything.
-- **The pending session is a real, revocable session marked
-  ``must_setup_totp``**, not a crippled token: identity was just proven by
-  possession of the single-use link plus a fresh password, and every JWT
-  claim stays truthful (no fabricated session ids). It is NOT a management
-  session — `authenticate_staff` refuses the account until TOTP is
-  confirmed (`TotpSetupRequiredError`), and the identity dependencies
-  enforce the same two-factor state on management endpoints (spec §5.8
-  step 3). Keeping the refresh capability means an interrupted setup
-  (closed tab, lost phone) can resume within the refresh window. PAST
-  the refresh window, an account whose TOTP was never confirmed is
-  stranded — login refuses it and setup needs a live session — and only
-  a future admin reset/re-invite flow can recover it; no such tool
-  exists in V1 (deliberate scope cut, not an oversight).
+- **Acceptance opens a complete session.** The returned
+  ``PendingStaffSession`` keeps its legacy shape with
+  ``must_setup_totp=False`` for every role: TOTP 2FA is disabled (owner
+  decision 2026-12-18), so no onboarding step gates management access.
 - **Email is verified-on-acceptance (V1 simplification, documented)**: the
   invitation link was delivered to that address, and only its recipient
   can consume the single-use token, so `email_verified_at` is set at
@@ -49,17 +39,11 @@ Design decisions:
   **recovery codes rest as Argon2id hashes** and are returned exactly
   once. Confirmation requires one valid RFC 6238 code before
   ``confirmed_at`` is set (spec §5.8).
-- **Recovery codes substitute for the TOTP code at staff login exactly
-  once**: the user's unused rows are locked ``FOR UPDATE`` and the match
-  is consumed inside the login transaction, so a replayed code fails
-  atomically.
 - **Failures are uniform where they could enumerate**: unknown/expired/
-  used invitation tokens and wrong password/TOTP/recovery inputs all
-  raise the same ``AUTHENTICATION_REQUIRED``; the unknown-identifier path
-  still burns one Argon2 verify (timing shield). Wrong second-factor
-  attempts are counted via server-side rejection logs; rate limiting is
-  the endpoint limiter's job (staff_router's ``auth:staff-login``
-  bucket), not this service's.
+  used invitation tokens and wrong password inputs all raise the same
+  ``AUTHENTICATION_REQUIRED``; the unknown-identifier path still burns
+  one Argon2 verify (timing shield). Rate limiting is the endpoint
+  limiter's job, not this service's.
 - **Audit events** (`events.py`) are published inside the transaction,
   before commit, through `DomainEventPublisher` (the interim production
   adapter is the log-only `LoggingEventPublisher`; the in-memory
@@ -89,9 +73,9 @@ Design decisions:
 
 Error taxonomy: `BusinessError` with existing registry codes
 (`PERMISSION_DENIED`, `VALIDATION_ERROR`, `AUTHENTICATION_REQUIRED`,
-`ACCOUNT_NOT_ACTIVE`, `USERNAME_ALREADY_EXISTS`); `TotpSetupRequiredError`
-is a module-level exception (like `otp.py`'s taxonomy) because the frozen
-§29 registry has no setup-required code — the router maps it.
+`ACCOUNT_NOT_ACTIVE`, `USERNAME_ALREADY_EXISTS`); the legacy
+`TotpSetupRequiredError` maps to the setup-required registry code but is
+no longer raised by management guards (TOTP 2FA disabled).
 """
 
 from __future__ import annotations
@@ -100,8 +84,7 @@ import contextlib
 import logging
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import Literal
+from datetime import timedelta
 from uuid import UUID
 
 from cryptography.fernet import Fernet
@@ -149,7 +132,6 @@ from app.modules.identity.totp import (
     generate_recovery_codes,
     generate_totp_secret,
     hash_recovery_code,
-    recovery_code_matches,
     verify_totp_code,
 )
 
@@ -704,13 +686,13 @@ class StaffService:
             user_id,
             invitation_id,
         )
-        # V1.1 §2.3: only ADMIN acceptance is a pending-TOTP onboarding
-        # state; a TEACHER's session is complete on acceptance.
+        # TOTP 2FA is disabled (owner decision 2026-12-18): every accepted
+        # staff account gets a complete session immediately.
         return PendingStaffSession(
             user_id=user_id,
             role=role,
             tokens=tokens,
-            must_setup_totp=role is Role.ADMIN,
+            must_setup_totp=False,
         )
 
     async def begin_totp_setup(self, db: AsyncSession, user_id: UUID) -> TotpSetup:
@@ -858,32 +840,20 @@ class StaffService:
         db: AsyncSession,
         identifier: str,
         password: str,
-        totp_code: str,
+        totp_code: str = "",
         *,
         device_cookies: dict[str, str] | None = None,
         remember_device: bool = False,
-        second_factor_policy: Literal["strict", "unified"] = "strict",
     ) -> tuple[SessionTokens | None, str | None, str | None]:
-        """Staff login: verified email + password + valid second factor.
+        """Staff login: verified email + password.
 
-        ``totp_code`` accepts a current RFC 6238 code or one unused
-        recovery code (the documented lockout path; spec §5.6 推荐一次性
-        恢复码). A TEACHER/ADMIN account without a CONFIRMED credential
-        raises `TotpSetupRequiredError` — but only after the password
-        proved correct, so an attacker without it learns nothing. Student
-        accounts answer with the uniform authentication failure (they have
-        no staff second factor by design, and a setup-required signal
-        would leak the account's role).
-
-        V1.1 login iteration item 2: an EMPTY ``totp_code`` plus a valid
-        remembered-device credential bound to this account (any slot in
-        the presented jar — ownership, not the cookie's name, is the
-        proof) completes the login (the 30-day re-login: the cookie IS
-        the second factor, mirroring the email-code ADMIN leg); an
-        empty code without one is the uniform authentication failure.
-        ``remember_device`` mints a fresh cookie on any successful
-        login. Returns ``(tokens, device_cookie, device_slot)`` — the
-        cookie pair is None unless the response should set one.
+        TOTP 2FA is disabled (owner decision 2026-12-18): a correct
+        password opens the session for any ACTIVE staff account. The
+        legacy ``totp_code`` argument and ``device_cookies`` remain in the
+        signature for wire/backward compatibility; a remembered-device
+        cookie is still rotated when present, and ``remember_device``
+        mints a fresh cookie on a successful login. Returns ``(tokens,
+        device_cookie, device_slot)``.
         """
         now = self._clock.now()
         email = identifier.strip().lower()
@@ -918,62 +888,11 @@ class StaffService:
         if user.role == Role.STUDENT:
             raise self._staff_authentication_required()
 
-        # The 30-day re-login leg (V1.1 item 2): an empty second factor
-        # is accepted ONLY when a presented remembered-device credential
-        # resolves to this account — the credential replaces the factor.
-        # Anything else empty is the uniform failure, decided BEFORE the
-        # credential lookup so the setup-required signal never leaks.
-        empty_code = totp_code is None or totp_code.strip() == ""
         cookie_login = False
-        if empty_code:
-            if device_cookies:
-                cookie_login = await device_credentials.any_valid_for(
-                    db, device_cookies, user.id, clock=self._clock
-                )
-            if not cookie_login:
-                # PR-1's unified password form (2026-10-19 spec §3.2,
-                # ``second_factor_policy="unified"``) reshapes ONLY this
-                # arm for the new caller: a TEACHER's password is the
-                # whole auth (§2.3 — no TOTP by design), and an ADMIN's
-                # proven password owes the totp leg — signaled as a
-                # (None, None, None) return for the facade to mint the
-                # pending credential. The legacy "strict" callers keep
-                # the uniform failure byte-for-byte.
-                if second_factor_policy == "unified" and user.role == Role.ADMIN:
-                    return None, None, None
-                if second_factor_policy == "unified" and user.role == Role.TEACHER:
-                    logger.info("staff unified login password-only user_id=%s", user.id)
-                else:
-                    if self._guard is not None:
-                        await self._guard.record_failure(user.id)
-                    logger.info(
-                        "staff second factor rejected user_id=%s "
-                        "reason=empty_code_without_valid_device",
-                        user.id,
-                    )
-                    raise self._staff_authentication_required()
-        else:
-            credential = await db.get(TotpCredential, user.id)
-            if credential is None or credential.confirmed_at is None:
-                raise TotpSetupRequiredError("该账号必须先绑定 TOTP 动态验证码")
-
-            secret = decrypt_totp_secret(self._fernet, credential.secret_encrypted)
-            # The second factor is a current TOTP code, or — as the
-            # documented lockout path — one unused recovery code. Neither
-            # matching is the uniform authentication failure; the
-            # rejection log line below is the server-side count (rate
-            # limiting is the endpoint limiter's job — see the module
-            # docstring).
-            if not verify_totp_code(
-                secret, totp_code, at=now
-            ) and not await self._consume_recovery_code(db, user.id, totp_code, now):
-                if self._guard is not None:
-                    await self._guard.record_failure(user.id)
-                logger.info(
-                    "staff second factor rejected user_id=%s reason=totp_or_recovery",
-                    user.id,
-                )
-                raise self._staff_authentication_required()
+        if device_cookies:
+            cookie_login = await device_credentials.any_valid_for(
+                db, device_cookies, user.id, clock=self._clock
+            )
 
         session_row, tokens = await self._sessions.issue_session(db, user=user, now=now)
         user_id, session_id = user.id, session_row.id
@@ -991,45 +910,11 @@ class StaffService:
         if self._guard is not None:
             await self._guard.reset(user_id)
         logger.info(
-            "staff session opened user_id=%s session_id=%s channel=%s",
+            "staff session opened user_id=%s session_id=%s channel=password",
             user_id,
             session_id,
-            "password+device" if empty_code else "password+totp",
         )
         return tokens, new_cookie, new_slot
-
-    async def _consume_recovery_code(
-        self, db: AsyncSession, user_id: UUID, code: str, now: datetime
-    ) -> bool:
-        """Try ``code`` against the user's unused recovery codes, once.
-
-        The candidate rows are locked ``FOR UPDATE`` so two concurrent
-        logins presenting the same code serialize: the winner marks
-        ``used_at`` inside its transaction, the loser's locked re-read no
-        longer matches ``used_at IS NULL`` and fails. True means consumed.
-        """
-        submitted = code.strip()
-        rows = (
-            await db.scalars(
-                select(RecoveryCode)
-                .where(
-                    RecoveryCode.user_id == user_id,
-                    RecoveryCode.used_at.is_(None),
-                )
-                .with_for_update()
-            )
-        ).all()
-        for row in rows:
-            if recovery_code_matches(submitted, row.code_hash):
-                row.used_at = now
-                await db.flush()
-                logger.info(
-                    "recovery code consumed user_id=%s recovery_code_id=%s",
-                    user_id,
-                    row.id,
-                )
-                return True
-        return False
 
     @staticmethod
     def _normalized_email(value: str) -> str:

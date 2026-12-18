@@ -21,3 +21,4 @@
 | `2026-10-19-unified-login-design.md` | Approved (implemented) | 统一登录页（已上线；登录语义关联 active amendments） |
 | `2026-10-23-simplification-design.md` | Approved (implemented) | 简化批（已上线；关联 V1 spec §6.2/§10.1/§12） |
 | `2026-10-29-load-testing-design.md` | Approved (implemented) | 压测设计与容量证据（ADR 0001 / capacity report） |
+| `2026-12-18-auth-simplification-amendment.md` | Active amendment | 关闭 TOTP 2FA（所有员工单因子直接登录）；关闭注册审批（新注册直接 ACTIVE，迁移 0049 激活存量待审） |

@@ -137,7 +137,7 @@
     "/api/v1/auth/mobile-code/register": {
       "post": {
         "summary": "Register By Mobile Code",
-        "description": "Trade the entry proof for a PENDING_APPROVAL account with the\nphone bound — and land LOGGED IN (the register-ends-logged-in\nsemantics, the {user, tokens} envelope the classic door answers).",
+        "description": "Trade the entry proof for an ACTIVE account with the phone bound\n— and land LOGGED IN (the register-ends-logged-in semantics, the\n{user, tokens} envelope the classic door answers; registration\napproval is disabled, owner decision 2026-12-18).",
         "operationId": "register_by_mobile_code_api_v1_auth_mobile_code_register_post",
         "requestBody": {
           "content": {
@@ -176,7 +176,7 @@
     "/api/v1/auth/login": {
       "post": {
         "summary": "Login",
-        "description": "Student or staff password login — BOTH forms (2026-10-19 §3.2).\n\nLegacy: {username, password} answers the flat TokenPairResponse\n(unchanged bytes; the retirement PR removes it). Unified:\n{identifier, password, remember_device?} answers the discriminated\nunion — a phone/student-number reaches the student flow (phone\nfirst), an email reaches the staff flow with the remembered-cookie\nhonoring preserved; an ADMIN without one answers totp_required and\nthe totp leg completes at /auth/challenge/totp.\n\nPR-3 (2026-10-19 spec §3.2/§3.3): the legacy {username, password}\nform is RETIRED — the unified identifier form is the only shape.",
+        "description": "Student or staff password login (2026-10-19 §3.2 unified form).\n\n{identifier, password, remember_device?} answers the discriminated\nunion — a phone/student-number reaches the student flow (phone\nfirst), an email reaches the staff flow with the remembered-cookie\nhonoring preserved. TOTP 2FA is disabled (owner decision\n2026-12-18), so every staff role answers authenticated directly;\nthe legacy {username, password} form stays retired.",
         "operationId": "login_api_v1_auth_login_post",
         "requestBody": {
           "content": {
@@ -250,7 +250,7 @@
     "/api/v1/auth/challenge/verify": {
       "post": {
         "summary": "Unified Challenge Verify",
-        "description": "The code leg (or, with BOTH fields empty, the remembered-cookie\nsingle-factor leg): the discriminated union answers authenticated /\ntotp_required / unregistered — ``status`` is the only judgment\nmember. Wrong or expired or exhausted codes answer the single\nCHALLENGE_CODE_INVALID. On the empty-body leg ``target`` names the\nslot handle from the probe's ``remembered[]`` entry — the popover\npick; omitted takes the most recent slot.",
+        "description": "The code leg (or, with BOTH fields empty, the remembered-cookie\nsingle-factor leg): the discriminated union answers authenticated /\nunregistered (and the legacy totp_required, no longer emitted now\nthat TOTP 2FA is disabled — owner decision 2026-12-18) —\n``status`` is the only judgment member. Wrong or expired or\nexhausted codes answer the single CHALLENGE_CODE_INVALID. On the\nempty-body leg ``target`` names the slot handle from the probe's\n``remembered[]`` entry — the popover pick; omitted takes the most\nrecent slot.",
         "operationId": "unified_challenge_verify_api_v1_auth_challenge_verify_post",
         "requestBody": {
           "content": {
@@ -287,7 +287,7 @@
     "/api/v1/auth/challenge/totp": {
       "post": {
         "summary": "Unified Challenge Totp",
-        "description": "The ADMIN second factor — ONE endpoint over BOTH pending domains\n(email-login and staff-mobile; a wrong-domain probe burns nothing).\nTransport-peer rate-limited (interfaces.md: the 6-digit factor under\nonline brute force is the login limiter's job; the per-credential\ncaps stay underneath).",
+        "description": "Legacy ADMIN second factor — ONE endpoint over BOTH pending\ndomains (dormant: TOTP 2FA is disabled, owner decision 2026-12-18,\nso no login mints a pending token; kept for backward compatibility).\nTransport-peer rate-limited.",
         "operationId": "unified_challenge_totp_api_v1_auth_challenge_totp_post",
         "requestBody": {
           "content": {
@@ -1069,7 +1069,7 @@
     "/api/v1/auth/staff/invitations/accept": {
       "post": {
         "summary": "Accept Staff Invitation",
-        "description": "Trade the single-use invitation token for a staff session.\n\nV1.1 §2.3: a TEACHER acceptance is a COMPLETE login (optional\npassword, no TOTP onboarding — ``totp_required: false``); an ADMIN\nacceptance is the V1 pending-TOTP onboarding session\n(``totp_required: true``; management endpoints stay closed until 2FA\nis confirmed). The accept writes its durable audit row inside the\nservice's transaction, carrying this request's correlation pair\n(§30).",
+        "description": "Trade the single-use invitation token for a staff session.\n\nEvery role receives a COMPLETE login (``totp_required: false``; TOTP\n2FA is disabled, owner decision 2026-12-18): a TEACHER's password is\noptional, an ADMIN's is mandatory. The accept writes its durable\naudit row inside the service's transaction, carrying this request's\ncorrelation pair (§30).",
         "operationId": "accept_staff_invitation_api_v1_auth_staff_invitations_accept_post",
         "requestBody": {
           "content": {
@@ -1108,7 +1108,7 @@
     "/api/v1/staff/totp/begin": {
       "post": {
         "summary": "Begin Totp Setup",
-        "description": "Generate (or rotate) the pending TOTP secret; displayed once (§5.8).",
+        "description": "Legacy optional TOTP enrollment: generate or rotate the secret\n\nDormant: TOTP 2FA is disabled (owner decision 2026-12-18).",
         "operationId": "begin_totp_setup_api_v1_staff_totp_begin_post",
         "responses": {
           "200": {
@@ -1132,7 +1132,7 @@
     "/api/v1/staff/totp/confirm": {
       "post": {
         "summary": "Confirm Totp Setup",
-        "description": "Confirm with one valid code; recovery codes shown exactly once.",
+        "description": "Legacy optional TOTP enrollment: confirm with one valid code.\n\nDormant: TOTP 2FA is disabled (owner decision 2026-12-18).",
         "operationId": "confirm_totp_setup_api_v1_staff_totp_confirm_post",
         "requestBody": {
           "content": {
@@ -18683,7 +18683,7 @@
           "totp_required"
         ],
         "title": "StaffSessionResponse",
-        "description": "A staff session plus the onboarding branch flag (V1.1 §2.3).\n\n``totp_required`` tells the client which screen follows: the ADMIN\npending-TOTP onboarding (True — the tokens are a real session\nconfined to finishing 2FA setup) or a complete login (False)."
+        "description": "A staff session plus the legacy onboarding branch flag (V1.1 §2.3).\n\n``totp_required`` is always False now (TOTP 2FA is disabled, owner\ndecision 2026-12-18) — kept so older clients keep parsing the\nresponse; every accepted invitation is a complete login."
       },
       "SubmissionPublic": {
         "properties": {
@@ -20564,7 +20564,7 @@
           "csrf_token"
         ],
         "title": "TokenPairResponse",
-        "description": "One issued session (spec §5.6) — cookie-only refresh delivery.\n\nThe long-lived refresh token NEVER rides in the body:\nit travels exclusively in the HttpOnly refresh cookie the response\nsets, so a JSON body (loggers, proxies, XSS-readable storage) can\nnever leak a live refresh credential. The body's ``access_token`` is\nthe short-lived JWT — including the ``must_setup_totp`` pending staff\nsession's, which is deliberate: it is not the long-lived credential\nand confined-by-construction to the TOTP setup endpoints.\n``csrf_token`` mirrors the non-HttpOnly CSRF cookie so scripted\nclients can echo it without parsing ``Set-Cookie``."
+        "description": "One issued session (spec §5.6) — cookie-only refresh delivery.\n\nThe long-lived refresh token NEVER rides in the body:\nit travels exclusively in the HttpOnly refresh cookie the response\nsets, so a JSON body (loggers, proxies, XSS-readable storage) can\nnever leak a live refresh credential. The body's ``access_token`` is\nthe short-lived JWT.\n``csrf_token`` mirrors the non-HttpOnly CSRF cookie so scripted\nclients can echo it without parsing ``Set-Cookie``."
       },
       "TotpConfirmRequest": {
         "properties": {
@@ -20655,7 +20655,7 @@
           "totp_code"
         ],
         "title": "UnifiedChallengeTotpRequest",
-        "description": "Finish the ADMIN second factor (spec §3.1). The field is\n``totp_code`` — the spec's own name; the legacy family's ``code``\nspelling retires with PR-3."
+        "description": "Legacy ADMIN second factor completion (spec §3.1; TOTP 2FA is\ndisabled, owner decision 2026-12-18, so this is dormant). The field\nis ``totp_code`` — the spec's own name; the legacy family's ``code``\nspelling retires with PR-3."
       },
       "UnifiedChallengeVerifyRequest": {
         "properties": {

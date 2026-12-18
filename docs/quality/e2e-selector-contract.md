@@ -19,8 +19,8 @@
 > (plan Task 1b cadence).
 
 Sources: `frontend/e2e/*.spec.ts` (auth, community, notifications,
-rewards-ranking, staff-auth, staff-totp-race, submission, task-claim,
-teacher, admin, visual-capture) — the original Task 1b inventory. Specs
+rewards-ranking, staff-auth, submission, task-claim, teacher, admin,
+visual-capture) — the original Task 1b inventory. Specs
 added since are not re-listed here; each lands its own entries per the
 AGENTS.md test-artifacts manifest, and the A/B tables are the
 authoritative record.
@@ -33,7 +33,7 @@ authoritative record.
 |---|---|
 | 账号 / 验证码 | the unified login's code form (the band rides the PLACEHOLDER: 请输入手机号或邮箱 — the 2026-10-20 refinement) |
 | 账号 / 密码 | the unified login's password expansion (placeholder 请输入手机号、邮箱、学号 — three-state incl 学号) |
-| 动态验证码 | the unified login's TOTP leg (layer 2a, testid `unified-login-totp-leg`) |
+| 动态验证码 | the unified login's dormant TOTP leg (layer 2a, testid `unified-login-totp-leg`; TOTP 2FA disabled 2026-12-18, kept for backward compatibility) |
 | 设置密码 / 确认密码 / 设置密码并继续 | register, staff invite activation |
 | 昵称 / 手机号 | register, profile binding |
 | 受邀人邮箱 / 角色 / 创建邀请 / 复制邀请链接 | admin staff invitations (`/admin/invitations`; the one-time issuance surface) |
@@ -62,14 +62,14 @@ now on /auth/challenge/remembered + the empty-body verify) ·
 重新发送 cooldown appears only after it, layer 2's condition) ·
 使用密码登录 / 使用验证码登录 (the unified login's weak link — the
 password expansion's disclosure control, aria-expanded) ·
-完成登录 (the unified login's TOTP leg, layer 2a) ·
+完成登录 (the unified login's dormant TOTP leg, layer 2a; TOTP disabled 2026-12-18) ·
 发送验证码 / 绑定手机号 / 更换手机号 (the staff phone-binding flow,
 PhoneBindSection) ·
 代重置密码 / 踢出全部会话 / 提升为管理员 / 降级为教师 / 批量停用 / 批量恢复 /
 确认执行 / 撤销 / 确认撤销 / 重发 (Wave 2a's admin power-pack: the user-detail
 actions, the batch verbs, and the invitation lifecycle panel)
 
-Checkboxes: 30 天内免登录 (the code form, the 2026-10-20 owner copy) · 记住此设备 30 天 — the password/totp seats ·
+Checkboxes: 30 天内免登录 (the code form, the 2026-10-20 owner copy) · 记住此设备 30 天（本机可一键继续） — the password seat ·
 提前 24 小时提醒 / 提前 4 小时提醒 / 短信 / 邮件 / 站内通知 (the advanced
 notification policy; OFF by default per the 2026-10-23 spec §3.1)
 
@@ -85,11 +85,9 @@ without a code; the mask plays no part, it collides across accounts —
 the 2026-10-24 slot-matching contract) ·
 （等 N 个） (the banner's multi-account note, component-level — not
 e2e-asserted; the banner's zero-cookie face is what the baselines hold) · (the
-code form's copy is audience-neutral; the password expansion's notes the
-totp audience; the TOTP leg is where the meaning LIVES — the 2026-10-15
-terminal ruling: the flag is sent whenever checked and the backend
-routes it by audience, STUDENT verify honoring it, staff arms ignoring
-it, the ADMIN totp leg issuing the cookie).
+code form's copy is audience-neutral; the checkbox sends remember_device
+whenever checked and the backend issues/rotates the cq_dev slot cookie;
+TOTP 2FA is disabled (2026-12-18) so every role completes directly).
 
 Links: 未读 · 热门 · 最新 · 全部 · 总榜 · 今日榜 · 本月榜 · 去登录 ·
 前往员工登录 · 返回教师工作台 · 返回任务管理
@@ -97,7 +95,7 @@ Links: 未读 · 热门 · 最新 · 全部 · 总榜 · 今日榜 · 本月榜 
 Headings (`getByRole("heading")`): 登录 CampusQuest · 通知 · 确认兑换 ·
 兑换申请已提交 · 审核提交 · 举报已提交
 
-List: 恢复代码 (staff TOTP recovery codes)
+List: 恢复代码 (dormant staff TOTP recovery codes; TOTP disabled 2026-12-18)
 
 ### Dialog semantics (`aria-labelledby`)
 
@@ -145,7 +143,7 @@ owner-approved product decision — never "to fit the new DOM".
 
 ### data-testid
 
-`totp-secret` · `totp-uri` (staff TOTP setup).
+`totp-secret` · `totp-uri` (dormant staff TOTP setup; TOTP disabled 2026-12-18).
 
 ## B. Structural locators (equal-strength replacement allowed)
 

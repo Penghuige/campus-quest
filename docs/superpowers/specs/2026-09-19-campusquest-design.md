@@ -27,7 +27,7 @@ CampusQuest 是一个面向本科生的校园众包任务平台。V1 重点服�
 
 核心闭环：
 
-1. 本科生通过学号 + 手机号 + 短信验证码注册（进入 PENDING_APPROVAL，管理员审批后 ACTIVE；2026-10-16 认证扩展 II 起学号白名单已退役）。
+1. 本科生通过学号 + 手机号 + 短信验证码注册（2026-10-16 认证扩展 II 起学号白名单已退役；2026-12-18 认证简化修订起注册直接 ACTIVE，关闭注册审批）。
 2. 教师创建 Task，并提前导入多个互不重复的 Assignment。
 3. 学生领取 Task 时，由系统随机分配一个可用 Assignment，不允许自行挑选关键词。
 4. 学生在截止时间前提交 CSV、XLSX 或 SQLite 文件。
@@ -291,9 +291,8 @@ Student 强制绑定手机号。
 
 Teacher/Admin（按 V1.1 认证口径修订）：
 
-- Admin：MUST 强制启用 TOTP 2FA + 一次性恢复码，未完成绑定前不得进入管理后台。
-- Teacher：采用已验证邮箱验证码（或密码）登录，TOTP 为可选安全增强，不作为首次登录的强制阻塞门槛。
-- 后台支持额外 IP/VPN 白名单策略，但 IP 白名单不能替代正常认证与 Admin 2FA。
+- Admin 与 Teacher：采用已验证邮箱验证码或密码登录（2026-12-18 认证简化修订关闭 TOTP 2FA：所有员工角色单因子直接登录；TOTP 端点与代码暂留休眠）。
+- 后台支持额外 IP/VPN 白名单策略，但 IP 白名单不能替代正常认证。
 
 ### 5.7 User 状态
 
@@ -323,8 +322,8 @@ V1 推荐：
 
 1. Admin 在后台创建 Staff 邀请。
 2. Staff 通过一次性、短时有效邀请链接设置密码。
-3. Admin 账号首次登录必须绑定并启用 TOTP 2FA，未完成前不能进入管理后台；Teacher 账号可按需可选绑定 TOTP。
-4. Recovery Code 只在启用 2FA 时展示一次，服务端仅保存 hash。
+3. （2026-12-18 认证简化修订关闭 TOTP 2FA）Admin 与 Teacher 接受邀请后即获得完整会话，不再要求绑定 TOTP；遗留 TOTP 设置端点休眠。
+4. （休眠遗留）Recovery Code 只在启用 2FA 时展示一次，服务端仅保存 hash。
 5. Admin 账号的创建、角色提升、角色撤销都必须写 AuditLog。
 
 Staff 的登录标识可以使用独立 username 或 verified email，但不得假冒 Student 学号身份。实现计划必须统一一种 Staff 登录方式，不能让不同页面各自解释。

@@ -14,8 +14,9 @@ Design decisions:
   by ``phone_e164`` (globally unique by constraint). Only an
   ACTIVE/PENDING_APPROVAL STUDENT receives codes — any other shape is
   the silent no-op, same 202, nothing stored or sent.
-- **PENDING_APPROVAL logs in** (spec §2): the freeze is per-acting
-  surface; the session itself is browsing-grade.
+- **PENDING_APPROVAL logs in** (spec §2): legacy pending accounts
+  still browse; registration now lands ACTIVE directly (approval
+  disabled, owner decision 2026-12-18).
 - The code exists in two places only: the SMS send call and the
   recipient's handset. Never logged; masked phone in every log line.
 """
@@ -389,16 +390,17 @@ class MobileLoginService:
         password: str | None = None,
         nickname: str | None = None,
     ) -> User:
-        """Trade the ENTRY proof for a PENDING_APPROVAL account with the
-        phone bound (the queue-jump batch).
+        """Trade the ENTRY proof for an ACTIVE student account with the
+        phone bound (the queue-jump batch; registration approval is
+        disabled by owner decision 2026-12-18).
 
         The proof is single-use (GETDEL): a replay answers the uniform
         MOBILE_CODE_INVALID. The student number carries the classic
         register validations (band/normalization) and the database's
-        unique indexes adjudicate any race; the account lands in
-        PENDING_APPROVAL exactly like the /auth/register door. The
-        session mint rides the CALLER (the router composes the
-        register-ends-logged-in response)."""
+        unique indexes adjudicate any race; the account lands in ACTIVE
+        exactly like the /auth/register door. The session mint rides the
+        CALLER (the router composes the register-ends-logged-in
+        response)."""
         from sqlalchemy.exc import IntegrityError
 
         from app.core.error_codes import ErrorCode as _ErrorCode
@@ -437,7 +439,7 @@ class MobileLoginService:
             nickname=nickname_value,
             phone_e164=phone,
             role=_Role.STUDENT,
-            status=_Status.PENDING_APPROVAL,
+            status=_Status.ACTIVE,
         )
         db.add(user)
         try:
@@ -625,15 +627,8 @@ class MobileLoginService:
         await db.flush()
         await self._guard.reset(user.id)
 
-        if Role(user.role) is Role.ADMIN:
-            pending_token = secrets.token_urlsafe(32)
-            await self._redis.set(
-                _staff_pending_key(_hash_text(pending_token)),
-                str(user.id),
-                ex=STAFF_PENDING_TTL_SECONDS,
-            )
-            logger.info("staff mobile login pending totp user_id=%s", user.id)
-            return StaffMobileCodeOutcome(pending_token=pending_token)
+        # TOTP 2FA is disabled (owner decision 2026-12-18): TEACHER and
+        # ADMIN both complete on the SMS code alone.
         return await self._staff_login_succeeded(
             db,
             user,

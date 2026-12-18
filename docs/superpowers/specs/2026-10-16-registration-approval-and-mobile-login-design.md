@@ -3,6 +3,7 @@
 > Status: Implemented — active amendment (deployed; supersedes V1 spec §5.1 whitelist, §5.2 registration, §5.6 student login, §5.7 state machine, §37.4A, §38.1, §45 #1)
 > Date: 2026-10-16 · Amends: spec §5（注册/登录/状态机）；关联 2026-10-15-v1.1 spec §2
 > Owner decisions (2026-10-16): 审批前可登录但功能冻结 · 手机号即登录名 · 学生不用邮箱码 · 教师免 TOTP（现状）管理员保留双因子
+> 2026-12-18 修订：`2026-12-18-auth-simplification-amendment.md` 关闭注册审批（新注册直接 ACTIVE，存量待审由迁移 0049 激活）并关闭 TOTP 2FA；本文件 §1/§2 的待审创建路径与审批前置语义被覆盖，审批接口/冻结守卫仅保留兼容。
 
 ## 0. 变更总览
 

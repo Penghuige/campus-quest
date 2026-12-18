@@ -4,6 +4,7 @@
 - **取代**：#113 员工页两通道改版（PR 关闭 superseded，组件工作延续复用）
 - **吸收**：#73 学生密码双标识（先手机后学号）、#74 员工统一验证码通道——两批后端半并入本批
 - **关联**：`2026-10-15-v1.1-experience-and-administration-design.md` §5.6（登录通道语义保持）；`2026-10-16-registration-approval-and-mobile-login-design.md`（发码即入口/手机码登录，语义保持）
+- **2026-12-18 修订**：`2026-12-18-auth-simplification-amendment.md` 关闭 TOTP 2FA——所有角色 verify/login 直接 authenticated，`totp_required` 不再出现，TOTP 腿与 `/auth/challenge/totp` 保留为休眠端点。
 
 ## 1. 背景与目标
 

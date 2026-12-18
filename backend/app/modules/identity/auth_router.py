@@ -195,9 +195,10 @@ async def register_by_mobile_code(
     settings: AppSettings,
     db: DbSession,
 ) -> RegisterResponse:
-    """Trade the entry proof for a PENDING_APPROVAL account with the
-    phone bound — and land LOGGED IN (the register-ends-logged-in
-    semantics, the {user, tokens} envelope the classic door answers)."""
+    """Trade the entry proof for an ACTIVE account with the phone bound
+    — and land LOGGED IN (the register-ends-logged-in semantics, the
+    {user, tokens} envelope the classic door answers; registration
+    approval is disabled, owner decision 2026-12-18)."""
     user = await mobile_login.register_by_phone(
         db,
         register_token=body.register_token,
@@ -224,18 +225,14 @@ async def login(
     limiter: LimiterDep,
     db: DbSession,
 ) -> TokenPairResponse | UnifiedAuthOutcome:
-    """Student or staff password login — BOTH forms (2026-10-19 §3.2).
+    """Student or staff password login (2026-10-19 §3.2 unified form).
 
-    Legacy: {username, password} answers the flat TokenPairResponse
-    (unchanged bytes; the retirement PR removes it). Unified:
     {identifier, password, remember_device?} answers the discriminated
     union — a phone/student-number reaches the student flow (phone
     first), an email reaches the staff flow with the remembered-cookie
-    honoring preserved; an ADMIN without one answers totp_required and
-    the totp leg completes at /auth/challenge/totp.
-
-    PR-3 (2026-10-19 spec §3.2/§3.3): the legacy {username, password}
-    form is RETIRED — the unified identifier form is the only shape."""
+    honoring preserved. TOTP 2FA is disabled (owner decision
+    2026-12-18), so every staff role answers authenticated directly;
+    the legacy {username, password} form stays retired."""
     identity = (body.identifier or "").strip()
     # Two layers (hardening A-1): per identity and per transport peer.
     await _enforce_rate_limit(
@@ -323,11 +320,13 @@ async def unified_challenge_verify(
 ) -> UnifiedAuthOutcome:
     """The code leg (or, with BOTH fields empty, the remembered-cookie
     single-factor leg): the discriminated union answers authenticated /
-    totp_required / unregistered — ``status`` is the only judgment
-    member. Wrong or expired or exhausted codes answer the single
-    CHALLENGE_CODE_INVALID. On the empty-body leg ``target`` names the
-    slot handle from the probe's ``remembered[]`` entry — the popover
-    pick; omitted takes the most recent slot."""
+    unregistered (and the legacy totp_required, no longer emitted now
+    that TOTP 2FA is disabled — owner decision 2026-12-18) —
+    ``status`` is the only judgment member. Wrong or expired or
+    exhausted codes answer the single CHALLENGE_CODE_INVALID. On the
+    empty-body leg ``target`` names the slot handle from the probe's
+    ``remembered[]`` entry — the popover pick; omitted takes the most
+    recent slot."""
     outcome = await unified.verify(
         db,
         identifier=body.identifier,
@@ -350,11 +349,10 @@ async def unified_challenge_totp(
     limiter: LimiterDep,
     db: DbSession,
 ) -> UnifiedAuthOutcome:
-    """The ADMIN second factor — ONE endpoint over BOTH pending domains
-    (email-login and staff-mobile; a wrong-domain probe burns nothing).
-    Transport-peer rate-limited (interfaces.md: the 6-digit factor under
-    online brute force is the login limiter's job; the per-credential
-    caps stay underneath)."""
+    """Legacy ADMIN second factor — ONE endpoint over BOTH pending
+    domains (dormant: TOTP 2FA is disabled, owner decision 2026-12-18,
+    so no login mints a pending token; kept for backward compatibility).
+    Transport-peer rate-limited."""
     await _enforce_rate_limit(
         limiter,
         "auth:challenge-totp",

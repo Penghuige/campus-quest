@@ -488,7 +488,7 @@ final pass in plan Task 11) uses:
 ### Auth
 - student login/register;
 - staff login;
-- TOTP setup;
+- TOTP setup (dormant since TOTP 2FA disabled, 2026-12-18);
 - mobile.
 
 For each key screen inspect:

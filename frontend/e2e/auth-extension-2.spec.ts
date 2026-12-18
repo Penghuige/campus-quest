@@ -1,9 +1,10 @@
 /**
  * Auth extension II e2e (spec 2026-10-16 §1-§5 + the 2026-10-17
  * login-iteration batch ④③) — runs against the MERGED backend (the
- * register/mobile-code/approval endpoints). The register→banner→
- * approve→unlock chain and the mobile-code login family including the
- * remembered-device banner.
+ * register/mobile-code endpoints). Registration now lands ACTIVE
+ * (approval disabled, owner decision 2026-12-18); this spec pins the
+ * straight-in active experience and the mobile-code login family
+ * including the remembered-device banner.
  *
  * Contract-first: drafted against the backend session's confirmed
  * answers (mobile-code 202-always; verify = full login for students;
@@ -15,7 +16,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { ensureStudentLogin, staffLogin } from "./fixtures";
+import { staffLogin } from "./fixtures";
 
 const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
@@ -95,50 +96,31 @@ async function registerThroughUi(
   }
   await page.getByRole("button", { name: "注册", exact: true }).click();
   // ④ (owner feedback 2026-10-17): the register response's {user,
-  // tokens} envelope IS the login — straight onto the student home
-  // (PENDING_APPROVAL browse-frozen surface), never a login-page round
-  // trip. 15s: the first hit on "/" pays the dev server's cold compile.
+  // tokens} envelope IS the login — straight onto the student home,
+  // never a login-page round trip. 15s: the first hit on "/" pays the
+  // dev server's cold compile.
   await expect(page).toHaveURL(new RegExp(`${BASE_URL}/$`), { timeout: 15_000 });
   return { number: studentNumber, phone, password };
 }
 
-test.describe("the register → approval → unlock chain (spec §1/§2/§5)", () => {
-  test("register without a password → straight in → banner → admin approves → frozen surface unlocks", async ({
+test.describe("the register → active account chain (spec §1/§2/§5)", () => {
+  test("register without a password → straight in as an ACTIVE account with no pending banner", async ({
     page,
   }) => {
     const { phone } = await registerThroughUi(page, { withPassword: false });
 
-    // ④ straight-in: the registration's tokens opened the session —
-    // the PENDING banner greets the landing itself, no login round
-    // trip (the URL assertion inside registerThroughUi is ④'s pin).
-    await expect(page.getByText("账号待管理员审核。")).toBeVisible();
-
-    // A frozen action answers the typed copy (the claim button is the
-    // canonical acting surface on the square).
-    await page.goto(`${BASE_URL}/tasks`);
-    await expect(page.getByText("账号待管理员审核。")).toBeVisible();
-
-    // The admin approves through the queue; the student's banner is
-    // gone on the next load and the frozen copy with it.
-    await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
-    await page.goto(`${BASE_URL}/admin/approvals`);
-    const row = page.locator("tr", { hasText: `+86****${phone.slice(-4)}` });
-    await expect(row).toBeVisible();
-    await row.getByRole("button", { name: "通过" }).click();
-    await expect(row).toHaveCount(0);
-
-    await ensureStudentLogin(page); // the seeded student: the square is open
+    // ④ straight-in: the registration's tokens opened the session and
+    // the account is immediately ACTIVE — no pending banner, no
+    // admin approval step.
     await expect(page.getByText("账号待管理员审核。")).toHaveCount(0);
-  });
 
-  test("reject with a reason removes the student from the queue", async ({ page }) => {
-    const { phone } = await registerThroughUi(page, { withPassword: false });
+    await page.goto(`${BASE_URL}/tasks`);
+    await expect(page.getByText("账号待管理员审核。")).toHaveCount(0);
+
+    // The admin approvals queue does not receive the new account.
     await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
     await page.goto(`${BASE_URL}/admin/approvals`);
     const row = page.locator("tr", { hasText: `+86****${phone.slice(-4)}` });
-    await row.getByRole("button", { name: "拒绝" }).click();
-    await page.getByLabel(/拒绝理由/).fill("端到端拒绝用例");
-    await page.getByRole("button", { name: "确认拒绝" }).click();
     await expect(row).toHaveCount(0);
   });
 });

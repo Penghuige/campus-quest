@@ -64,9 +64,10 @@ class IdentityService:
         uniqueness check, and the insert flushes inside the transaction so
         ``uq_users_username`` / ``uq_users_phone_e164`` decide any race.
 
-        The account lands in PENDING_APPROVAL (spec 2026-10-16 §2): login
-        and browsing are open; every acting surface stays frozen until an
-        admin approves.
+        The account lands in ACTIVE (owner decision 2026-12-18: registration
+        approval is disabled — new students can use the product
+        immediately; migration 0049 activates existing PENDING_APPROVAL
+        rows, and the legacy approval machinery remains for compatibility).
         """
         student_number = self._validated_student_number(command.student_number)
         # Blank nickname defaults to the student number; a supplied one
@@ -108,7 +109,7 @@ class IdentityService:
             nickname=nickname,
             phone_e164=verified_phone.phone_e164,
             role=Role.STUDENT,
-            status=UserStatus.PENDING_APPROVAL,
+            status=UserStatus.ACTIVE,
         )
         session.add(user)
         try:

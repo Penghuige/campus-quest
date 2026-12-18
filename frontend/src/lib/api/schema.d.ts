@@ -86,9 +86,10 @@ export interface paths {
         put?: never;
         /**
          * Register By Mobile Code
-         * @description Trade the entry proof for a PENDING_APPROVAL account with the
-         *     phone bound — and land LOGGED IN (the register-ends-logged-in
-         *     semantics, the {user, tokens} envelope the classic door answers).
+         * @description Trade the entry proof for an ACTIVE account with the phone bound
+         *     — and land LOGGED IN (the register-ends-logged-in semantics, the
+         *     {user, tokens} envelope the classic door answers; registration
+         *     approval is disabled, owner decision 2026-12-18).
          */
         post: operations["register_by_mobile_code_api_v1_auth_mobile_code_register_post"];
         delete?: never;
@@ -108,18 +109,14 @@ export interface paths {
         put?: never;
         /**
          * Login
-         * @description Student or staff password login — BOTH forms (2026-10-19 §3.2).
+         * @description Student or staff password login (2026-10-19 §3.2 unified form).
          *
-         *     Legacy: {username, password} answers the flat TokenPairResponse
-         *     (unchanged bytes; the retirement PR removes it). Unified:
          *     {identifier, password, remember_device?} answers the discriminated
          *     union — a phone/student-number reaches the student flow (phone
          *     first), an email reaches the staff flow with the remembered-cookie
-         *     honoring preserved; an ADMIN without one answers totp_required and
-         *     the totp leg completes at /auth/challenge/totp.
-         *
-         *     PR-3 (2026-10-19 spec §3.2/§3.3): the legacy {username, password}
-         *     form is RETIRED — the unified identifier form is the only shape.
+         *     honoring preserved. TOTP 2FA is disabled (owner decision
+         *     2026-12-18), so every staff role answers authenticated directly;
+         *     the legacy {username, password} form stays retired.
          */
         post: operations["login_api_v1_auth_login_post"];
         delete?: never;
@@ -165,11 +162,13 @@ export interface paths {
          * Unified Challenge Verify
          * @description The code leg (or, with BOTH fields empty, the remembered-cookie
          *     single-factor leg): the discriminated union answers authenticated /
-         *     totp_required / unregistered — ``status`` is the only judgment
-         *     member. Wrong or expired or exhausted codes answer the single
-         *     CHALLENGE_CODE_INVALID. On the empty-body leg ``target`` names the
-         *     slot handle from the probe's ``remembered[]`` entry — the popover
-         *     pick; omitted takes the most recent slot.
+         *     unregistered (and the legacy totp_required, no longer emitted now
+         *     that TOTP 2FA is disabled — owner decision 2026-12-18) —
+         *     ``status`` is the only judgment member. Wrong or expired or
+         *     exhausted codes answer the single CHALLENGE_CODE_INVALID. On the
+         *     empty-body leg ``target`` names the slot handle from the probe's
+         *     ``remembered[]`` entry — the popover pick; omitted takes the most
+         *     recent slot.
          */
         post: operations["unified_challenge_verify_api_v1_auth_challenge_verify_post"];
         delete?: never;
@@ -189,11 +188,10 @@ export interface paths {
         put?: never;
         /**
          * Unified Challenge Totp
-         * @description The ADMIN second factor — ONE endpoint over BOTH pending domains
-         *     (email-login and staff-mobile; a wrong-domain probe burns nothing).
-         *     Transport-peer rate-limited (interfaces.md: the 6-digit factor under
-         *     online brute force is the login limiter's job; the per-credential
-         *     caps stay underneath).
+         * @description Legacy ADMIN second factor — ONE endpoint over BOTH pending
+         *     domains (dormant: TOTP 2FA is disabled, owner decision 2026-12-18,
+         *     so no login mints a pending token; kept for backward compatibility).
+         *     Transport-peer rate-limited.
          */
         post: operations["unified_challenge_totp_api_v1_auth_challenge_totp_post"];
         delete?: never;
@@ -640,13 +638,11 @@ export interface paths {
          * Accept Staff Invitation
          * @description Trade the single-use invitation token for a staff session.
          *
-         *     V1.1 §2.3: a TEACHER acceptance is a COMPLETE login (optional
-         *     password, no TOTP onboarding — ``totp_required: false``); an ADMIN
-         *     acceptance is the V1 pending-TOTP onboarding session
-         *     (``totp_required: true``; management endpoints stay closed until 2FA
-         *     is confirmed). The accept writes its durable audit row inside the
-         *     service's transaction, carrying this request's correlation pair
-         *     (§30).
+         *     Every role receives a COMPLETE login (``totp_required: false``; TOTP
+         *     2FA is disabled, owner decision 2026-12-18): a TEACHER's password is
+         *     optional, an ADMIN's is mandatory. The accept writes its durable
+         *     audit row inside the service's transaction, carrying this request's
+         *     correlation pair (§30).
          */
         post: operations["accept_staff_invitation_api_v1_auth_staff_invitations_accept_post"];
         delete?: never;
@@ -666,7 +662,9 @@ export interface paths {
         put?: never;
         /**
          * Begin Totp Setup
-         * @description Generate (or rotate) the pending TOTP secret; displayed once (§5.8).
+         * @description Legacy optional TOTP enrollment: generate or rotate the secret
+         *
+         *     Dormant: TOTP 2FA is disabled (owner decision 2026-12-18).
          */
         post: operations["begin_totp_setup_api_v1_staff_totp_begin_post"];
         delete?: never;
@@ -686,7 +684,9 @@ export interface paths {
         put?: never;
         /**
          * Confirm Totp Setup
-         * @description Confirm with one valid code; recovery codes shown exactly once.
+         * @description Legacy optional TOTP enrollment: confirm with one valid code.
+         *
+         *     Dormant: TOTP 2FA is disabled (owner decision 2026-12-18).
          */
         post: operations["confirm_totp_setup_api_v1_staff_totp_confirm_post"];
         delete?: never;
@@ -7401,11 +7401,11 @@ export interface components {
         };
         /**
          * StaffSessionResponse
-         * @description A staff session plus the onboarding branch flag (V1.1 §2.3).
+         * @description A staff session plus the legacy onboarding branch flag (V1.1 §2.3).
          *
-         *     ``totp_required`` tells the client which screen follows: the ADMIN
-         *     pending-TOTP onboarding (True — the tokens are a real session
-         *     confined to finishing 2FA setup) or a complete login (False).
+         *     ``totp_required`` is always False now (TOTP 2FA is disabled, owner
+         *     decision 2026-12-18) — kept so older clients keep parsing the
+         *     response; every accepted invitation is a complete login.
          */
         StaffSessionResponse: {
             /** Access Token */
@@ -8168,9 +8168,7 @@ export interface components {
          *     it travels exclusively in the HttpOnly refresh cookie the response
          *     sets, so a JSON body (loggers, proxies, XSS-readable storage) can
          *     never leak a live refresh credential. The body's ``access_token`` is
-         *     the short-lived JWT — including the ``must_setup_totp`` pending staff
-         *     session's, which is deliberate: it is not the long-lived credential
-         *     and confined-by-construction to the TOTP setup endpoints.
+         *     the short-lived JWT.
          *     ``csrf_token`` mirrors the non-HttpOnly CSRF cookie so scripted
          *     clients can echo it without parsing ``Set-Cookie``.
          */
@@ -8222,8 +8220,9 @@ export interface components {
         };
         /**
          * UnifiedChallengeTotpRequest
-         * @description Finish the ADMIN second factor (spec §3.1). The field is
-         *     ``totp_code`` — the spec's own name; the legacy family's ``code``
+         * @description Legacy ADMIN second factor completion (spec §3.1; TOTP 2FA is
+         *     disabled, owner decision 2026-12-18, so this is dormant). The field
+         *     is ``totp_code`` — the spec's own name; the legacy family's ``code``
          *     spelling retires with PR-3.
          */
         UnifiedChallengeTotpRequest: {

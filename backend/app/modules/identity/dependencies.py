@@ -6,7 +6,8 @@ Invariants (spec §4, §5.6-§5.8, §33.4):
   trusted from JWT claims) alongside live ``user_sessions`` verification so
   revocation and demotion take effect immediately.
 - Guard evaluation order is capability (``PERMISSION_DENIED``) -> account state
-  (``ACCOUNT_NOT_ACTIVE``) -> staff 2FA (``TotpSetupRequiredError``).
+  (``ACCOUNT_NOT_ACTIVE``). TOTP 2FA is disabled (owner decision 2026-12-18),
+  so management guards no longer require a confirmed credential.
 - Ordinary community participation admits ACTIVE Student and Teacher only;
   Admin operates on dedicated governance surfaces.
 """
@@ -30,7 +31,7 @@ from app.core.security import AccessTokenCodec, AccessTokenError
 from app.db.session import get_db_session
 from app.modules.identity.enums import Role, UserStatus
 from app.modules.identity.events import Actor
-from app.modules.identity.models import TotpCredential, User
+from app.modules.identity.models import User
 from app.modules.identity.repository import UserRepository
 from app.modules.identity.staff_service import TotpSetupRequiredError
 
@@ -64,7 +65,6 @@ _STUDENT_ACTION_PERMISSION_MESSAGE = "仅学生账号可执行该操作"
 _TEACHER_ACTION_PERMISSION_MESSAGE = "仅教师账号可维护导师档案"
 _COMMUNITY_PARTICIPATION_PERMISSION_MESSAGE = "仅学生或教师账号可参与社区互动"
 _ADMIN_ACTION_PERMISSION_MESSAGE = "只有管理员可以执行该操作"
-_TOTP_SETUP_REQUIRED_MESSAGE = "必须先完成 TOTP 两步验证才能使用管理功能"
 _APPROVAL_PENDING_MESSAGE = "账号待管理员审核，期间可浏览但不能执行该操作"
 
 # auto_error=False: a missing or malformed Authorization header is OUR
@@ -489,12 +489,10 @@ async def require_staff_management_actor(
 
     Requires a staff role (TEACHER/ADMIN via the core predicates — the
     role predicates are pure functions, and identity OWNS wiring them to
-    real actors), an ACTIVE account, and a CONFIRMED TOTP credential
-    (``totp_credentials.confirmed_at IS NOT NULL``). Pending staff —
-    setup not started or unconfirmed — gets ``TotpSetupRequiredError``,
-    the distinct setup-forcing error, which the router maps to its
-    documented §29 code. Routers mount this dependency; they never
-    re-derive these rules (backend-engineering §3, §16).
+    real actors) and an ACTIVE account. TOTP 2FA is disabled (owner
+    decision 2026-12-18), so no confirmed credential is required.
+    Routers mount this dependency; they never re-derive these rules
+    (backend-engineering §3, §16).
     """
     user = await _resolve_user(credentials, db, codec, clock)
     if not rbac.is_staff(user.role):
@@ -509,9 +507,6 @@ async def require_staff_management_actor(
             _ACCOUNT_NOT_ACTIVE_MESSAGE,
             status_code=403,
         )
-    credential = await db.get(TotpCredential, user.id)
-    if credential is None or credential.confirmed_at is None:
-        raise TotpSetupRequiredError(_TOTP_SETUP_REQUIRED_MESSAGE)
     return Actor(user_id=user.id, role=Role(user.role))
 
 
@@ -526,17 +521,14 @@ async def require_admin_actor(
     """The guard for Admin-only surfaces (PR #2 hardening ruling).
 
     ``require_staff_management_actor``'s structure with the role narrowed
-    to ADMIN: same capability-then-state-then-second-factor check order,
-    same typed errors. A TEACHER — even ACTIVE with a confirmed TOTP
-    credential — answers ``PERMISSION_DENIED`` (403): the guarded
-    surfaces are the ones the hardening ruling pulled out of the staff
-    family (the notifications failure query), where any-active-staff
+    to ADMIN: same capability-then-state check order, same typed errors.
+    A TEACHER — even ACTIVE — answers ``PERMISSION_DENIED`` (403): the
+    guarded surfaces are the ones the hardening ruling pulled out of the
+    staff family (the notifications failure query), where any-active-staff
     power was judged too broad. The points redemption review decisions
     now ride scoped delegation instead (Plan 08 T4's
     ``require_reward_review_actor``); this guard keeps the remaining
-    Admin-only face. An ACTIVE Admin without a confirmed TOTP
-    credential still gets ``TotpSetupRequiredError``: the Admin role does
-    not waive the §5.8 step-3 management 2FA gate these surfaces inherit.
+    Admin-only face. TOTP 2FA is disabled (owner decision 2026-12-18).
     """
     user = await _resolve_user(credentials, db, codec, clock)
     if not rbac.is_admin(user.role):
@@ -551,9 +543,6 @@ async def require_admin_actor(
             _ACCOUNT_NOT_ACTIVE_MESSAGE,
             status_code=403,
         )
-    credential = await db.get(TotpCredential, user.id)
-    if credential is None or credential.confirmed_at is None:
-        raise TotpSetupRequiredError(_TOTP_SETUP_REQUIRED_MESSAGE)
     return Actor(user_id=user.id, role=Role(user.role))
 
 
@@ -613,32 +602,19 @@ async def require_active_student_or_staff_management_actor(
 
     The route serves the owning STUDENT and the reviewing staff (task
     owner teacher / ``REVIEW_SUBMISSIONS`` collaborator / Admin) through
-    one path, so the arm is selected by role: the student arm is exactly
-    ``require_active_student_actor``'s state gate — no TOTP, a Student
-    never establishes one — while the staff arm adds the management
-    gate's CONFIRMED-TOTP check (§33.4), so a pending-setup staff
-    account cannot pull a presigned GET before the second factor is
-    proven. The role enum is closed (STUDENT is the only non-staff
-    member), so no ``PERMISSION_DENIED`` branch exists: every role has
-    exactly one arm, and check order still follows the family — role
-    selects the arm, then status (``ACCOUNT_NOT_ACTIVE``), then the
-    staff-only 2FA gate (``TotpSetupRequiredError`` → 403
-    ``TOTP_SETUP_REQUIRED``, rendered by the app-wide identity handler).
+    one path. Every ACTIVE role passes the state gate; TOTP 2FA is
+    disabled (owner decision 2026-12-18), so the staff arm no longer adds
+    a confirmed-credential check.
 
     Resource-level standing — whose submission, which task — is NOT this
     guard's question: the submissions query service judges it per
     submission after the port-boundary gate (backend-engineering §16).
     """
     user = await _resolve_user(credentials, db, codec, clock)
-    staff = rbac.is_staff(user.role)
     if user.status != UserStatus.ACTIVE:
         raise BusinessError(
             ErrorCode.ACCOUNT_NOT_ACTIVE,
             _ACCOUNT_NOT_ACTIVE_MESSAGE,
             status_code=403,
         )
-    if staff:
-        credential = await db.get(TotpCredential, user.id)
-        if credential is None or credential.confirmed_at is None:
-            raise TotpSetupRequiredError(_TOTP_SETUP_REQUIRED_MESSAGE)
     return Actor(user_id=user.id, role=Role(user.role))

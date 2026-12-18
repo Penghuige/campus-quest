@@ -1,11 +1,11 @@
 # backend/app/modules/identity/email_login_service.py
 """Staff email-code login (V1.1 §2.1, Wave 1).
 
-TEACHER log in with email + one 6-digit emailed code; ADMIN add a TOTP
-leg and the optional remembered-device cookie. This service owns the
-challenge lifecycle: ``request_code`` mints and mails a code,
-``verify_code`` (added with the routes) consumes it exactly once. The
-old password+TOTP channel is untouched (spec §2.4).
+Every staff role logs in with email + one 6-digit emailed code; TOTP
+2FA is disabled (owner decision 2026-12-18), so verify completes
+directly. This service owns the challenge lifecycle: ``request_code``
+mints and mails a code, ``verify_code`` consumes it exactly once; the
+legacy ``verify_totp`` path remains dormant.
 
 Design decisions:
 
@@ -367,27 +367,14 @@ class EmailLoginService:
             raise BusinessError(ErrorCode.EMAIL_CODE_INVALID, _CODE_INVALID_MESSAGE)
 
         # Correct code: single-use consumption, streak reset, then the
-        # role branch. Ids captured pre-commit (the SessionService rule).
+        # session. TOTP 2FA is disabled (owner decision 2026-12-18), so
+        # TEACHER and ADMIN both finish on the emailed code alone.
         await db.delete(challenge)
         await db.flush()
         await self._guard.reset(user.id)
-        user_id, role_value = user.id, Role(user.role)
-        actor = Actor(user_id=user_id, role=role_value)
-
         remember = bool(remember_device)
-        if role_value is Role.TEACHER:
-            return await self._login_succeeded(
-                db,
-                user,
-                now=now,
-                remember_device=remember,
-                channel="email_code",
-                audit_context=audit_context,
-            )
-
-        # ADMIN: a valid remembered device finishes the login here.
         if device_cookies and await any_valid_for(
-            db, device_cookies, user_id, clock=self._clock
+            db, device_cookies, user.id, clock=self._clock
         ):
             return await self._login_succeeded(
                 db,
@@ -398,32 +385,13 @@ class EmailLoginService:
                 audit_context=audit_context,
                 used_remembered_device=True,
             )
-
-        # ADMIN without the device: an OPAQUE pending credential for the
-        # totp leg only (Redis, 30-minute TTL, single-use on completion).
-        # Deliberately NOT a session: a real UserSession JWT would pass
-        # every management guard (the guards' only 2FA check is
-        # confirmed_at, which a logging-in ADMIN already has) — final
-        # review F1.
-        pending_token = secrets.token_urlsafe(32)
-        await self._redis.set(
-            _pending_key(self._hash_pending(pending_token)),
-            str(user_id),
-            ex=PENDING_TTL_SECONDS,
-        )
-        await self._audit.append(
+        return await self._login_succeeded(
             db,
-            actor=actor,
-            action=AUDIT_EMAIL_LOGIN_TOTP_REQUIRED,
-            target_type=_AUDIT_TARGET_TYPE,
-            target_id=str(user_id),
-            ip_address=audit_context.ip_address if audit_context else None,
-            request_id=audit_context.request_id if audit_context else None,
-        )
-        await db.commit()
-        logger.info("email login totp_required user_id=%s", user_id)
-        return EmailCodeLoginOutcome(
-            user_id=user_id, role=role_value, pending_token=pending_token
+            user,
+            now=now,
+            remember_device=remember,
+            channel="email_code",
+            audit_context=audit_context,
         )
 
     async def _login_succeeded(

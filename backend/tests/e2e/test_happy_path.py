@@ -263,13 +263,9 @@ async def test_full_happy_path_chain(
             # account view beside the session, not a bare id.
             student_id = uuid.UUID(registered.json()["user"]["id"])
 
-            # Open registration lands PENDING_APPROVAL (V1.1 2026-10-16
-            # §2); the admin approves before the student may act.
-            approved = await client.post(
-                f"/api/v1/admin/users/{student_id}/approve",
-                headers={"Authorization": f"Bearer {admin_token}"},
-            )
-            assert approved.status_code == 200, approved.text
+            # Open registration lands ACTIVE (registration approval is
+            # disabled, owner decision 2026-12-18): no admin approval step.
+            assert registered.json()["user"]["status"] == "ACTIVE"
 
             logged_in = await client.post(
                 "/api/v1/auth/login",

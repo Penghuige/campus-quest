@@ -548,9 +548,8 @@ async def test_concurrent_reviewers_approve_grant_exactly_once(
     returns the idempotent already-reviewed answer. Never a 5xx."""
     world = _World(uuid.uuid4().hex[:12])
     (task,) = await _seed_teacher_and_tasks(db_factory, world, assignment_counts=[1])
-    # The confirmed-TOTP row is the management guard's precondition
-    # (spec §33.4): the staff review surface refuses a credential-less
-    # admin with TOTP_SETUP_REQUIRED before any race can start.
+    # Seeded as an ACTIVE admin (TOTP 2FA is disabled, owner decision
+    # 2026-12-18); the confirmed-TOTP row is kept by the shared seed helper.
     admin = await seed_admin_confirmed_totp(db_factory, run=f"00{world.run}")
     world.user_ids.append(admin.user_id)
     admin_headers = {

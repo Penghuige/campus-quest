@@ -6,9 +6,10 @@ EVERY well-formed phone (registered or not — the challenge table keys
 by phone, nothing is account-gated); verify with a valid code and NO
 account answers {status:"unregistered", register_token} — a 5-minute
 single-use proof that THIS phone just passed a code check; the register
-endpoint trades that proof for a PENDING_APPROVAL account with the
-phone bound and a session minted on the spot (the register-ends-logged-
-in semantics). The classic /auth/register family stays untouched as
+endpoint trades that proof for an ACTIVE account with the phone bound
+and a session minted on the spot (the register-ends-logged-in
+semantics; registration approval is disabled by owner decision
+2026-12-18). The classic /auth/register family stays untouched as
 the second door; the staff channel is unaffected.
 """
 
@@ -140,7 +141,7 @@ async def test_unregistered_phone_receives_a_code_and_an_entry_token(
     assert body["register_token"]
 
 
-async def test_register_token_mints_a_logged_in_pending_account(
+async def test_register_token_mints_a_logged_in_active_account(
     client: httpx.AsyncClient, api_sms: FakeSmsSender
 ) -> None:
     await _request_code(client)
@@ -159,7 +160,7 @@ async def test_register_token_mints_a_logged_in_pending_account(
     body = registered.json()
     assert body["user"]["username"] == "2025001355551"
     assert body["user"]["role"] == "STUDENT"
-    assert body["user"]["status"] == "PENDING_APPROVAL"
+    assert body["user"]["status"] == "ACTIVE"
     assert set(body) == {"user", "tokens"}  # the register-ends-logged-in shape
 
     me = await client.get(
@@ -167,7 +168,7 @@ async def test_register_token_mints_a_logged_in_pending_account(
         headers={"Authorization": f"Bearer {body['tokens']['access_token']}"},
     )
     assert me.status_code == 200, me.text
-    assert me.json()["status"] == "PENDING_APPROVAL"
+    assert me.json()["status"] == "ACTIVE"
 
 
 async def test_register_token_is_single_use(

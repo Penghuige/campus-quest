@@ -8,7 +8,7 @@
 | M1 | 教师档案草稿 | 仅 ACTIVE TEACHER 可读写本人档案；新建必须 version=0，旧版本 409；保存不公开 | `tests/integration/innovation/test_mentor_verification.py::test_profile_versions` + `::test_authority_boundaries` | 已覆盖 |
 | M2 | 提交与认定 | 提交冻结当前档案版本；同一教师仅一个 PENDING；管理员通过后写入/更新公开投影，学生端导师库可见 | `tests/integration/innovation/test_mentor_verification.py::test_teacher_submits_and_admin_certifies` | 已覆盖 |
 | M3 | 驳回与重投 | 驳回必须填写原因；教师可看到原因、修改档案后重新提交；旧审核版本 409 | `tests/integration/innovation/test_mentor_verification.py::test_rejection_comment_and_resubmission` | 已覆盖 |
-| M4 | 权限边界 | 学生/管理员不能维护教师档案；教师不能读取管理队列；管理员需 TOTP 与管理网络；停用教师拒绝 | `tests/integration/innovation/test_mentor_verification.py::test_authority_boundaries` | 已覆盖 |
+| M4 | 权限边界 | 学生/管理员不能维护教师档案；教师不能读取管理队列；管理员需管理网络（TOTP 2FA 关闭，2026-12-18）；停用教师拒绝 | `tests/integration/innovation/test_mentor_verification.py::test_authority_boundaries` | 已覆盖 |
 | M5 | 审计与并发 | 审计失败时档案/申请/认定均不提交；两个独立连接并发提交只产生一个 PENDING | `tests/integration/innovation/test_mentor_verification.py::test_failed_audit_prevents_every_write` + `::test_concurrent_submissions_leave_one_pending` | 已覆盖 |
 | M6 | 数据库不变量 | 状态/版本/驳回原因/审核人与申请人不同、一人一个 PENDING、投影 user_id 与 verified_at 成对 | `tests/integration/innovation/test_mentor_verification.py::test_database_constraints` | 已覆盖 |
 | M7 | 公开隐私 | 公开列表/详情不含 user_id、verified_at、手机号或邮箱 | `tests/integration/innovation/test_mentor_verification.py::test_teacher_submits_and_admin_certifies` | 已覆盖 |

@@ -177,7 +177,8 @@ async def test_delete_revokes_every_device_and_kills_the_cookie(
     api_email: FakeEmailSender,
 ) -> None:
     """The end-to-end Review Focus 3 shape: after DELETE, a login with
-    the (stolen) cookie falls back to the TOTP leg."""
+    the (stolen) cookie ignores it and completes on the mailed code
+    alone (TOTP 2FA is disabled, owner decision 2026-12-18)."""
     admin = await _seed_staff(db_session, _TEACHER_EMAIL)
     bearer = await _mint_bearer(db_session, admin)
     cookie_value, cookie_slot = await issue(db_session, admin, clock=FrozenClock(_T0))
@@ -205,8 +206,9 @@ async def test_delete_revokes_every_device_and_kills_the_cookie(
     )
     assert "OWN_DEVICES_REVOKED" in actions
 
-    # The stolen-cookie fallback, end to end (under the account's slot
-    # name — the multi-slot batch's cookie scheme).
+    # The stolen-cookie path, end to end (under the account's slot
+    # name — the multi-slot batch's cookie scheme): the revoked cookie
+    # is ignored and the mailed code completes the login on its own.
     client.cookies.set(DEVICE_COOKIE_PREFIX + cookie_slot, cookie_value)
     requested = await client.post(
         "/api/v1/auth/challenge/request", json={"identifier": _TEACHER_EMAIL}
@@ -220,7 +222,20 @@ async def test_delete_revokes_every_device_and_kills_the_cookie(
         json={"identifier": _TEACHER_EMAIL, "code": code},
     )
     assert verified.status_code == 200, verified.text
-    assert verified.json()["status"] == "totp_required"
+    assert verified.json()["status"] == "authenticated"
+    login_row = (
+        await db_session.scalars(
+            select(AuditLog)
+            .where(
+                AuditLog.actor_user_id == admin.id,
+                AuditLog.action == "EMAIL_LOGIN_SUCCEEDED",
+            )
+            .order_by(AuditLog.created_at.desc())
+            .limit(1)
+        )
+    ).first()
+    assert login_row is not None
+    assert login_row.after_snapshot == {"channel": "email_code"}
 
 
 async def test_student_token_is_denied(
