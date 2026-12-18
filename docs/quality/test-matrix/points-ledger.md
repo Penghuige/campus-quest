@@ -10,7 +10,7 @@
 
 | 状态 | 数量 | 明细 |
 |---|---|---|
-| 已覆盖 | 24 | E1-E24 |
+| 已覆盖 | 25 | E1-E24、E26 |
 | 缺口（轻，列出不补） | 0 | —（G-1/G-2 已补，见缺口明细） |
 | 不匹配 | 0 | — |
 | 流程行（无对应测试，按定义） | 1 | E25（G13 元规则——本矩阵自身即其机制） |
@@ -44,6 +44,7 @@
 | E23 | §32 approve 行 | submission approve 重放幂等 | `tests/integration/points/test_ledger_service.py::test_grant_assignment_reward_twice_posts_one_entry_and_one_increment` + `tests/integration/points/test_admin_adjustment.py::test_same_operation_id_and_intent_replays_the_original_entry`（operation_id 重放族） | 已覆盖 |
 | E24 | §32 幂等 key 段 | 高价值写接口幂等 key（建议级）+ 无 key 时 DB 约束兜底（MUST 级） | `tests/integration/points/test_points_api.py::test_redeem_idempotency_key_is_advisory_in_v1`（V1 advisory）；兜底= E10/E17/E18 约束族 | 已覆盖（spec 的 MUST 落在 DB 约束；key 为建议级，V1 advisory 与 spec 措辞一致） |
 | E25 | G13（quality-gates §16） | 上述语义变更必须先改 spec（元规则） | ——（流程行：本矩阵的建立/更新纪律即其机制，不对应单条测试） | 流程行 |
+| E26 | §15.1/§17.2 展示口径（owner 2026-12-19） | 学生端“累计获得”统一展示净额 `net_earned_points`；毛额 `earned_points` 仅留内部/审计；成长页与总榜同净额口径 | 后端：`tests/integration/points/test_points_api.py::test_points_me_clamps_the_overdrawn_wallet_into_point_debt`（发 200 冲 200：earned=200、net=0）；前端：`frontend/src/__tests__/dashboard-sections.test.ts::empty shelf -> wallet numbers still shown with the empty shape`（gross 500/net 420 → netEarnedPoints=420）+ `frontend/src/__tests__/reward-view.test.ts::累计获得 is the net ranking figure, not the gross audit projection` | 已覆盖 |
 
 ## 缺口明细（列出不补）
 

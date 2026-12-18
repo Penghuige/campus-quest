@@ -17,15 +17,18 @@ Design decisions:
   approve atomic: the grant joins the caller's unit of work. The test
   suite proves it by forcing a wallet failure after the ledger insert
   flushed and rolling the caller's transaction back.
-- **Wallet projection rules (spec §15.1).** ``available_points`` moves
-  by ``amount`` for EVERY balance-affecting entry (both signs);
-  ``earned_points`` (累计任务贡献, the total-board/honors figure) moves
-  only for POSITIVE ranking-affecting entries. A reversal therefore
-  repairs balances here but repairs RANKINGS through the ledger
-  aggregation (task 6 sums signed ``affects_ranking`` rows by
-  ``ranking_effective_at``), never by decrementing ``earned_points``;
-  both projections stay rebuildable from the ledger — the earned rule
-  is ``SUM(amount) WHERE affects_ranking AND amount > 0``.
+- **Wallet projection rules (spec §15.1/§17.2).** ``available_points``
+  moves by ``amount`` for EVERY balance-affecting entry (both signs);
+  ``earned_points`` is the GROSS historical-issuance projection and
+  moves only for POSITIVE ranking-affecting entries (reversals do not
+  decrement it). User-facing 累计获得 reads
+  ``net_earned_points = SUM(amount) WHERE affects_ranking`` (including
+  negative reversals), the same effective-contribution figure growth
+  and rankings use. A reversal therefore repairs balances here and
+  repairs RANKINGS through the ledger aggregation (signed
+  ``affects_ranking`` rows by ``ranking_effective_at``), never by
+  decrementing ``earned_points``; both wallet projections stay
+  rebuildable from the ledger.
 - **Wallet row lifecycle under concurrency (backend-engineering §7).**
   Every balance- or earned-touching post locks the user's wallet row
   ``FOR UPDATE`` before mutating it, so concurrent posts compose instead
@@ -502,11 +505,14 @@ class LedgerService:
     async def get_wallet_summary(
         self, db: AsyncSession, user_id: UUID
     ) -> WalletSummary:
-        """The wallet display read (spec §15.1/§16.2): the projection's
-        available/earned figures plus the spendable derivation in one
-        place, so the ``/points/me`` strip and any future surface quote
-        identical numbers. Lock-free like ``get_spendable_points``; a
-        user without a wallet row reads all zeros."""
+        """The wallet display read (spec §15.1/§16.2/§17.2): the projection's
+        available/gross-earned figures, the signed ranking-net
+        ``net_earned_points``, and the spendable derivation in one place,
+        so the ``/points/me`` strip and any future surface quote
+        identical numbers. User-facing 累计获得 uses the net figure;
+        gross remains internal/audit. Lock-free like
+        ``get_spendable_points``; a user without a wallet row reads all
+        zeros."""
         row = (
             await db.execute(
                 select(PointWallet.available_points, PointWallet.earned_points).where(

@@ -77,6 +77,10 @@ REASON_TASK_CHANNEL_DISABLED = "task_channel_disabled"
 REASON_NO_PHONE = "no_phone"
 REASON_NO_EMAIL = "no_email"
 REASON_EMAIL_NOT_VERIFIED = "email_not_verified"
+#: Dispatch-time deployment policy (§25.4, owner default 2026-12-19):
+#: §25 SMS notifications stay off until SMS_NOTIFICATIONS_ENABLED is set;
+#: disabled SMS deliveries resolve as policy skips, never provider calls.
+REASON_SMS_NOTIFICATIONS_DISABLED = "sms_notifications_disabled"
 
 #: Statuses whose accounts can still receive notifications (V1 ruling,
 #: see module docstring).

@@ -66,10 +66,15 @@ after a failing attempt means terminal.
 TemporaryProviderError -> RETRYABLE (next rung) or FAILED at the
 ceiling; UnknownOutcomeError (timeout, side effect may have happened)
 -> the SAME treatment, retried under the SAME provider idempotency key
-so a real provider collapses the uncertain first attempt and the retry
-onto one message — the delivery row is only ever UPDATEd, never
-re-INSERTed (UNIQUE(event_key, user_id, channel) is the boundary, spec
-§25.3); PermanentProviderError -> FAILED immediately, reason recorded.
+so a provider that honors dedupe collapses the uncertain first attempt
+and the retry onto one message. Dedupe is best-effort, not guaranteed:
+Aliyun DYPNS OutId and SMTP have no server-side dedupe, so a first
+attempt that actually delivered but timed out may reach the recipient
+again on retry. Spec §25.4 accepts that at-least-once trade-off for
+notifications (a possible duplicate beats a lost reminder). The
+delivery row is only ever UPDATEd, never re-INSERTed
+(UNIQUE(event_key, user_id, channel) is the boundary, spec §25.3);
+PermanentProviderError -> FAILED immediately, reason recorded.
 last_error tokens are "temporary:", "unknown_outcome:", "permanent:".
 Notification failures never roll back or touch business state (spec
 §25.4): the service writes only notification_deliveries /
@@ -94,10 +99,13 @@ assignment_claim row is gone, cancels the ordinary reminder — spec
 NOT a skip source (PR #5 gfix D): enabled=false means the override is
 off — the registration port already fell back to the seed/historic
 text — and whether a channel sends is the channel policy's decision,
-never a template row's. The claim-status read is
-injected as `claim_status_resolver` because this module must not
-import tasks at runtime (notifications -> identity only); the worker
-job wires the real reader, tests wire fakes.
+never a template row's. Deployment-level SMS notification opt-out
+(`sms_notifications_enabled=false`, the product default) skips SMS
+deliveries with `skipped:sms_notifications_disabled` without touching
+the provider; phone OTP SMS does not flow through this service. The
+claim-status read is injected as `claim_status_resolver` because this
+module must not import tasks at runtime (notifications -> identity
+only); the worker job wires the real reader, tests wire fakes.
 
 **Channels.** IN_APP: the Notification row IS the inbox message (its
 title/body are the record-time render snapshot, models.py), so
@@ -170,6 +178,7 @@ from app.modules.notifications.models import (
 )
 from app.modules.notifications.service import (
     DEADLINE_REMINDER_EVENTS,
+    REASON_SMS_NOTIFICATIONS_DISABLED,
     ChannelDecision,
     ChannelStatus,
     TaskNotificationPolicy,
@@ -302,6 +311,7 @@ class DeliveryService:
         stale_claim_threshold: timedelta = DEFAULT_STALE_CLAIM_THRESHOLD,
         claim_status_resolver: ClaimStatusResolver | None = None,
         recruitment_reminder_resolver: RecruitmentReminderResolver | None = None,
+        sms_notifications_enabled: bool = True,
     ) -> None:
         if max_attempts < 1:
             raise ValueError(f"max_attempts must be >= 1, got {max_attempts}")
@@ -318,6 +328,10 @@ class DeliveryService:
         self._stale_claim_threshold = stale_claim_threshold
         self._claim_status_resolver = claim_status_resolver
         self._recruitment_reminder_resolver = recruitment_reminder_resolver
+        # Production composition passes Settings.sms_notifications_enabled
+        # (default false); direct construction keeps SMS delivery on so
+        # transport-level tests state only what they exercise.
+        self._sms_notifications_enabled = sms_notifications_enabled
 
     async def send(self, delivery_id: UUID, request_id: str) -> SendResult:
         """Deliver `delivery_id` once; duplicate calls are no-ops.
@@ -479,6 +493,12 @@ class DeliveryService:
 
         if claimed.channel_skip_reason is not None:
             return f"{SKIPPED_LAST_ERROR_PREFIX}{claimed.channel_skip_reason}"
+
+        if (
+            claimed.channel is NotificationChannel.SMS
+            and not self._sms_notifications_enabled
+        ):
+            return f"{SKIPPED_LAST_ERROR_PREFIX}{REASON_SMS_NOTIFICATIONS_DISABLED}"
 
         if claimed.event_type.value == "IE_RECRUITMENT_CONFIRMATION_DUE":
             if self._recruitment_reminder_resolver is None:

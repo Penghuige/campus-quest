@@ -56,6 +56,13 @@ def test_optional_settings_have_documented_defaults(monkeypatch) -> None:
     assert settings.email_verification_token_ttl_hours == 24
 
 
+def test_sms_notifications_are_disabled_by_default(monkeypatch) -> None:
+    # Owner default 2026-12-19 (spec §25.4): §25 notification SMS is
+    # opt-in; phone OTP SMS still uses SMS_PROVIDER independently.
+    _set_required_env(monkeypatch)
+    assert Settings().sms_notifications_enabled is False
+
+
 def test_development_accepts_sentinel_otp_hmac_secret(monkeypatch) -> None:
     # The committed development-only sentinel stays usable locally without
     # any extra configuration.
@@ -353,6 +360,32 @@ def test_production_rejects_smtp_with_incomplete_config(monkeypatch) -> None:
     _set_smtp_config(monkeypatch)
     settings = Settings()
     assert settings.email_provider == "smtp"
+
+
+def test_production_enabling_sms_notifications_requires_template_mapping(
+    monkeypatch,
+) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    _set_production_secrets(monkeypatch)
+    monkeypatch.setenv("SMS_PROVIDER", "aliyun_dypns")
+    _set_aliyun_sms_config(monkeypatch)
+    monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
+    _set_smtp_config(monkeypatch)
+    monkeypatch.setenv("SMS_NOTIFICATIONS_ENABLED", "true")
+    monkeypatch.delenv("ALIYUN_SMS_NOTIFICATION_TEMPLATE_CODES", raising=False)
+    with pytest.raises(ValidationError, match="ALIYUN_SMS_NOTIFICATION_TEMPLATE_CODES"):
+        Settings()
+
+    monkeypatch.setenv(
+        "ALIYUN_SMS_NOTIFICATION_TEMPLATE_CODES",
+        '{"assignment_deadline_4h": "SMS_998877"}',
+    )
+    settings = Settings()
+    assert settings.sms_notifications_enabled is True
+    assert settings.aliyun_sms_notification_template_codes == {
+        "assignment_deadline_4h": "SMS_998877"
+    }
 
 
 def test_sms_factory_refuses_aliyun_with_incomplete_config(monkeypatch) -> None:

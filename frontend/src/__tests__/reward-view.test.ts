@@ -13,16 +13,35 @@ import { balanceQuietView } from "../features/rewards/redeemView";
 describe("balance quiet line (defect #10, QA 2026-10-03)", () => {
   test("no frozen points: 可用积分 is the SAME number as 可花费 — shown once", () => {
     assert.equal(
-      balanceQuietView({ available: 120, spendable: 120, earned: 300 }),
+      balanceQuietView({
+        available_points: 120,
+        spendable_points: 120,
+        net_earned_points: 300,
+      }),
       "累计获得 300",
     );
   });
 
   test("frozen points make the two balances DIVERGE — both numbers then carry meaning", () => {
     assert.equal(
-      balanceQuietView({ available: 120, spendable: 95, earned: 300 }),
+      balanceQuietView({
+        available_points: 120,
+        spendable_points: 95,
+        net_earned_points: 300,
+      }),
       "可用积分 120 · 累计获得 300",
     );
+  });
+
+  test("累计获得 is the net ranking figure, not the gross audit projection", () => {
+    const wallet = {
+      available_points: 120,
+      earned_points: 999,
+      net_earned_points: 300,
+      spendable_points: 120,
+      point_debt: 0,
+    };
+    assert.equal(balanceQuietView(wallet), "累计获得 300");
   });
 });
 

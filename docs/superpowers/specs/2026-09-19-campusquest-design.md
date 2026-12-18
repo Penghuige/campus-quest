@@ -1021,14 +1021,17 @@ PointsLedger 至少包含：
 - Admin 调整必须有 reason。
 - Admin Adjustment 默认 affects_ranking = false。
 
+口径确认（2026-12-19）：V1 的不可变性由服务层仅 INSERT + 模型无 onupdate 的约定执行，不增加 DB 触发器（取舍记录见 `docs/quality/test-matrix/points-ledger.md` E2）。
+
 ### 15.1 available_points 与 earned_points
 
 概念分离：
 
 - available_points：可消费余额。
-- earned_points：累计任务贡献，用于总榜和长期荣誉。
+- net_earned_points：有效任务贡献（有符号 `SUM(affects_ranking)`，含冲销），用于总榜、成长页 `total_earned_points` 与长期荣誉。
+- earned_points：历史累计发放毛额（仅正 ranking-affecting 流水，冲销不扣减），保留供审计/内部兼容，不作为学生端“累计获得”展示口径。
 
-兑换不应该降低 earned_points 和历史排名。
+兑换不应该降低 earned_points、net_earned_points 和历史排名。
 
 实现 MAY 有 PointWallet / PointBalance 投影表以提高查询和并发控制，但：
 
@@ -1053,6 +1056,8 @@ spendable_points
 ```
 
 只 clamp 用户 facing 可用值；**不得把 DB wallet projection clamp 为 0**，否则破坏 Ledger reconciliation。
+
+展示口径确认（2026-12-19）：学生端“累计获得”（Dashboard、奖励页、成长页）统一展示 `net_earned_points`，与成长页及榜单同口径；`earned_points` 毛额仅留内部/审计兼容，不直接展示。旧数据无需迁移。
 
 ## 16. RewardItem 与兑换
 
@@ -1196,6 +1201,8 @@ ADMIN_ADJUSTMENT 默认：
 
 此规则必须有测试。钱包接口同时区分 `earned_points`（历史累计发放毛额，冲销不减）与 `net_earned_points`（扣除冲销后的有效净额，与成长页 `total_earned_points` 及总榜口径一致）。
 
+入口范围确认（2026-12-19）：V1 仅提供领域服务能力 `reverse_assignment_reward`（强制 ADMIN actor、reason、durable audit 与反向流水），不暴露 HTTP 或 Worker 管理入口；管理后台入口列为后续版本范围，不改变冲销语义。
+
 ### 17.3 Redis
 
 Redis Sorted Set 可维护：
@@ -1206,7 +1213,7 @@ Redis Sorted Set 可维护：
 
 但 Redis 是投影。
 
-必须提供从 PostgreSQL 重建排行榜的方法（V1 为人工运维触发的 `rebuild_all_rankings` 任务，按运维手册执行）。
+必须提供从 PostgreSQL 重建排行榜的方法（V1 为人工运维触发的 `rebuild_all_rankings` 任务，按运维手册 `docs/operations/ranking-rebuild.md` 执行）。
 
 积分事务提交成功后再更新缓存；缓存更新失败不得回滚已经合法完成的任务，后续由重建/事件重放修复。
 
@@ -1425,6 +1432,7 @@ CommentReport 至少：
 - 进入治理队列。
 - 同一用户对同一评论同一类别 SHOULD 防止重复刷举报。
 - 被举报用户不可看到举报者身份。
+- 口径确认（2026-12-19）：被举报评论作者视角（含自举报）隐藏举报者身份；除评论作者本人外，具备治理权限的角色（任务所有者/协作者/Admin）仍可见举报者身份用于处置与追责；学生端 DTO 从不携带举报者身份。
 
 ## 24. 评论排序
 
@@ -1482,7 +1490,7 @@ V1 支持：
 - EMAIL 对 verified email on。
 - IN_APP on。
 
-Teacher/Admin 可按 Task 关闭某一业务渠道。
+Teacher/Admin 可按 Task 关闭某一业务渠道（Task 级策略默认仍如此；部署级通知 SMS 默认关闭见 §25.4）。
 
 ### 25.2 DDL reminder 边界
 
@@ -1538,6 +1546,12 @@ Celery 重试不得造成双发。
 - 站内通知若可用仍保留。
 
 通知发送失败不得回滚任务状态或积分状态。
+
+SMS 通知部署开关与超时口径（owner 裁决 2026-12-19）：
+
+- V1 默认不启用通知类 SMS：`SMS_NOTIFICATIONS_ENABLED` 默认 `false`。关闭时投递 Worker 对 SMS delivery 记策略跳过（`status=SENT`、`last_error=skipped:sms_notifications_disabled`），不调用供应商，也不产生 FAILED 噪音。Task 的 SMS 渠道开关语义保留（§25.1），实际外发受部署开关控制；手机号 OTP 短信不受该开关影响，继续由 `sms_provider` 与 OTP 模板凭证控制。
+- 开启生产通知类 SMS 需配置 `ALIYUN_SMS_NOTIFICATION_TEMPLATE_CODES`（事件类型小写 -> 模板 code；变量 `title`/`body`）；生产启动校验拒绝“已开启但无模板映射”的配置。
+- 超时/结果未知（`UnknownOutcomeError`）采用至少一次语义，在同一 idempotency key 下重试。provider 去重是尽力而为：阿里云 `OutId` 与 SMTP 不保证服务端去重，因此首次实际已送达但响应超时时，重试可能让用户收到重复通知。V1 接受该重复风险以避免超时丢通知。
 
 ### 25.5 Template
 
@@ -2268,6 +2282,11 @@ V1 不提前做微服务，但需要避免明显 O(N) 热点。
 匿名评论对普通用户匿名。
 
 后台展示敏感信息遵守最小权限，并将高风险查看行为纳入审计。
+
+口径确认（2026-12-19）：
+
+- G12 采用严格审计：Admin 用户列表/全景/会话读取、审计日志查询、举报与治理队列、创新资料/证据/评审读取等敏感读均写 durable 审计，不设读豁免；由此增加的审计写入量为接受成本。
+- 学生运营复审详情不展示学号；运营只读取完成评审所需的姓名、专业、年级与证据材料。
 
 日志：
 

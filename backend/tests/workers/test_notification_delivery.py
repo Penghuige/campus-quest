@@ -441,6 +441,7 @@ def _service(
     email: FakeEmailSender | None = None,
     clock: Clock | None = None,
     claim_status_resolver: Any = None,
+    sms_notifications_enabled: bool = True,
 ) -> DeliveryService:
     return DeliveryService(
         session_maker=async_sessionmaker(engine, expire_on_commit=False),
@@ -448,6 +449,7 @@ def _service(
         email_sender=email if email is not None else FakeEmailSender(),
         clock=clock if clock is not None else StepClock(_T0),
         claim_status_resolver=claim_status_resolver,
+        sms_notifications_enabled=sms_notifications_enabled,
     )
 
 
@@ -659,6 +661,33 @@ def test_build_delivery_service_wires_logging_senders_from_settings(
         get_settings.cache_clear()
     assert isinstance(service._sms_sender, LoggingSmsSender)
     assert isinstance(service._email_sender, LoggingEmailSender)
+    # The product default (spec §25.4): notification SMS stays off.
+    assert service._sms_notifications_enabled is False
+
+
+def test_build_delivery_service_wires_sms_notifications_enabled_setting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name, value in {
+        "DATABASE_URL": "postgresql+asyncpg://test:test@localhost:15433/"
+        "campusquest_test",
+        "REDIS_URL": os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+        "S3_ENDPOINT_URL": os.environ.get("S3_ENDPOINT_URL", "http://localhost:9000"),
+        "S3_BUCKET": "campusquest-test",
+        "S3_ACCESS_KEY": "campusquest",
+        "S3_SECRET_KEY": "campusquest-dev",
+        "BUSINESS_TIMEZONE": "Asia/Shanghai",
+        "SMS_NOTIFICATIONS_ENABLED": "true",
+    }.items():
+        monkeypatch.setenv(name, value)
+    get_settings.cache_clear()
+    try:
+        service = send_notification_job.build_delivery_service(
+            session_maker=cast("Any", object())
+        )
+    finally:
+        get_settings.cache_clear()
+    assert service._sms_notifications_enabled is True
 
 
 def test_build_delivery_service_wires_aliyun_sender_under_real_provider(
@@ -939,6 +968,70 @@ async def test_unverified_email_is_policy_skip_not_failure(
 
     # The skip decision never reaches the provider port.
     assert email.messages == []
+
+
+async def test_disabled_sms_notifications_policy_skips_without_provider_call(
+    db_engine: AsyncEngine,
+) -> None:
+    sms = FakeSmsSender()
+    service = _service(
+        db_engine,
+        sms=sms,
+        clock=StepClock(_T0),
+        sms_notifications_enabled=False,
+    )
+
+    async with _seeded(
+        db_engine,
+        event_type=NotificationEventType.SUBMISSION_APPROVED,
+        event_key=f"submission:{uuid4()}:approved",
+        channel=NotificationChannel.SMS,
+    ) as seeded:
+        delivery = seeded[2]
+
+        result = await service.send(delivery.id, "req-sms-disabled")
+        assert result.outcome is SendOutcome.SKIPPED
+        assert result.skip_reason == "skipped:sms_notifications_disabled"
+        row = await _row(db_engine, delivery.id)
+        assert row.status == DeliveryStatus.SENT.value
+        assert row.attempts == 1
+        assert row.sent_at == _T0
+        assert row.provider_message_id is None
+        assert row.last_error == "skipped:sms_notifications_disabled"
+
+    assert sms.messages == []
+
+
+async def test_disabled_sms_notifications_does_not_skip_email(
+    db_engine: AsyncEngine,
+) -> None:
+    email = FakeEmailSender()
+    service = _service(
+        db_engine,
+        email=email,
+        clock=StepClock(_T0),
+        sms_notifications_enabled=False,
+    )
+
+    async with _seeded(
+        db_engine,
+        user_overrides={
+            "email_normalized": "student@campus.example.edu",
+            "email_verified_at": _T0 - timedelta(days=1),
+        },
+        event_type=NotificationEventType.SUBMISSION_APPROVED,
+        event_key=f"submission:{uuid4()}:approved",
+        channel=NotificationChannel.EMAIL,
+    ) as seeded:
+        delivery = seeded[2]
+
+        result = await service.send(delivery.id, "req-email-enabled")
+        assert result.outcome is SendOutcome.SENT
+        row = await _row(db_engine, delivery.id)
+        assert row.status == DeliveryStatus.SENT.value
+        assert row.last_error is None
+
+    assert len(email.messages) == 1
 
 
 async def test_suppressed_claim_status_skips_deadline_reminder(
