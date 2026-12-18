@@ -22,13 +22,12 @@ const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const RUN = process.env.CQ_E2E_RUN;
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 // Run-unique number: this flow OWNS its registration (the shared
 // CQ_E2E_REGISTER_NUMBER belongs to auth.spec's register test).
 const NUDGE_NUMBER = process.env.CQ_E2E_NUDGE_NUMBER ?? `6${String(Date.now()).slice(-11)}`;
 
 test.skip(
-  !(E2E_ENABLED && RUN && ADMIN && ADMIN_TOTP_SECRET),
+  !(E2E_ENABLED && RUN && ADMIN),
   "set CQ_E2E=1 (and the CQ_E2E_* vars) to run this suite.",
 );
 
@@ -77,7 +76,7 @@ test.describe("nickname rename nudge (V1.1 §6)", () => {
   });
 
   test("the seeded staff nickname never triggers (admin shell)", async ({ page }) => {
-    await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+    await staffLogin(page, ADMIN!);
     await page.goto(`${BASE_URL}/admin/users`);
     await expect(page.getByText("把昵称改成好认的名字吧")).toHaveCount(0);
   });

@@ -27,8 +27,7 @@ async function rememberAdminSession(context: BrowserContext) {
 
 async function adminLogin(page: Page) {
   const account = process.env.CQ_E2E_ADMIN;
-  const secret = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
-  if (!account || !secret) throw new Error("world must export genuine admin TOTP credentials");
+  if (!account) throw new Error("world must export admin credentials");
   if (adminCookies) {
     await page.context().addCookies(adminCookies);
     const meResponse = page.waitForResponse((response) =>
@@ -38,7 +37,7 @@ async function adminLogin(page: Page) {
     expect(me.username).toBe(account.split(":")[0]);
     expect(me.role).toBe("ADMIN");
   } else {
-    await staffLogin(page, account, secret);
+    await staffLogin(page, account);
   }
   authenticatedAdminContexts.add(page.context());
   await page.goto(`${BASE_URL}/admin/owner-qualifications`);

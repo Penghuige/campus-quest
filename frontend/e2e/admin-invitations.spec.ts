@@ -16,20 +16,16 @@
  *    invitation-lifecycle scope — until then unit tests pin the copy.)
  *
  * Staff login rides the SHARED fixtures helper (shot-surfaces'
- * precedent) — per-spec TOTP copies are how this file's first draft
- * shipped a broken base32 decoder and earned three 401 rounds before
- * the probe caught it (2026-10-15); no local crypto here.
+ * precedent) — no local login or crypto here.
  *
  * Environment contract: identical to admin.spec.ts (CQ_E2E=1 plus the
- * world-exported CQ_E2E_ADMIN / CQ_E2E_ADMIN_TOTP_SECRET — a missing
- * export FAILS, never skips).
+ * world-exported CQ_E2E_ADMIN — a missing export FAILS, never skips).
  */
 import { expect, staffLogin, test } from "./fixtures";
 
 const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 const RUN = process.env.CQ_E2E_RUN;
 
 test.skip(
@@ -43,7 +39,7 @@ test.skip(
 
 test.describe("admin staff invitations (spec §5.8 step 1)", () => {
   test.beforeEach(async ({ page }) => {
-    await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+    await staffLogin(page, ADMIN!);
     await page.goto(`${BASE_URL}/admin/invitations`);
     // The shell mounted the page (not the permission guidance).
     await expect(page.getByRole("heading", { name: "员工邀请" })).toBeVisible();

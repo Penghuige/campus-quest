@@ -20,11 +20,10 @@ import { staffLogin } from "./fixtures";
 const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 const RUN = process.env.CQ_E2E_RUN;
 
 test.skip(
-  !(E2E_ENABLED && ADMIN && ADMIN_TOTP_SECRET && RUN),
+  !(E2E_ENABLED && ADMIN && RUN),
   "set CQ_E2E=1 (and the CQ_E2E_* vars) to run this suite.",
 );
 
@@ -37,7 +36,7 @@ const NAME_CREATE = `端到端平台${RUN_TAG}`;
 const NAME_RENAMED = `端到端改名${RUN_TAG}`;
 
 async function adminOn(page: Page, path: string): Promise<void> {
-  await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+  await staffLogin(page, ADMIN!);
   await page.goto(`${BASE_URL}${path}`, { waitUntil: "domcontentloaded" });
 }
 

@@ -22,10 +22,10 @@
  * - CQ_E2E_STUDENT           the shared seeded student (required);
  * - CQ_E2E_AUTHOR_STUDENT    a SECOND seeded student — drives the
  *                            "another account can log in" leg;
- * - CQ_E2E_STAFF / CQ_E2E_STAFF_TOTP_SECRET — the browser staff login
- *   contract (fixtures.ts staffLogin);
- * - CQ_E2E_STAFF2 / CQ_E2E_STAFF2_TOTP_SECRET — the second staff
- *   account for the staff takeover leg.
+ * - CQ_E2E_STAFF  — the browser staff login contract
+ *   (fixtures.ts staffLogin);
+ * - CQ_E2E_STAFF2 — the second staff account for the staff takeover
+ *   leg.
  */
 import { ensureStudentLogin, expect, staffLogin, test } from "./fixtures";
 
@@ -34,9 +34,7 @@ const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const STUDENT = process.env.CQ_E2E_STUDENT;
 const AUTHOR_STUDENT = process.env.CQ_E2E_AUTHOR_STUDENT;
 const STAFF = process.env.CQ_E2E_STAFF;
-const STAFF_TOTP_SECRET = process.env.CQ_E2E_STAFF_TOTP_SECRET;
 const STAFF2 = process.env.CQ_E2E_STAFF2;
-const STAFF2_TOTP_SECRET = process.env.CQ_E2E_STAFF2_TOTP_SECRET;
 
 test.skip(!E2E_ENABLED, "set CQ_E2E=1 (and the CQ_E2E_* fixtures) to run this suite.");
 
@@ -71,18 +69,14 @@ test.describe("student logout (defect #11)", () => {
 });
 
 test.describe("staff logout (defect #18)", () => {
-  const staffReady =
-    STAFF !== undefined &&
-    STAFF_TOTP_SECRET !== undefined &&
-    STAFF2 !== undefined &&
-    STAFF2_TOTP_SECRET !== undefined;
+  const staffReady = STAFF !== undefined && STAFF2 !== undefined;
   test.skip(
     !staffReady,
-    "needs CQ_E2E_STAFF(+TOTP) and CQ_E2E_STAFF2(+TOTP) (two seeded staff accounts for the takeover leg); Plan 10's fixture provides both.",
+    "needs CQ_E2E_STAFF and CQ_E2E_STAFF2 (two seeded staff accounts for the takeover leg); Plan 10's fixture provides both.",
   );
 
   test("teacher-shell logout revokes the session and frees the device for another staff account", async ({ page }) => {
-    await staffLogin(page, STAFF!, STAFF_TOTP_SECRET!);
+    await staffLogin(page, STAFF!);
     // Any staff surface carries the shell topbar; the queue is the home.
     await page.goto(`${BASE_URL}/teacher/reviews`);
     await expect(page.getByRole("banner")).toBeVisible();
@@ -94,7 +88,7 @@ test.describe("staff logout (defect #18)", () => {
     expect(me.status()).toBe(401);
 
     // A SECOND staff account takes over the same device.
-    await staffLogin(page, STAFF2!, STAFF2_TOTP_SECRET!);
+    await staffLogin(page, STAFF2!);
     await expect(page).not.toHaveURL(/\/staff\/login/);
   });
 });

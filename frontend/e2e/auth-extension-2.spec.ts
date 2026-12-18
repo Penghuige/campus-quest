@@ -22,12 +22,11 @@ const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const RUN = process.env.CQ_E2E_RUN;
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 const ADMIN_ID = process.env.CQ_E2E_ADMIN_ID;
 const STUDENT = process.env.CQ_E2E_STUDENT;
 
 test.skip(
-  !(E2E_ENABLED && RUN && ADMIN && ADMIN_TOTP_SECRET && ADMIN_ID),
+  !(E2E_ENABLED && RUN && ADMIN && ADMIN_ID),
   "set CQ_E2E=1 (and the CQ_E2E_* vars) to run this suite.",
 );
 
@@ -118,7 +117,7 @@ test.describe("the register → active account chain (spec §1/§2/§5)", () => 
     await expect(page.getByText("账号待管理员审核。")).toHaveCount(0);
 
     // The admin approvals queue does not receive the new account.
-    await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+    await staffLogin(page, ADMIN!);
     await page.goto(`${BASE_URL}/admin/approvals`);
     const row = page.locator("tr", { hasText: `+86****${phone.slice(-4)}` });
     await expect(row).toHaveCount(0);

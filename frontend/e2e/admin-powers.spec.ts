@@ -21,17 +21,15 @@ const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const RUN = process.env.CQ_E2E_RUN;
 const ADMIN_ID = process.env.CQ_E2E_ADMIN_ID;
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 const STAFF = process.env.CQ_E2E_STAFF;
-const STAFF_TOTP_SECRET = process.env.CQ_E2E_STAFF_TOTP_SECRET;
 
 test.skip(
-  !(E2E_ENABLED && RUN && ADMIN_ID && ADMIN && ADMIN_TOTP_SECRET && STAFF && STAFF_TOTP_SECRET),
-  "set CQ_E2E=1 (and the CQ_E2E_ADMIN/STAFF + TOTP vars) to run this suite.",
+  !(E2E_ENABLED && RUN && ADMIN_ID && ADMIN && STAFF),
+  "set CQ_E2E=1 (and the CQ_E2E_ADMIN/STAFF vars) to run this suite.",
 );
 
 test("the dashboard landing renders the overview census", async ({ page }) => {
-  await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+  await staffLogin(page, ADMIN!);
   await expect(page).toHaveURL(new RegExp(`${BASE_URL}/admin$`));
   await expect(page.getByRole("heading", { name: "管理台概览" })).toBeVisible();
   await expect(page.getByText("今日新增用户")).toBeVisible();
@@ -50,10 +48,10 @@ test("the user detail: reset link once, kick answers 401, the role round-trips",
   // kick; its post-kick request must answer 401 (the spec's verdict).
   const victim = await browser.newContext({ ignoreHTTPSErrors: true } as never);
   const victimPage = await victim.newPage();
-  await staffLogin(victimPage, STAFF!, STAFF_TOTP_SECRET!);
+  await staffLogin(victimPage, STAFF!);
   const victimState = await victim.storageState();
 
-  await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+  await staffLogin(page, ADMIN!);
   // The listing's username links into the detail page.
   await page.goto(`${BASE_URL}/admin/users`);
   const row = page.locator("tr", { hasText: staffEmail });
@@ -111,7 +109,7 @@ test("the reset token's full loop: issue → consume page sets the password → 
 
   // The admin issues the one-time token; the composed PUBLIC link
   // renders for exactly-once copy.
-  await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+  await staffLogin(page, ADMIN!);
   await page.goto(`${BASE_URL}/admin/users`);
   const row = page.locator("tr", { hasText: email });
   await row.getByRole("link", { name: email }).click();
@@ -152,7 +150,7 @@ test("the reset token's full loop: issue → consume page sets the password → 
 });
 
 test("the invitation panel: create → revoke → resend a one-time link", async ({ page }) => {
-  await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+  await staffLogin(page, ADMIN!);
   await page.goto(`${BASE_URL}/admin/invitations`);
 
   // A fresh PENDING row through the existing create form.
@@ -196,7 +194,7 @@ test("the invitation panel: create → revoke → resend a one-time link", async
 });
 
 test("batch suspend/reactivate flips the selected rows", async ({ page }) => {
-  await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+  await staffLogin(page, ADMIN!);
   await page.goto(`${BASE_URL}/admin/users`);
   // The first two student rows (deterministic order: the listing is
   // created_at-desc, the seeded accounts lead).
