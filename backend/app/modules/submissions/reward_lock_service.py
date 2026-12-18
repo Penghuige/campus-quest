@@ -125,8 +125,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import Clock
 from app.core.error_codes import ErrorCode
 from app.core.errors import BusinessError
-from app.modules.identity.directory import lock_user_for_update
 from app.modules.identity.events import DomainEvent, DomainEventPublisher
+from app.modules.submissions.claim_locking import lock_claim_for_submission_update
 from app.modules.submissions.cleanup_claim import ensure_no_active_cleanup_claim
 from app.modules.submissions.enums import (
     ReviewStatus,
@@ -134,7 +134,6 @@ from app.modules.submissions.enums import (
     ValidationStatus,
 )
 from app.modules.submissions.models import RewardLockHistory, Submission
-from app.modules.submissions.validation_service import SubmissionNotFoundError
 from app.modules.tasks.deadlines import (
     FRACTION_EARLY,
     FRACTION_FULL,
@@ -249,29 +248,11 @@ class RewardLockService:
         no-op paths still commit the read-only transaction to release
         the row lock).
         """
-        # (1) Lock-free anchor read: resolve claim_id + owning user_id so we
-        # can acquire locks in the global user -> claim order (matching
-        # UploadService and ClaimService) and prevent AB-BA deadlocks when
-        # UPDATE assignment_claims checks FK references against users.
-        anchor = (
-            await db.execute(
-                select(Submission.claim_id, AssignmentClaim.user_id)
-                .join(AssignmentClaim, AssignmentClaim.id == Submission.claim_id)
-                .where(Submission.id == submission_id)
-            )
-        ).one_or_none()
-        if anchor is None:
-            raise SubmissionNotFoundError(submission_id)
-
-        # (2) Global lock order: user row first, then claim row (§26).
-        await lock_user_for_update(db, anchor.user_id)
-        claim = await db.scalar(
-            select(AssignmentClaim)
-            .where(AssignmentClaim.id == anchor.claim_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        assert claim is not None  # submissions.claim_id FK
+        # (1-2) Lock-free anchor read -> global user -> claim lock order
+        # (§26): the shared helper keeps the user-row lock ahead of the
+        # claim-row lock (matching UploadService and ClaimService) so
+        # UPDATE assignment_claims never forms an AB-BA against users.
+        claim = await lock_claim_for_submission_update(db, submission_id)
 
         # (3) State re-checked inside the transaction: a VALIDATED
         # commit that landed while we waited on the claim lock is seen.
