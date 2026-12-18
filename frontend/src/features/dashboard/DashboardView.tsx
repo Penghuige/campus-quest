@@ -407,7 +407,7 @@ function WalletBody({
     <div className="stat-block">
       <span className="metric-label">可用积分</span>
       <span className="stat-focus">{wallet.available_points}</span>
-      <span className="metric-label stat-sub-label">累计获得 {wallet.earned_points}</span>
+      <span className="metric-label stat-sub-label">累计获得 {wallet.net_earned_points}</span>
       {shelf.shelf === "loading" ? (
         <span className="skeleton skeleton-line" data-width="narrow" aria-label="正在加载可兑换奖励" />
       ) : null}

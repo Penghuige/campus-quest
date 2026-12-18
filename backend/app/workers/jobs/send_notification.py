@@ -70,13 +70,18 @@ def build_delivery_service(
     The SMS/EMAIL senders are resolved from settings
     (`build_sms_sender`/`build_email_sender` over `sms_provider` /
     `email_provider`): SMS offers logging or the real `aliyun_dypns`
-    adapter; EMAIL's only value is the logging adapter, whose
-    "logging:"-prefixed receipts mark recorded deliveries as simulated.
-    The chain is fail-closed — production refuses provider="logging" at
-    Settings construction (config.py's production guard), so this job
-    can never deliver through a no-send adapter there. Real adapters
-    translate their SDK failures into the §13 taxonomy and honor
-    `idempotency_key`; nothing else changes.
+    adapter; EMAIL offers logging or the real `smtp` adapter, and the
+    logging receipts' "logging:" prefix marks recorded deliveries as
+    simulated. The chain is fail-closed — production refuses
+    provider="logging" at Settings construction (config.py's production
+    guard), so this job can never deliver through a no-send adapter
+    there. §25 SMS notifications are additionally gated by
+    `sms_notifications_enabled` (default false): disabled SMS rows
+    resolve as policy skips, while the SMS provider credentials keep
+    serving phone OTP independently. Real adapters translate their SDK
+    failures into the §13 taxonomy and attempt provider-side dedupe via
+    `idempotency_key` (best effort; spec §25.4 accepts possible timeout
+    duplicates); nothing else changes.
     """
     from datetime import timedelta
 
@@ -135,6 +140,7 @@ def build_delivery_service(
         ),
         claim_status_resolver=_claim_status,
         recruitment_reminder_resolver=_recruitment_current,
+        sms_notifications_enabled=settings.sms_notifications_enabled,
     )
 
 

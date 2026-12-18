@@ -46,7 +46,7 @@ function reward(overrides: Partial<RewardItemDto>): RewardItemDto {
 
 const WALLET = {
   available_points: 160,
-  earned_points: 420,
+  earned_points: 500, // gross audit projection: a reversal already happened
   net_earned_points: 420,
   spendable_points: 160,
   point_debt: 0,
@@ -101,7 +101,7 @@ describe("points + nearest-reward progress", () => {
     assert.equal(view.status, "empty");
     assert.equal(view.rewardName, null);
     assert.equal(view.availablePoints, 160);
-    assert.equal(view.earnedPoints, 420);
+    assert.equal(view.netEarnedPoints, 420);
   });
 
   test("frozen points (available > spendable) surface as a note figure", () => {

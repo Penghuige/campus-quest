@@ -148,13 +148,7 @@ function WalletSection({
                 <span className="stat-focus">{data.spendable_points}</span>
                 <span className="balance-hero-unit">积分</span>
               </p>
-              <p className="balance-quiet">
-                {balanceQuietView({
-                  available: data.available_points,
-                  spendable: data.spendable_points,
-                  earned: data.earned_points,
-                })}
-              </p>
+              <p className="balance-quiet">{balanceQuietView(data)}</p>
             </div>
             {goal !== null ? (
               <div className="goal-rail-block balance-hero-goal">

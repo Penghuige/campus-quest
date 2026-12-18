@@ -14,7 +14,7 @@
 import { COPY_GENERIC_FAIL, COPY_NETWORK_FAIL, COPY_SERVICE_FAIL, isApiError, isKnownErrorCode, isSystemErrorCode } from "@/lib/errors";
 import { formatDeadlineDateTime, BUSINESS_TIME_CONFIG } from "@/lib/time";
 
-import type { RewardItemDto } from "@/lib/api/points";
+import type { RewardItemDto, WalletDto } from "@/lib/api/points";
 
 // --- shelf card ------------------------------------------------------------------
 
@@ -265,15 +265,20 @@ export function newIdempotencyKey(): string {
  * equal. The metric keeps 可花费 (the redemption-actionable one); the
  * quiet line carries 可用积分 only when the two actually diverge,
  * where the difference (frozen redemption requests) gives it meaning.
+ *
+ * 累计获得 uses the NET ranking contribution (`net_earned_points`), the
+ * same figure as the growth page and rankings; the gross
+ * `earned_points` stays an internal/audit projection.
  */
-export function balanceQuietView(balance: {
-  available: number;
-  spendable: number;
-  earned: number;
-}): string {
+export function balanceQuietView(
+  balance: Pick<
+    WalletDto,
+    "available_points" | "spendable_points" | "net_earned_points"
+  >,
+): string {
   const prefix =
-    balance.available === balance.spendable
+    balance.available_points === balance.spendable_points
       ? ""
-      : `可用积分 ${balance.available} · `;
-  return `${prefix}累计获得 ${balance.earned}`;
+      : `可用积分 ${balance.available_points} · `;
+  return `${prefix}累计获得 ${balance.net_earned_points}`;
 }

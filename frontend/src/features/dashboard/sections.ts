@@ -17,7 +17,8 @@ import { isActiveClaim, isRevisionClaim } from "@/lib/tasks/display";
 export interface PointsProgressView {
   status: "empty" | "ready";
   availablePoints: number;
-  earnedPoints: number;
+  /** Net ranking contribution (`net_earned_points`): reversals subtract. */
+  netEarnedPoints: number;
   /** Points currently frozen by pending redemptions (shown as a note). */
   frozenPoints: number;
   /**
@@ -60,7 +61,7 @@ export function pointsProgressView(
   const base: PointsProgressView = {
     status: "empty",
     availablePoints: wallet.available_points,
-    earnedPoints: wallet.earned_points,
+    netEarnedPoints: wallet.net_earned_points,
     frozenPoints: Math.max(wallet.available_points - wallet.spendable_points, 0),
     pointDebt: wallet.point_debt,
     rewardName: null,

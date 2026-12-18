@@ -202,6 +202,13 @@ class Settings(BaseSettings):
     aliyun_sms_region: str = "ap-southeast-1"
     aliyun_sms_notification_endpoint: str = "dysmsapi.aliyuncs.com"
     aliyun_sms_notification_template_codes: dict[str, str] = Field(default_factory=dict)
+    # §25 notification SMS is opt-in (owner default 2026-12-19): false
+    # policy-skips SMS deliveries at dispatch (`skipped:sms_notifications_disabled`)
+    # without calling the provider. Phone OTP SMS is unaffected and keeps using
+    # `sms_provider` + the four OTP credentials above. Enabling production
+    # notification SMS requires ALIYUN_SMS_NOTIFICATION_TEMPLATE_CODES
+    # (event_type lower-case -> Aliyun template code; variables title/body).
+    sms_notifications_enabled: bool = False
 
     # SMTP relay credentials (security round batch 4 item 4,
     # owner-approved 2026-10-11: email carries two real product flows —
@@ -627,6 +634,18 @@ class Settings(BaseSettings):
                     f"{' and '.join(missing)} (a half-configured provider "
                     "fails at startup, never at the first send)"
                 )
+        if (
+            self.environment == "production"
+            and self.sms_notifications_enabled
+            and self.sms_provider == "aliyun_dypns"
+            and not self.aliyun_sms_notification_template_codes
+        ):
+            raise ValueError(
+                "environment=production refuses sms_notifications_enabled=true "
+                "without notification template mapping: set "
+                "ALIYUN_SMS_NOTIFICATION_TEMPLATE_CODES (event_type -> "
+                "template code) or keep SMS notifications disabled"
+            )
         if self.environment == "production" and self.email_provider == "smtp":
             missing = [
                 env_name
