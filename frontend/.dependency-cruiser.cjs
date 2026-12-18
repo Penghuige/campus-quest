@@ -43,6 +43,14 @@ module.exports = {
       to: { path: ["^src/features/", "^src/app/", "^src/components/shell/"] },
     },
     {
+      name: "form-primitives-stay-low",
+      comment:
+        "components/forms owns feature-neutral form building blocks (frontend-patterns §1); it may use components/ui and lib but never features, app routes, or the shell.",
+      severity: "error",
+      from: { path: "^src/components/forms/", ...notTests },
+      to: { path: ["^src/features/", "^src/app/", "^src/components/shell/"] },
+    },
+    {
       name: "lib-is-a-bottom-layer",
       comment: "src/lib is shared plumbing; it must not depend on product code above it.",
       severity: "error",

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { SectionError, SectionSkeleton } from '@/components/ui/sectionStates';
 import { useSection } from '@/components/ui/useSection';
-import { useSession } from '@/features/auth/session';
+import { useSession } from '@/lib/session';
 import { getAuthEpoch } from '@/lib/accessToken';
 import { getTalentProfile, getTalentTags, getTalentFiles, saveTalentProfile, publishTalentProfile, hideTalentProfile, revokeTalentContact, removeTalentFile, revokeTalentFile, type TalentProfileDto, type TalentTagDto, type TalentFileDto, type TalentContactChannel } from './talentApi';
 import { emptyTalentForm, fieldsToTalentForm, talentFormToFields, validateTalentForm, hasTalentChanges, type TalentForm, type TalentFormErrors } from './talentForm';

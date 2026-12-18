@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 
-import { useSession } from "@/features/auth/session";
+import { useSession } from "@/lib/session";
 import { landingPathForRole } from "@/features/auth/workspace";
 
 export function WorkspaceExitLink() {

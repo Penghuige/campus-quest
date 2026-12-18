@@ -21,7 +21,7 @@ import {
   loadSessionForTests,
   peekSessionCacheForTests,
   resetSessionCacheForTests,
-} from "../features/auth/session";
+} from "../lib/session";
 import {
   onCrossTabAuthReset,
   receiveCrossTabResetForTests,

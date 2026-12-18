@@ -13,7 +13,7 @@
  * feedback.
  */
 import { isPendingApproval } from "./mobileLoginView";
-import type { MeProfile } from "./session";
+import type { MeProfile } from "@/lib/session";
 
 export function ApprovalPendingBanner({ me }: { me: MeProfile }) {
   if (!isPendingApproval(me.status)) {

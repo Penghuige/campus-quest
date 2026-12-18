@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AuthField } from '@/features/auth/AuthField';
+import { AuthField } from '@/components/forms/AuthField';
 import { Button } from '@/components/ui/button';
 import { getAuthEpoch } from '@/lib/accessToken';
 import { codePointCount } from './formUtils';

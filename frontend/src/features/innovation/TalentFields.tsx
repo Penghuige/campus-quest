@@ -1,6 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
-import { AuthField } from '@/features/auth/AuthField';
+import { AuthField } from '@/components/forms/AuthField';
 import { codePointCount } from './formUtils';
 import type { TalentTagDto, TalentContactChannel } from './talentApi';
 import { TALENT_TEXT_FIELDS, TALENT_STATES, TALENT_WORK_MODES, type TalentForm, type TalentFormErrors } from './talentForm';

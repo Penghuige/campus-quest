@@ -22,7 +22,7 @@
  * still renders the optimistic frame and then corrects to the auth
  * card once /me answers 401 — an honest correction on a rare path.
  */
-import type { SessionState } from "./session";
+import type { SessionState } from "@/lib/session";
 
 export type ShellChrome = "workspace" | "minimal";
 

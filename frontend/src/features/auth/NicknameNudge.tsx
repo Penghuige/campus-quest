@@ -25,7 +25,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { safeLocalStorage } from "@/lib/sidebarPreference";
 
-import type { MeProfile } from "./session";
+import type { MeProfile } from "@/lib/session";
 import { isAutoNickname, readNudgeDismissed, writeNudgeDismissed } from "./nicknameNudgeCore";
 
 export function NicknameNudge({ me }: { me: MeProfile }) {

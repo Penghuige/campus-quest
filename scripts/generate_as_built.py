@@ -433,17 +433,22 @@ def render(cross: dict, fe_edges: dict, stats: dict) -> str:
         "",
         "Composition roots (allowed to import freely): `src/app` routes,",
         "`src/components/shell` app chrome. Bottom layers: `src/lib`,",
-        "`src/components/ui`.",
+        "`src/components/ui`, `src/components/forms`.",
         "",
     ]
     # upward = out of a bottom layer into product code (lib must stay a
-    # leaf; ui must not become product composition). ui -> lib is fine.
+    # leaf; ui/forms must not become product composition). The forms
+    # primitives may build on ui and lib.
+    bottom_allowed = {
+        "components/forms": {"lib", "components/ui"},
+        "components/ui": {"lib"},
+    }
     upward = sorted(
         f"{src} -> {tgt}"
         for src, tgts in fe_edges.items()
         for tgt in tgts
         if (src == "lib" and tgt != "lib")
-        or (src == "components/ui" and tgt not in ("lib",))
+        or (src in bottom_allowed and tgt not in bottom_allowed[src])
     )
     lines.append("Boundary crossings out of bottom layers (should stay empty):")
     lines.append("")

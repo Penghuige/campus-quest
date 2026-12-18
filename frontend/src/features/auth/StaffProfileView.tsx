@@ -18,10 +18,10 @@
  */
 import { useState, type FormEvent } from "react";
 
-import { AuthField } from "./AuthField";
+import { AuthField } from "@/components/forms/AuthField";
 import { DevicePanel } from "./DevicePanel";
 import { FormErrorSummary } from "./FormErrorSummary";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "@/components/forms/SubmitButton";
 import {
   confirmPhoneBind,
   requestPhoneBind,
@@ -34,7 +34,7 @@ import {
   OTP_CHALLENGE_RESET_CODES,
   type AuthErrorView,
 } from "./errors";
-import { useSession } from "./session";
+import { useSession } from "@/lib/session";
 import { SettingsSection } from "./AccountSettings";
 import { useCooldown } from "./useCooldown";
 import {

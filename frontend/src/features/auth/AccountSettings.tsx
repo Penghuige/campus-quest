@@ -33,10 +33,10 @@ import {
   updateNickname,
   type ChallengeView,
 } from "@/features/auth/api";
-import { AuthField } from "@/features/auth/AuthField";
+import { AuthField } from "@/components/forms/AuthField";
 import { FormErrorSummary } from "@/features/auth/FormErrorSummary";
-import { SubmitButton } from "@/features/auth/SubmitButton";
-import { useSession } from "@/features/auth/session";
+import { SubmitButton } from "@/components/forms/SubmitButton";
+import { useSession } from "@/lib/session";
 import { useCooldown } from "@/features/auth/useCooldown";
 import {
   describeAuthError,

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
 import { useSection } from "@/components/ui/useSection";
-import { useSession } from "@/features/auth/session";
+import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 import { getInnovationCapabilities } from "./operationsApi";
 

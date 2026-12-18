@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { AuthField } from "@/features/auth/AuthField";
+import { AuthField } from "@/components/forms/AuthField";
 import { getAuthEpoch } from "@/lib/accessToken";
 import { BUSINESS_TIME_CONFIG, serverNow } from "@/lib/time";
 import { currentServerClockOffset } from "@/lib/serverClock";

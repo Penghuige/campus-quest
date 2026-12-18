@@ -23,14 +23,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/features/auth/session";
+import { useSession } from "@/lib/session";
 import { COPY_GENERIC_FAIL, isApiError } from "@/lib/errors";
 
-import { AuthField } from "./AuthField";
+import { AuthField } from "@/components/forms/AuthField";
 import { FastLoginHint } from "./FastLoginHint";
 import { FormErrorSummary } from "./FormErrorSummary";
 import { RecentLoginCardButton } from "./RecentLoginCard";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "@/components/forms/SubmitButton";
 import {
   fastLoginCookieOnly,
   fetchRememberedHint,

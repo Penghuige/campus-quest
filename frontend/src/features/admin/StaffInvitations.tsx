@@ -27,7 +27,7 @@
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/features/auth/CopyButton";
+import { CopyButton } from "@/components/forms/CopyButton";
 import { apiBasePath } from "@/lib/apiBase";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 

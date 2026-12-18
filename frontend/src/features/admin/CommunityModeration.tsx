@@ -33,7 +33,7 @@ import {
   SectionError,
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
-import { useSession } from "@/features/auth/session";
+import { useSession } from "@/lib/session";
 import { hasMorePages, mergeOffsetPage } from "@/lib/offsetPages";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 
