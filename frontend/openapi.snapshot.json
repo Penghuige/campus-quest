@@ -14244,7 +14244,7 @@
           "student_number"
         ],
         "title": "MobileCodeRegisterRequest",
-        "description": "Trade the entry proof (a code-checked, accountless phone's\n5-minute single-use token) for a PENDING_APPROVAL account."
+        "description": "Trade the entry proof (a code-checked, accountless phone's\n5-minute single-use token) for an ACTIVE student account (registration\napproval disabled by the 2026-12-18 auth-simplification amendment)."
       },
       "ModerationCommentListResponse": {
         "properties": {
@@ -17315,7 +17315,7 @@
           "phone_token"
         ],
         "title": "RegisterRequest",
-        "description": "Register one whitelisted student (spec §5.1-5.4)."
+        "description": "Register one student (spec §5.1-5.4); registration lands ACTIVE\nper the 2026-12-18 auth-simplification amendment."
       },
       "RegisterResponse": {
         "properties": {
