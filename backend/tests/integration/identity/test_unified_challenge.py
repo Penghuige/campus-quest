@@ -547,6 +547,94 @@ async def test_totp_endpoint_serves_both_pending_domains(
     assert bogus.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
 
 
+async def test_totp_endpoint_dormant_error_paths(
+    client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    api_clock: FrozenClock,
+    api_redis: aioredis.Redis,
+) -> None:
+    """The dormant totp endpoint's failure branches remain pinned: a wrong
+    email-arm code and the mobile-arm wrong-code/missing-credential paths
+    fold into CHALLENGE_CODE_INVALID, and a missing email-arm credential
+    answers the typed TOTP_SETUP_REQUIRED."""
+    from app.modules.identity.email_login_service import (
+        PENDING_TTL_SECONDS,
+        EmailLoginService,
+        _pending_key,
+    )
+    from app.modules.identity.mobile_login_service import (
+        STAFF_PENDING_TTL_SECONDS,
+        _hash_text,
+        _staff_pending_key,
+    )
+
+    secret = pyotp.random_base32()
+    admin = await _seed_user(
+        db_session,
+        username=f"uni-dormant-{uuid4().hex[:8]}@campus.example.edu",
+        role=Role.ADMIN,
+        totp_secret=secret,
+    )
+    unconfirmed = await _seed_user(
+        db_session,
+        username=f"uni-dormant-none-{uuid4().hex[:8]}@campus.example.edu",
+        role=Role.ADMIN,
+    )
+    await db_session.commit()
+
+    async def seed_email(token: str, user_id: object) -> None:
+        await api_redis.set(
+            _pending_key(EmailLoginService._hash_pending(token)),
+            str(user_id),
+            ex=PENDING_TTL_SECONDS,
+        )
+
+    async def seed_phone(token: str, user_id: object) -> None:
+        await api_redis.set(
+            _staff_pending_key(_hash_text(token)),
+            str(user_id),
+            ex=STAFF_PENDING_TTL_SECONDS,
+        )
+
+    real = _totp_code(secret, api_clock)
+    wrong = "000000" if real != "000000" else "111111"
+
+    await seed_email("dormant-email-wrong", admin.id)
+    email_wrong = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-email-wrong", "totp_code": wrong},
+    )
+    # A wrong email-arm code counts on the email guard, then the unified
+    # endpoint folds into the single CHALLENGE_CODE_INVALID envelope on
+    # the mobile-domain fallback.
+    assert email_wrong.status_code == 400, email_wrong.text
+    assert email_wrong.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
+
+    await seed_email("dormant-email-missing", unconfirmed.id)
+    email_missing = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-email-missing", "totp_code": "123456"},
+    )
+    assert email_missing.status_code == 403, email_missing.text
+    assert email_missing.json()["error"]["code"] == "TOTP_SETUP_REQUIRED"
+
+    await seed_phone("dormant-phone-wrong", admin.id)
+    phone_wrong = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-phone-wrong", "totp_code": wrong},
+    )
+    assert phone_wrong.status_code == 400, phone_wrong.text
+    assert phone_wrong.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
+
+    await seed_phone("dormant-phone-missing", unconfirmed.id)
+    phone_missing = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-phone-missing", "totp_code": "123456"},
+    )
+    assert phone_missing.status_code == 400, phone_missing.text
+    assert phone_missing.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
+
+
 async def test_wrong_codes_answer_the_single_challenge_envelope(
     client: httpx.AsyncClient,
     db_session: AsyncSession,

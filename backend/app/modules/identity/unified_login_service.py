@@ -448,12 +448,6 @@ class UnifiedLoginService:
         return exc
 
     def _from_email(self, outcome: EmailCodeLoginOutcome) -> UnifiedOutcome:
-        if outcome.pending_token is not None:
-            return UnifiedOutcome(
-                status="totp_required",
-                user_id=outcome.user_id,
-                pending_token=outcome.pending_token,
-            )
         assert outcome.tokens is not None
         return UnifiedOutcome(
             status="authenticated",
@@ -482,10 +476,6 @@ class UnifiedLoginService:
         )
 
     def _from_staff_mobile(self, outcome: StaffMobileCodeOutcome) -> UnifiedOutcome:
-        if outcome.pending_token is not None:
-            return UnifiedOutcome(
-                status="totp_required", pending_token=outcome.pending_token
-            )
         assert outcome.tokens is not None
         return UnifiedOutcome(
             status="authenticated",

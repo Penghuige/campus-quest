@@ -118,14 +118,11 @@ class MobileVerifyOutcome:
 
 @dataclass(frozen=True, slots=True)
 class StaffMobileCodeOutcome:
-    """Exactly one of ``tokens`` / ``pending_token`` is set: the pending
-    token is the ADMIN mid-login state (the totp leg finishes it), the
-    tokens mean the login is complete."""
+    """The completed staff SMS-code login (tokens plus optional device cookie)."""
 
     tokens: SessionTokens | None = None
     device_cookie: str | None = None
     device_slot: str | None = None
-    pending_token: str | None = None
 
 
 class MobileLoginService:
@@ -553,18 +550,16 @@ class MobileLoginService:
         remember_device: bool = False,
         audit_context: AuditContext | None = None,
     ) -> StaffMobileCodeOutcome:
-        """Trade the staff SMS code for a staff session — or, for an
-        ADMIN, the pending TOTP leg.
+        """Trade the staff SMS code for a staff session.
 
         The code leg is the student channel's craft with a staff
-        filter; TEACHER completes in one step, ADMIN gets the opaque
-        single-use pending token (30 minutes, Redis, hashed at rest —
-        the email-login F1 discipline). Every failure is the uniform
-        MOBILE_CODE_INVALID. The empty-code cookie leg this service
-        once carried is RETIRED (2026-10-24): the unified facade owns
-        the cookie-as-credential leg, and this service's only caller
-        never sends an empty code. ``device_cookies`` rides the
-        signature for honoring-armed callers; this leg does not honor.
+        filter; TOTP 2FA is disabled (owner decision 2026-12-18), so
+        both TEACHER and ADMIN complete in one step. Every failure is
+        the uniform MOBILE_CODE_INVALID. The empty-code cookie leg this
+        service once carried is RETIRED (2026-10-24): the unified
+        facade owns the cookie-as-credential leg. ``device_cookies``
+        rides the signature for honoring-armed callers; this leg does
+        not honor.
         """
         assert self._sessions is not None and self._guard is not None, (
             "verify legs require sessions and guard wiring"

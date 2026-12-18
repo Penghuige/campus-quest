@@ -102,21 +102,17 @@ _AUTHENTICATION_REQUIRED_MESSAGE = "未登录或登录状态已失效"
 
 @dataclass(frozen=True, slots=True)
 class EmailCodeLoginOutcome:
-    """What verify answered: final tokens, or the ADMIN TOTP mid-state.
+    """What verify answered: the completed session and optional device cookie.
 
-    Exactly one of ``tokens`` / ``pending_token`` is set. The pending
-    token is an OPAQUE Redis-backed credential for the totp leg only —
-    never a session JWT (final review F1: a real session here would pass
-    every management guard, because a confirmed ADMIN satisfies the
-    guards' only 2FA check, reducing 邮箱码+TOTP to 邮箱码). The optional
-    ``device_cookie`` is a freshly minted remembered-device value the
-    route must set (HttpOnly) on whichever response it belongs to.
+    TOTP 2FA is disabled (owner decision 2026-12-18), so email-code
+    verification always completes directly; the optional ``device_cookie``
+    is a freshly minted remembered-device value the route must set
+    (HttpOnly) on the response.
     """
 
     user_id: UUID
     role: Role
     tokens: SessionTokens | None = None
-    pending_token: str | None = None
     device_cookie: str | None = None
     device_slot: str | None = None
 
