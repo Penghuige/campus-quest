@@ -33,7 +33,7 @@ import { PRIMARY_NAV } from "@/components/shell/primaryNav";
 import { FolderIcon, ReviewIcon, SlotsIcon, TrophyIcon, UserIcon } from "@/components/shell/navIcons";
 import { nicknameInitial } from "@/components/shell/nicknameInitial";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
-import { useSession } from "@/features/auth/session";
+import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 
 /* The innovation navigation contract: five live destinations (batch 2

@@ -19,7 +19,7 @@ import {
   recordLogout,
 } from "../../lib/accessToken";
 import { invalidateDataCache } from "@/lib/dataCache";
-import { invalidateSessionCache } from "./session";
+import { invalidateSessionCache } from "@/lib/session";
 import { classifyInviteAccept } from "./staffAuthView";
 import type { components } from "../../lib/api/schema";
 

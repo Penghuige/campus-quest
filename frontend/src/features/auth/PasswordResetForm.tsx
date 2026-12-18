@@ -17,9 +17,9 @@ import { useState, type FormEvent } from "react";
 
 import { isApiError } from "@/lib/errors";
 
-import { AuthField } from "./AuthField";
+import { AuthField } from "@/components/forms/AuthField";
 import { FormErrorSummary } from "./FormErrorSummary";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "@/components/forms/SubmitButton";
 import {
   confirmPasswordReset,
   requestPasswordReset,

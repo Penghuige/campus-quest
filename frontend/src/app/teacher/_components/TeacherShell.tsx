@@ -36,7 +36,7 @@ import {
   TasksIcon,
   UserIcon,
 } from "@/components/shell/navIcons";
-import { useSession } from "@/features/auth/session";
+import { useSession } from "@/lib/session";
 import { NicknameNudge } from "@/features/auth/NicknameNudge";
 import { teacherWorkspaceGate } from "@/features/auth/workspace";
 import { Button } from "@/components/ui/button";

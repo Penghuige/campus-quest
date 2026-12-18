@@ -37,10 +37,10 @@ import {
 import { SectionSkeleton } from "@/components/ui/sectionStates";
 import { isApiError } from "@/lib/errors";
 
-import { AuthField } from "./AuthField";
-import { CopyButton } from "./CopyButton";
+import { AuthField } from "@/components/forms/AuthField";
+import { CopyButton } from "@/components/forms/CopyButton";
 import { FormErrorSummary } from "./FormErrorSummary";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "@/components/forms/SubmitButton";
 import { beginTotpSetup, confirmTotpSetup } from "./api";
 import {
   NETWORK_ERROR_TEXT,

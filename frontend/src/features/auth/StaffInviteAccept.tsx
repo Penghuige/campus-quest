@@ -33,11 +33,11 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { isApiError } from "@/lib/errors";
-import { useSession } from "./session";
+import { useSession } from "@/lib/session";
 
-import { AuthField } from "./AuthField";
+import { AuthField } from "@/components/forms/AuthField";
 import { FormErrorSummary } from "./FormErrorSummary";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "@/components/forms/SubmitButton";
 import { TotpSetup } from "./TotpSetup";
 import { acceptStaffInvitation, readMe } from "./api";
 import { landAfterStaffLogin } from "./staffLoginFlow";

@@ -34,7 +34,7 @@ import { WorkspaceFolderTabs } from "@/components/shell/WorkspaceFolderTabs";
 import { PRIMARY_NAV } from "@/components/shell/primaryNav";
 import { BellIcon, GiftIcon, HomeIcon, PlazaIcon, TrophyIcon, UserIcon } from "@/components/shell/navIcons";
 import { nicknameInitial } from "@/components/shell/nicknameInitial";
-import { useSession, type MeProfile } from "@/features/auth/session";
+import { useSession, type MeProfile } from "@/lib/session";
 import { NicknameNudge } from "@/features/auth/NicknameNudge";
 import { ApprovalPendingBanner } from "@/features/auth/ApprovalPendingBanner";
 import { shellChromeFor, type ShellHint } from "@/features/auth/shellChrome";

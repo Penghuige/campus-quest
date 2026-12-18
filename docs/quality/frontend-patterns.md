@@ -10,6 +10,7 @@ Preferred feature structure:
 frontend/src/
 ├── app/
 ├── components/
+│   ├── forms/              # feature-neutral form primitives (AuthField, SubmitButton, CopyButton)
 │   └── ui/                 # shared low-level primitives
 ├── features/
 │   ├── auth/
@@ -22,20 +23,24 @@ frontend/src/
 │   └── admin/
 └── lib/
     ├── api/
-    ├── auth/
-    ├── time/
-    └── formatting/
+    ├── session.ts          # cross-feature session state hook
+    ├── accessToken.ts
+    ├── time.ts
+    └── ...                 # shared plumbing (errors, formatting, ...)
 ~~~
 
-Feature components own product composition. components/ui owns generic primitives.
+Feature components own product composition. components/ui owns generic
+primitives; components/forms owns feature-neutral form building blocks;
+lib owns shared plumbing.
 
 Do not put product logic into copied shadcn primitive files.
 
 The bottom-layer boundaries are machine-checked by `make arch-lint`
-(dependency-cruiser rules in `frontend/.dependency-cruiser.cjs`, since
-2026-10-16): `components/ui` and `lib` never reach into features/app, and
-features never import `app/`. Cross-feature imports are warn-level
-visibility, not errors.
+(dependency-cruiser rules in `frontend/.dependency-cruiser.cjs`):
+`components/ui`, `components/forms` and `lib` never reach into
+features/app, and features never import `app/`. `components/forms` may
+use `components/ui` and `lib`; `lib` may not reach components.
+Cross-feature imports are warn-level visibility, not errors.
 
 ## 2. Server/client boundary
 

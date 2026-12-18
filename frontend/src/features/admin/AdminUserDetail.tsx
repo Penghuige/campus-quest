@@ -19,8 +19,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/features/auth/CopyButton";
-import { useSession } from "@/features/auth/session";
+import { CopyButton } from "@/components/forms/CopyButton";
+import { useSession } from "@/lib/session";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
 import { isApiError } from "@/lib/errors";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";

@@ -30,7 +30,7 @@ import {
 } from "./avatarView";
 import { firstGraphemeCluster } from "./validation";
 import type { MeDto } from "./api";
-import { useSession } from "./session";
+import { useSession } from "@/lib/session";
 
 /** Fetch the avatar bytes WITH the tab bearer (see the file comment). */
 async function fetchAvatarBlob(userId: string): Promise<Blob | null> {

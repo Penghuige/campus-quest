@@ -6,9 +6,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionError, SectionHeading, SectionSkeleton } from "@/components/ui/sectionStates";
 import { useSection } from "@/components/ui/useSection";
-import { AuthField } from "@/features/auth/AuthField";
-import { SubmitButton } from "@/features/auth/SubmitButton";
-import { useSession } from "@/features/auth/session";
+import { AuthField } from "@/components/forms/AuthField";
+import { SubmitButton } from "@/components/forms/SubmitButton";
+import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 
 import { createProjectDraft, getProjectDraft, listProjectDrafts, updateProjectDraft, type DraftFields, type ProjectDraftDto } from "./api";

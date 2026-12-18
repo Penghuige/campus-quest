@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/features/auth/session";
+import { useSession } from "@/lib/session";
 
 import { fastLoginCookieOnly, readMe } from "./api";
 import { landWithReveal } from "./loginReveal";

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { EmptyState, SectionError, SectionSkeleton } from '@/components/ui/sectionStates';
 import { useSection } from '@/components/ui/useSection';
-import { useSession } from '@/features/auth/session';
+import { useSession } from '@/lib/session';
 import { getAuthEpoch } from '@/lib/accessToken';
 import { describeSectionError, isApiError } from '@/lib/errors';
 import { getPublicTalents, getPublicTalent, getTalentTags, downloadPublicTalentFile, saveTalentBlob, type PublicTalentDto, type TalentTagDto } from './talentApi';

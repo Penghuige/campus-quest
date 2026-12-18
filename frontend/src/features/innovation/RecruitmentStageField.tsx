@@ -1,5 +1,5 @@
 "use client";
-import { AuthField } from "@/features/auth/AuthField";
+import { AuthField } from "@/components/forms/AuthField";
 import { codePointCount } from "./formUtils";
 import { chooseRecruitmentStage, type RecruitmentForm, type RecruitmentFormErrors } from "./recruitmentForm";
 

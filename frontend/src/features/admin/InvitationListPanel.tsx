@@ -16,7 +16,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CopyButton } from "@/features/auth/CopyButton";
+import { CopyButton } from "@/components/forms/CopyButton";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
 import { isApiError } from "@/lib/errors";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
