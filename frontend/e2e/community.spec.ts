@@ -27,13 +27,8 @@
  *                               claim on the task (optional; drives the
  *                               strict RATING_NOT_ELIGIBLE copy test).
  * - CQ_E2E_REVEAL_ADMIN          seeded ADMIN credentials
- *                               "username:password" for the staff login
- *                               (the reveal flow; Plan 10's fixture
- *                               seeds the account with an answerable
- *                               TOTP credential).
- * - CQ_E2E_REVEAL_ADMIN_TOTP_SECRET  that admin's genuine base32 TOTP
- *                               secret (the RFC 6238 code is computed
- *                               in-test via node:crypto).
+ *                               "email:password" for the staff login
+ *                               (the reveal flow).
  * - CQ_E2E_MODERATION_TASK_PATH  the /teacher/tasks/<id> deep link to
  *                               the task whose moderation view carries
  *                               the pre-seeded anonymous comment the
@@ -60,7 +55,6 @@ const AUTHOR_SECRETS = (process.env.CQ_E2E_AUTHOR_SECRETS ?? "")
   .filter((value) => value.length > 0);
 const NON_COMPLETER = process.env.CQ_E2E_NON_COMPLETER_STUDENT;
 const REVEAL_ADMIN = process.env.CQ_E2E_REVEAL_ADMIN;
-const REVEAL_ADMIN_TOTP_SECRET = process.env.CQ_E2E_REVEAL_ADMIN_TOTP_SECRET;
 const MODERATION_TASK_PATH = process.env.CQ_E2E_MODERATION_TASK_PATH;
 
 test.skip(
@@ -93,9 +87,7 @@ async function loginAs(
 async function loginAsStaff(
   page: import("@playwright/test").Page,
   credentials: string,
-  _totpSecret?: string,
 ): Promise<void> {
-  void _totpSecret;
   const [email, password] = credentials.split(":");
   await page.goto(STAFF_LOGIN_URL);
   // TOTP 2FA is disabled (owner decision 2026-12-18): the unified
@@ -439,16 +431,14 @@ test.describe("sort tabs + narrow viewport", () => {
 
 test.describe("admin identity reveal on the moderation surface (spec §21.4; plan 10 task 9)", () => {
   test.skip(
-    REVEAL_ADMIN === undefined ||
-      REVEAL_ADMIN_TOTP_SECRET === undefined ||
-      MODERATION_TASK_PATH === undefined,
-    "needs CQ_E2E_REVEAL_ADMIN + CQ_E2E_REVEAL_ADMIN_TOTP_SECRET + CQ_E2E_MODERATION_TASK_PATH (a seeded admin with an answerable TOTP and a task carrying an anonymous comment); Plan 10's fixture provides all three.",
+    REVEAL_ADMIN === undefined || MODERATION_TASK_PATH === undefined,
+    "needs CQ_E2E_REVEAL_ADMIN + CQ_E2E_MODERATION_TASK_PATH (a seeded admin and a task carrying an anonymous comment); Plan 10's fixture provides both.",
   );
 
   test("the listing stays anonymous; the dialog demands a reason, then reveals and records the audit", async ({
     page,
   }) => {
-    await loginAsStaff(page, REVEAL_ADMIN!, REVEAL_ADMIN_TOTP_SECRET!);
+    await loginAsStaff(page, REVEAL_ADMIN!);
     await page.goto(MODERATION_TASK_PATH!);
 
     // The ADMIN normal listing is as anonymous as the teacher's: the

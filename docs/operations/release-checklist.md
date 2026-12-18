@@ -189,9 +189,10 @@ make sure no other Playwright/pytest session is seeding worlds into
 
 - `frontend/e2e/admin.spec.ts` / `teacher.spec.ts` operations flows run
   for real since the staff-fixture contract landed (`CQ_E2E_STAFF` /
-  `CQ_E2E_STAFF2` / `CQ_E2E_TEACHER` / `CQ_E2E_ADMIN` + base32 TOTP
-  world exports, browser_world.py); the release gate's playwright step
-  asserts both suites at zero skips.
+  `CQ_E2E_STAFF2` / `CQ_E2E_TEACHER` / `CQ_E2E_ADMIN` world exports,
+  browser_world.py; legacy TOTP exports remain in the world but
+  staffLogin no longer requires them, 2026-12-18); the release gate's
+  playwright step asserts both suites at zero skips.
 - The real SMS adapter `aliyun_dypns` shipped (PR #22) and was verified
   delivering on the local stack; production enablement awaits
   deployment-side configuration (the four `ALIYUN_SMS_*` env

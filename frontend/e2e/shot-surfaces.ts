@@ -250,25 +250,17 @@ export async function authenticate(page: Page, auth: ShotAuth): Promise<void> {
       return ensureStudentLogin(page);
     case "teacher": {
       test.skip(
-        !(process.env.CQ_E2E_STAFF && process.env.CQ_E2E_STAFF_TOTP_SECRET),
+        !process.env.CQ_E2E_STAFF,
         "world did not export the staff contract",
       );
-      return staffLogin(
-        page,
-        process.env.CQ_E2E_STAFF!,
-        process.env.CQ_E2E_STAFF_TOTP_SECRET!,
-      );
+      return staffLogin(page, process.env.CQ_E2E_STAFF!);
     }
     case "admin": {
       test.skip(
-        !(process.env.CQ_E2E_ADMIN && process.env.CQ_E2E_ADMIN_TOTP_SECRET),
+        !process.env.CQ_E2E_ADMIN,
         "world did not export the admin contract",
       );
-      return staffLogin(
-        page,
-        process.env.CQ_E2E_ADMIN!,
-        process.env.CQ_E2E_ADMIN_TOTP_SECRET!,
-      );
+      return staffLogin(page, process.env.CQ_E2E_ADMIN!);
     }
   }
 }

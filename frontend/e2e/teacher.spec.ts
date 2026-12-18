@@ -14,14 +14,10 @@
  * - CQ_E2E=1                enable the suite (required);
  * - CQ_E2E_BASE_URL         frontend origin (default https://localhost:3000);
  * - CQ_E2E_STAFF_LOGIN_URL  staff login page (default $CQ_E2E_BASE_URL/staff/login);
- * - CQ_E2E_STAFF            pre-seeded TEACHER credentials
- *                           "email:password" + CQ_E2E_STAFF_TOTP_SECRET
- *                           (the run's answerable browser teacher — the
- *                           code is computed IN-TEST via node:crypto
- *                           RFC 6238, what a real authenticator shows
- *                           for the same secret);
- * - CQ_E2E_STAFF2 / CQ_E2E_STAFF2_TOTP_SECRET  an UNRELATED second
- *                           teacher for the access-denied negative (F6);
+ * - CQ_E2E_STAFF            pre-seeded TEACHER credentials "email:password"
+ *                           (the run's browser teacher);
+ * - CQ_E2E_STAFF2           an UNRELATED second teacher for the
+ *                           access-denied negative (F6);
  * - CQ_E2E_STUDENT          a seeded student for the role-negative.
  *
  * Brief flow: task-create -> import (preview/confirm) -> publish, plus
@@ -39,11 +35,9 @@ const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const STAFF_LOGIN_URL = process.env.CQ_E2E_STAFF_LOGIN_URL ?? `${BASE_URL}/login`;
 const STAFF = process.env.CQ_E2E_STAFF; // "e2e-teacher-{run}@school.edu:password" (factories' DEFAULT_PASSWORD)
-const STAFF_TOTP_SECRET = process.env.CQ_E2E_STAFF_TOTP_SECRET;
 // An UNRELATED teacher for the access-denied negative (F6): a second
 // seeded account with no collaboration on the first teacher's task.
 const STAFF2 = process.env.CQ_E2E_STAFF2;
-const STAFF2_TOTP_SECRET = process.env.CQ_E2E_STAFF2_TOTP_SECRET;
 
 test.skip(
   !E2E_ENABLED,
@@ -63,9 +57,7 @@ test.skip(
 async function loginAsStaff(
   page: import("@playwright/test").Page,
   credentials: string,
-  _totpSecret?: string,
 ): Promise<void> {
-  void _totpSecret;
   const [email, password] = credentials.split(":");
   await page.goto(STAFF_LOGIN_URL);
   // TOTP 2FA is disabled (owner decision 2026-12-18): the unified
@@ -87,7 +79,7 @@ function assignmentsCsv(): string {
 
 test.describe("teacher workspace (brief: create -> import -> publish)", () => {
   test.beforeEach(async ({ page }) => {
-    await loginAsStaff(page, STAFF!, STAFF_TOTP_SECRET!);
+    await loginAsStaff(page, STAFF!);
   });
 
   test("create draft -> edit-in schema -> import preview/confirm -> publish; unrelated teacher denied", async ({
@@ -216,7 +208,7 @@ test.describe("teacher workspace (brief: create -> import -> publish)", () => {
     // task's detail gets the access-denied panel, not broken sections.
     const context = await browser.newContext();
     const other = await context.newPage();
-    await loginAsStaff(other, STAFF2!, STAFF2_TOTP_SECRET!);
+    await loginAsStaff(other, STAFF2!);
     await other.goto(detailUrl);
     await expect(
       other.getByText("任务不存在，或您不是该任务的所有者 / 协作者，无法访问。"),

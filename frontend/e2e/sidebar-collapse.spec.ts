@@ -13,18 +13,17 @@
  *
  * Environment contract (same guard as every spec):
  * - CQ_E2E=1                  enable the suite (required);
- * - CQ_E2E_ADMIN + TOTP secret seeded admin credentials for staffLogin.
+ * - CQ_E2E_ADMIN seeded admin credentials for staffLogin.
  */
 import { expect, staffLogin, test } from "./fixtures";
 
 const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 
 test.skip(
-  !(E2E_ENABLED && ADMIN && ADMIN_TOTP_SECRET),
-  "set CQ_E2E=1 (and the CQ_E2E_ADMIN / CQ_E2E_ADMIN_TOTP_SECRET env) to run this suite.",
+  !(E2E_ENABLED && ADMIN),
+  "set CQ_E2E=1 (and the CQ_E2E_ADMIN env) to run this suite.",
 );
 
 /* The rail is a wide-band (>=64rem) affordance; 1280 keeps every test
@@ -38,7 +37,7 @@ const RESIZER = ".rail-resizer";
 
 test.describe("sidebar collapse + resize (defect #3)", () => {
   test.beforeEach(async ({ page }) => {
-    await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+    await staffLogin(page, ADMIN!);
     await page.goto(`${BASE_URL}/admin/users`);
     // The skeleton shell renders the same rail before hydration; wait for
     // the authenticated shell's user chip so pointer handlers are attached.

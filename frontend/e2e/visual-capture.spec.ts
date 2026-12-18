@@ -214,12 +214,9 @@ test.describe("visual capture — student surfaces", () => {
 
 test.describe("visual capture — teacher workstation", () => {
   test("teacher routes", async ({ page }) => {
-    test.skip(
-      !(process.env.CQ_E2E_STAFF && process.env.CQ_E2E_STAFF_TOTP_SECRET),
-      "world did not export the staff contract",
-    );
+    test.skip(!process.env.CQ_E2E_STAFF, "world did not export the staff contract");
     const account = process.env.CQ_E2E_STAFF!.split(":")[0];
-    await staffLogin(page, process.env.CQ_E2E_STAFF!, process.env.CQ_E2E_STAFF_TOTP_SECRET!);
+    await staffLogin(page, process.env.CQ_E2E_STAFF!);
     await capture(page, "teacher-reviews", "/teacher/reviews", account);
     await capture(page, "teacher-tasks", "/teacher/tasks", account);
   });
@@ -227,12 +224,9 @@ test.describe("visual capture — teacher workstation", () => {
 
 test.describe("visual capture — admin workstation", () => {
   test("admin routes", async ({ page }) => {
-    test.skip(
-      !(process.env.CQ_E2E_ADMIN && process.env.CQ_E2E_ADMIN_TOTP_SECRET),
-      "world did not export the admin contract",
-    );
+    test.skip(!process.env.CQ_E2E_ADMIN, "world did not export the admin contract");
     const account = process.env.CQ_E2E_ADMIN!.split(":")[0];
-    await staffLogin(page, process.env.CQ_E2E_ADMIN!, process.env.CQ_E2E_ADMIN_TOTP_SECRET!);
+    await staffLogin(page, process.env.CQ_E2E_ADMIN!);
     await capture(page, "admin-users", "/admin/users", account);
     await capture(page, "admin-rewards", "/admin/rewards", account);
     await capture(page, "admin-redemptions", "/admin/redemptions", account);

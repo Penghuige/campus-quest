@@ -286,9 +286,7 @@ export const STAFF_LOGIN_URL =
 export async function staffLogin(
   page: Page,
   credentials: string,
-  _totpSecret?: string,
 ): Promise<void> {
-  void _totpSecret;
   const [email, password] = credentials.split(":");
   // openLoginForm clears the shared-student marker itself — after
   // saving the login-page boot's last rotation, so a staff login on a
