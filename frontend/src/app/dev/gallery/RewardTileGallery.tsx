@@ -14,7 +14,7 @@
  * event handlers cannot cross from the server gallery page — the no-op
  * lives here.
  */
-import type { RewardItemDto } from "@/features/points/api";
+import type { RewardItemDto } from "@/lib/api/points";
 import { RewardCard } from "@/features/rewards/RewardsView";
 
 function fixture(overrides: Partial<RewardItemDto>): RewardItemDto {

@@ -51,7 +51,7 @@ import {
   suspendAdminUser,
   updateNotificationTemplate,
   updateRewardItem,
-} from "../features/admin/adminApi";
+} from "../lib/api/admin";
 
 type RecordedRequest = {
   url: string;

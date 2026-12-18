@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { getAuthEpoch } from "@/lib/accessToken";
 import { isApiError } from "@/lib/errors";
 import { getProjectDraft } from "./api";

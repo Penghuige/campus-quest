@@ -14,7 +14,7 @@ import { useState, type FormEvent } from "react";
 import { isApiError } from "@/lib/errors";
 
 import { AuthField } from "@/components/forms/AuthField";
-import { FormErrorSummary } from "./FormErrorSummary";
+import { FormErrorSummary } from "@/components/forms/FormErrorSummary";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { spendAdminResetToken } from "./api";
 import { NETWORK_ERROR_TEXT, type AuthErrorView } from "./errors";

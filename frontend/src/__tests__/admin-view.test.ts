@@ -22,7 +22,7 @@ import { describe, test } from "node:test";
 
 import { ApiError } from "../lib/errors";
 
-import type { RewardCatalogueDto } from "../features/admin/adminApi";
+import type { RewardCatalogueDto } from "../lib/api/admin";
 import {
   accountActions,
   adminReasonReady,

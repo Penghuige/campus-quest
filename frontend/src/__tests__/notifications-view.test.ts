@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { NotificationItemDto } from "../features/notifications/api";
+import type { NotificationItemDto } from "../lib/api/notifications";
 import {
   bellLabel,
   canLoadMore,
@@ -17,7 +17,7 @@ import {
   notificationEventView,
   UNKNOWN_EVENT_VIEW,
   unreadBadgeText,
-} from "../features/notifications/inboxView";
+} from "../lib/notifications/inboxView";
 
 // --- the event-type map ------------------------------------------------------------
 

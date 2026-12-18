@@ -29,14 +29,14 @@ import {
   createAdminPlatform,
   listAdminPlatforms,
   updateAdminPlatform,
-} from "@/features/platforms/platformApi";
+} from "@/lib/platforms/platformApi";
 import {
   describePlatformAdminError,
   validatePlatformCode,
   validatePlatformDisplayName,
   validatePlatformSortOrder,
   type AdminPlatformDto,
-} from "@/features/platforms/platformView";
+} from "@/lib/platforms/platformView";
 import { Button } from "@/components/ui/button";
 import { COPY_GENERIC_FAIL } from "@/lib/errors";
 

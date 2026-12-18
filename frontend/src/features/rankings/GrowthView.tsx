@@ -16,8 +16,8 @@ import {
   SectionHeading,
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
-import { myGrowth } from "@/features/rankings/api";
+import { useSection } from "@/lib/useSection";
+import { myGrowth } from "@/lib/api/rankings";
 import { growthView } from "@/features/rankings/growthViewCore";
 
 export function GrowthView() {

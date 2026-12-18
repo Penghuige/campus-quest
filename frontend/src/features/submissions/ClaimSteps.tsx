@@ -6,7 +6,7 @@
  * Pure presentation of `claimStepView` (display.ts); the status badge
  * beside the title keeps carrying the exact backend status label.
  */
-import { claimStepView } from "@/features/tasks/display";
+import { claimStepView } from "@/lib/tasks/display";
 
 export function ClaimSteps({ status }: { status: string }) {
   const view = claimStepView(status);

@@ -24,7 +24,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { redeemReward, type RedemptionDto, type RewardItemDto } from "@/features/points/api";
+import { redeemReward, type RedemptionDto, type RewardItemDto } from "@/lib/api/points";
 import {
   describeRedeemError,
   newIdempotencyKey,

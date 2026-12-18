@@ -20,7 +20,7 @@
  * the tone tint is supplemental, and every mapping pairs a DISTINCT glyph
  * with its label so icon alone stays distinguishable.
  */
-import type { NotificationItemDto } from "@/features/notifications/api";
+import type { NotificationItemDto } from "@/lib/api/notifications";
 
 // --- event-type map (the frozen backend enum, mirrored for the UI) ------------------
 

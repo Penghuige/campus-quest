@@ -14,7 +14,7 @@
 import { COPY_GENERIC_FAIL, COPY_NETWORK_FAIL, COPY_SERVICE_FAIL, isApiError, isKnownErrorCode, isSystemErrorCode } from "@/lib/errors";
 import { formatDeadlineDateTime, BUSINESS_TIME_CONFIG } from "@/lib/time";
 
-import type { RewardItemDto } from "@/features/points/api";
+import type { RewardItemDto } from "@/lib/api/points";
 
 // --- shelf card ------------------------------------------------------------------
 

@@ -518,3 +518,34 @@ export function revealCommentIdentity(
     { method: "POST", body: { reason } },
   );
 }
+
+// --- registration approval queue (auth-extension-II spec §5) ---------------------------
+
+/** The pending-approval row shape (the admin users listing DTO). */
+export type PendingStudentDto = Schemas["AdminUserResponse"];
+
+/** The pending-approval queue (the admin users list, status-filtered). */
+export function listPendingStudents(): Promise<{ items: PendingStudentDto[] }> {
+  return apiRequest<{ items: PendingStudentDto[] }>(
+    "/api/v1/admin/users?status=PENDING_APPROVAL",
+  );
+}
+
+/** Approve one student (audit USER_APPROVED server-side). */
+export function approveStudent(userId: string): Promise<PendingStudentDto> {
+  return apiRequest<PendingStudentDto>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/approve`,
+    { method: "POST" },
+  );
+}
+
+/** Reject one student (optional reason rides the audit row). */
+export function rejectStudent(
+  userId: string,
+  reason: string | null,
+): Promise<PendingStudentDto> {
+  return apiRequest<PendingStudentDto>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/reject`,
+    { method: "POST", body: { reason } },
+  );
+}

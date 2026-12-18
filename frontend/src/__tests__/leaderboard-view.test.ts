@@ -16,7 +16,7 @@ import {
   myGrowth,
   type BoardDto,
   type RankingEntryDto,
-} from "../features/rankings/api";
+} from "../lib/api/rankings";
 import {
   aroundMeView,
   boardRowView,

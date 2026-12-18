@@ -2,7 +2,7 @@
 import { useRef, useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 import { isApiError } from "@/lib/errors";

@@ -40,7 +40,7 @@ import {
   type AdminUserDto,
   type RoleDto,
   type UserStatusDto,
-} from "./adminApi";
+} from "@/lib/api/admin";
 import {
   accountActionView,
   accountActions,

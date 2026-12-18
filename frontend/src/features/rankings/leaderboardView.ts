@@ -20,7 +20,7 @@ import type {
   BoardDto,
   RankingEntryDto,
   RankingPeriodKey,
-} from "@/features/rankings/api";
+} from "@/lib/api/rankings";
 
 // --- period tabs (patterns §4: ranking period is URL state) -----------------------
 

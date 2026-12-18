@@ -51,14 +51,14 @@ import {
   markNotificationRead,
   NOTIFICATION_PAGE_LIMIT,
   type NotificationItemDto,
-} from "./api";
+} from "@/lib/api/notifications";
 import {
   canLoadMore,
   inboxItemView,
   INBOX_FILTERS,
   recruitmentNotificationLink,
   type InboxFilterKey,
-} from "./inboxView";
+} from "@/lib/notifications/inboxView";
 import { Button } from "@/components/ui/button";
 
 export interface NotificationInboxProps {

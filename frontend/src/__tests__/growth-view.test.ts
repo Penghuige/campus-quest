@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { GrowthDto, OwnedHonorDto } from "../features/rankings/api";
+import type { GrowthDto, OwnedHonorDto } from "../lib/api/rankings";
 import {
   formatRatioPercent,
   growthSummaryView,

@@ -16,7 +16,7 @@ import {
   type FileTypeKey,
   type ValidationFindingDto,
   type ValidationReportDto,
-} from "./api";
+} from "@/lib/api/submissions";
 
 // --- findings ----------------------------------------------------------------------
 

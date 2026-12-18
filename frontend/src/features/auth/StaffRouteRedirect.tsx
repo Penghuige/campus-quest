@@ -16,7 +16,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { landingPathForRole } from "./workspace";
+import { landingPathForRole } from "@/lib/workspace";
 import type { components } from "@/lib/api/schema";
 
 type Role = components["schemas"]["Role"];

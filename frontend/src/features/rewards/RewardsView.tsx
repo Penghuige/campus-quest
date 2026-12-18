@@ -29,14 +29,14 @@ import {
   SectionHeading,
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import {
   listRewards,
   myWallet,
   type RedemptionDto,
   type RewardItemDto,
   type WalletDto,
-} from "@/features/points/api";
+} from "@/lib/api/points";
 import { RedeemDialog } from "@/features/rewards/RedeemDialog";
 import {
   balanceQuietView,

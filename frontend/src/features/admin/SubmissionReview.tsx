@@ -34,8 +34,8 @@ import {
 import { hasMorePages, mergeOffsetPage } from "@/lib/offsetPages";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 import { ValidationReport } from "@/features/submissions/ValidationReport";
-import type { ValidationReportDto } from "@/features/submissions/api";
-import { claimStatusView } from "@/features/tasks/display";
+import type { ValidationReportDto } from "@/lib/api/submissions";
+import { claimStatusView } from "@/lib/tasks/display";
 
 import {
   approveSubmission,
@@ -57,8 +57,8 @@ import {
   versionText,
 } from "./teacherView";
 import { Button } from "@/components/ui/button";
-import { usePlatformNames } from "@/features/platforms/platformDictionary";
-import { platformDisplayName } from "@/features/platforms/platformView";
+import { usePlatformNames } from "@/lib/platforms/platformDictionary";
+import { platformDisplayName } from "@/lib/platforms/platformView";
 
 
 const PAGE_SIZE = 20;

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { getAuthEpoch } from "@/lib/accessToken";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 import { getOwnerProfile, type OwnerProfileDto, type OwnerProfileReadDto } from "./ownerApi";

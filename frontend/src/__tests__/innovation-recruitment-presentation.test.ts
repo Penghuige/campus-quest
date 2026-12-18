@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../lib/errors";
 import { recruitmentStatusText, recruitmentError, recruitmentReceiptText } from "../features/innovation/recruitmentPresentation";
-import { recruitmentNotificationLink, notificationEventView } from "../features/notifications/inboxView";
+import { recruitmentNotificationLink, notificationEventView } from "../lib/notifications/inboxView";
 test("states and moderation use visible words", () => {
   for (const state of ["DRAFT", "OPEN", "CLOSED", "EXPIRED"] as const) assert.ok(recruitmentStatusText(state, "NORMAL"));
   assert.equal(recruitmentStatusText("OPEN", "TAKEN_DOWN"), "已下架");

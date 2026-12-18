@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { createUploadIntent } from "../features/submissions/api";
+import { createUploadIntent } from "../lib/api/submissions";
 import { describeSubmissionError, SUBMISSION_CONFLICT_TEXT } from "../features/submissions/submissionErrors";
 import { isApiError } from "../lib/errors";
 

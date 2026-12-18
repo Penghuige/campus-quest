@@ -14,7 +14,7 @@
 import { useEffect, useState } from "react";
 
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { ratingText } from "@/features/tasks/display";
+import { ratingText } from "@/lib/tasks/display";
 
 import { getTaskStatistics, type TaskStatisticsDto } from "./teacherApi";
 

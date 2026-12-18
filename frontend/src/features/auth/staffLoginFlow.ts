@@ -10,7 +10,7 @@
  * contract is unit-pinnable without a component harness; the form's
  * submit body reduces to one call through this seam.
  */
-import { landingPathForRole } from "./workspace";
+import { landingPathForRole } from "@/lib/workspace";
 
 export interface StaffLoginLandingDeps {
   /** The completed login call (already adopted by the token manager). */

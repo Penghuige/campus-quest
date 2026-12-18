@@ -29,16 +29,16 @@ import {
   formatDeadlineSummary,
   parseServerInstant,
 } from "@/lib/time";
-import { abandonClaim, listMyClaims, type MyClaimDto } from "@/features/tasks/api";
+import { abandonClaim, listMyClaims, type MyClaimDto } from "@/lib/api/tasks";
 import {
   claimStatusView,
   isRevisionClaim,
   NEAR_CUTOFF_MS,
-} from "@/features/tasks/display";
-import { useNow } from "@/features/tasks/useNow";
+} from "@/lib/tasks/display";
+import { useNow } from "@/lib/useNow";
 
 import { describeSubmissionError } from "./submissionErrors";
-import { getValidation, type ValidationDto } from "./api";
+import { getValidation, type ValidationDto } from "@/lib/api/submissions";
 import { ClaimSteps } from "./ClaimSteps";
 import { RewardStatus } from "./RewardStatus";
 import { UploadPanel } from "./UploadPanel";
@@ -76,8 +76,8 @@ async function findOwnClaim(claimId: string): Promise<MyClaimDto | null> {
   return null;
 }
 import { Button } from "@/components/ui/button";
-import { usePlatformNames } from "@/features/platforms/platformDictionary";
-import { platformDisplayName } from "@/features/platforms/platformView";
+import { usePlatformNames } from "@/lib/platforms/platformDictionary";
+import { platformDisplayName } from "@/lib/platforms/platformView";
 
 export function ClaimDetailView({ claimId }: { claimId: string }) {
   const [claim, setClaim] = useState<MyClaimDto | null>(null);

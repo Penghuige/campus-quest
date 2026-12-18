@@ -20,7 +20,7 @@ import {
   NEAR_CUTOFF_MS,
   rarityView,
   ratingText,
-} from "../features/tasks/display";
+} from "../lib/tasks/display";
 
 const NOW = Date.parse("2026-09-21T08:00:00Z");
 const iso = (offsetMs: number) =>

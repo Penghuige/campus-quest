@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { SectionError } from "@/components/ui/sectionStates";
 
-import { revealCommentIdentity, type RevealIdentityDto } from "./adminApi";
+import { revealCommentIdentity, type RevealIdentityDto } from "@/lib/api/admin";
 import { adminReasonReady } from "./adminView";
 import { Button } from "@/components/ui/button";
 

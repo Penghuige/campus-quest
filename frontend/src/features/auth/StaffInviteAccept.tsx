@@ -36,7 +36,7 @@ import { isApiError } from "@/lib/errors";
 import { useSession } from "@/lib/session";
 
 import { AuthField } from "@/components/forms/AuthField";
-import { FormErrorSummary } from "./FormErrorSummary";
+import { FormErrorSummary } from "@/components/forms/FormErrorSummary";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { TotpSetup } from "./TotpSetup";
 import { acceptStaffInvitation, readMe } from "./api";

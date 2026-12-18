@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { entranceStaggerMs } from "../features/tasks/display";
+import { entranceStaggerMs } from "../lib/tasks/display";
 
 test("small lists keep the classic 40ms interval", () => {
   assert.equal(entranceStaggerMs(0), 0);

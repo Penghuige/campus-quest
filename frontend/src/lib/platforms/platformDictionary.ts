@@ -17,11 +17,11 @@
  */
 import { useMemo } from "react";
 
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 
-import { listPlatforms } from "./platformApi";
-import { platformDisplayMap } from "./platformView";
-import type { PlatformDictionary } from "./platformView";
+import { listPlatforms } from "@/lib/platforms/platformApi";
+import { platformDisplayMap } from "@/lib/platforms/platformView";
+import type { PlatformDictionary } from "@/lib/platforms/platformView";
 
 const CACHE_KEY = "platforms:dictionary";
 const EMPTY: PlatformDictionary = [];

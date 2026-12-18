@@ -567,7 +567,7 @@ Motion is subordinate to comprehension.
   productivity tool, not a showcase. (Owner ruling 2026-10-10: all
   task cards enter together, quickly, at any count — replaces the
   three-child cap for the square; `entranceStaggerMs` in
-  `features/tasks/display.ts` owns the math.);
+  `lib/tasks/display.ts` owns the math.);
 - only `transform` and `opacity` animate (GPU-composited; never
   width/height/padding/margins);
 - skeletons are a LOW-CONTRAST directional sweep (`cq-sweep`,

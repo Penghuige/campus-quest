@@ -15,7 +15,7 @@
  * number, phone, email, or login identifier even if a future DTO grew
  * one (the Object.keys shape is pinned by unit test).
  */
-import { formatFileSize } from "@/features/submissions/api";
+import { formatFileSize } from "@/lib/api/submissions";
 import type { AuthErrorView } from "@/features/auth/errors";
 import { COPY_GENERIC_FAIL, COPY_NETWORK_FAIL, isApiError } from "@/lib/errors";
 
