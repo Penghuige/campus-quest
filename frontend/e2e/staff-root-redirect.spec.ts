@@ -9,7 +9,7 @@
  *    rail, no card), and releasing /me AUTO-replaces to the role's
  *    landing path — no manual click anywhere;
  * 2. students keep the optimistic workspace (no redirect, URL stays);
- * 3. anonymous keeps the auth card;
+ * 3. anonymous lands on the welcome landing (root rewrite, URL unchanged);
  * 4. a /me FAILURE under a staff hint renders the error frame inside
  *    the placeholder shell — retry AND a way out to the staff login,
  *    never an infinite 正在前往.
@@ -95,15 +95,16 @@ test.describe("staff on student routes: redirect, not a card (audit item A)", ()
   test("students keep the workspace — no redirect, URL stays", async ({ page }) => {
     await ensureStudentLogin(page);
     await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".app-sidebar")).toBeVisible();
+    await expect(page.locator(".app-tabbar")).toBeVisible();
     await page.waitForTimeout(600);
     await expect(page).toHaveURL(new RegExp(`${BASE_URL}/$`));
     await expect(page.getByText("正在前往工作台")).toHaveCount(0);
   });
 
-  test("anonymous keeps the auth card", async ({ page }) => {
+  test("anonymous lands on the welcome landing (root rewrite, URL unchanged)", async ({ page }) => {
     await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".auth-card")).toBeVisible();
+    await expect(page.locator(".welcome-stage")).toBeVisible();
+    await expect(page.getByRole("button", { name: "直接进入" })).toBeVisible();
     await expect(page.getByText("正在前往工作台")).toHaveCount(0);
   });
 
@@ -139,24 +140,28 @@ test.describe("staff on student routes: redirect, not a card (audit item A)", ()
         await gate.waitHeld();
 
         // Frame 1 — the frozen loading frame carries the SAME shape as
-        // the resolved workspace: the sidebar rail (with its nav — in
-        // the WIDE band the topbar is an actions strip by design, the
+        // the resolved workspace: the admin sidebar rail or the staff
+        // folder-tab strip (the topbar is an actions strip by design, the
         // same as the authenticated shell) and a placeholder account
         // cluster.
-        await expect(page.locator(".app-sidebar")).toBeVisible();
+        const workspaceNav =
+          role === "admin" ? page.locator(".app-sidebar") : page.locator(".app-tabbar");
+        const accountPlaceholder =
+          role === "admin"
+            ? ".app-topbar-actions .avatar-chip.skeleton"
+            : ".app-topbar-actions .app-user-name.skeleton";
+        await expect(workspaceNav).toBeVisible();
         await expect(
-          page.locator(".app-sidebar nav").first(),
+          workspaceNav.locator("nav, .folder-tab").first(),
         ).toBeVisible();
-        await expect(page.locator(".app-topbar-actions .avatar-chip.skeleton")).toHaveCount(1);
+        await expect(page.locator(accountPlaceholder)).toHaveCount(1);
         await expect(page.locator("main.app-main[aria-busy='true']")).toBeVisible();
 
         // Frame 2 — release /me: the real workspace mounts in place
-        // (the sidebar never leaves the DOM — no cross-shape repaint).
+        // (the navigation never leaves the DOM — no cross-shape repaint).
         gate.release();
-        await expect(page.locator(".app-sidebar")).toBeVisible();
-        await expect(
-          page.locator(".app-topbar-actions .avatar-chip.skeleton"),
-        ).toHaveCount(0);
+        await expect(workspaceNav).toBeVisible();
+        await expect(page.locator(accountPlaceholder)).toHaveCount(0);
       });
     }
   });
