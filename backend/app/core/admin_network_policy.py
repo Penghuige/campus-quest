@@ -178,7 +178,7 @@ def require_management_network(
     restart. The default is the TRANSITIONAL env-cached policy (see
     ``_cached_settings_policy``); production wiring passes the
     store-reading loader explicitly. Disabled policies pass through
-    immediately — the 2FA/RBAC guards mounted beside this one are
+    immediately — the RBAC/status guards mounted beside this one are
     unaffected.
     """
     loader = policy_loader if policy_loader is not None else _cached_settings_policy

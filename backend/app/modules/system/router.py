@@ -4,9 +4,10 @@ current-value store (PR #2 hardening step 8; spec §16.1 term
 configuration, §28 URL shapes, §29 envelope; Plan 08 T5/T9 — the
 registry's full five-key surface).
 
-Endpoints (``require_admin_actor`` — spec §33.4 management 2FA plus the
-Admin-only narrowing the hardening ruling applied to the redemption
-review family; an ACTIVE+TOTP Teacher is 403):
+Endpoints (``require_admin_actor`` — Admin role plus ACTIVE; TOTP 2FA
+is disabled (owner decision 2026-12-18), plus the Admin-only narrowing
+the hardening ruling applied to the redemption review family; an ACTIVE
+Teacher is 403):
 
 ===========  =========================================================
 Method path  Purpose
@@ -87,9 +88,9 @@ Transport decisions:
   (historical residue predating the lock), and a policy that refuses
   an Admin's network would lock that Admin out of the very API
   needed to repair the setting — the terminal-review wording. The
-  §33.4 Admin 2FA gate still applies to every route here, so the
-  exemption widens reachability only for an Admin who can already
-  authenticate.
+  Admin actor guard (role + ACTIVE; TOTP 2FA disabled, 2026-12-18)
+  still applies to every route here, so the exemption widens
+  reachability only for an Admin who can already authenticate.
 - This router is a composition layer (the tasks-router precedent): it
   reads the setting through ``SystemSettingService`` and resolves the
   effective term through points' ``SystemAcademicTermProvider`` — the

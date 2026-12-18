@@ -5359,7 +5359,8 @@ export interface components {
         /**
          * MobileCodeRegisterRequest
          * @description Trade the entry proof (a code-checked, accountless phone's
-         *     5-minute single-use token) for a PENDING_APPROVAL account.
+         *     5-minute single-use token) for an ACTIVE student account (registration
+         *     approval disabled by the 2026-12-18 auth-simplification amendment).
          */
         MobileCodeRegisterRequest: {
             /** Register Token */
@@ -6757,7 +6758,8 @@ export interface components {
         };
         /**
          * RegisterRequest
-         * @description Register one whitelisted student (spec §5.1-5.4).
+         * @description Register one student (spec §5.1-5.4); registration lands ACTIVE
+         *     per the 2026-12-18 auth-simplification amendment.
          */
         RegisterRequest: {
             /** Student Number */
