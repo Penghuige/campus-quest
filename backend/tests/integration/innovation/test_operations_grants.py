@@ -133,7 +133,6 @@ async def test_http_guards(client, db_session, clock):
         (Role.STUDENT, "ACTIVE", True),
         (Role.TEACHER, "ACTIVE", True),
         (Role.ADMIN, "SUSPENDED", True),
-        (Role.ADMIN, "ACTIVE", False),
     ]:
         person = await user(db_session, role, totp=confirmed)
         auth = await headers(db_session, clock, person)
@@ -143,6 +142,12 @@ async def test_http_guards(client, db_session, clock):
         assert (
             await client.put(path, headers=auth, json=payload().model_dump())
         ).status_code == 403
+
+    # TOTP 2FA is disabled (owner decision 2026-12-18): an ACTIVE Admin
+    # without a TOTP credential passes the role guard.
+    unconfirmed = await user(db_session, Role.ADMIN, totp=False)
+    unconfirmed_auth = await headers(db_session, clock, unconfirmed)
+    assert (await client.get(path, headers=unconfirmed_auth)).status_code == 200
 
 
 async def test_actual_store_network_policy_and_validation(client, db_session, clock):
@@ -284,12 +289,14 @@ async def test_target_rules_fresh_admin_and_revocation(db_session, clock):
             await service.read(db_session, actor=aa, user_id=target.id)
     admin.role, admin.status = "ADMIN", "ACTIVE"
     await db_session.flush()
+    # TOTP 2FA is disabled (owner decision 2026-12-18): removing the
+    # credential no longer blocks the admin read.
     await db_session.execute(
         delete(TotpCredential).where(TotpCredential.user_id == admin.id)
     )
-    with pytest.raises(BusinessError) as refused:
+    assert (
         await service.read(db_session, actor=aa, user_id=target.id)
-    assert refused.value.status_code == 403
+    ).user_id == target.id
 
 
 async def test_audit_failure_rolls_back_grant(db_session, clock):

@@ -5,8 +5,9 @@ TEACHER accept: optional password (blank = email-code-only account),
 straight to ACTIVE, a COMPLETE session, no TOTP credential row, no
 recovery codes — and `totp_required: false` in the response (the
 reviewer's contract addendum for the frontend's branch decision).
-ADMIN accept: byte-identical to today (mandatory TOTP pending state,
-`totp_required: true`).
+ADMIN accept: mandatory password, equally complete immediately
+(TOTP 2FA is disabled, owner decision 2026-12-18): `totp_required:
+false`, no credential row, management usable at once.
 
 Review Focus 5 lives here: the passwordless TEACHER account logs in
 end to end through the email-code channel (no password ever set).
@@ -258,11 +259,11 @@ async def test_teacher_accept_weak_password_is_rejected_before_the_token_burns(
     assert ok.status_code == 200, ok.text
 
 
-async def test_admin_accept_unchanged_pending_totp(
+async def test_admin_accept_is_complete_without_totp(
     client: httpx.AsyncClient, db_session: AsyncSession
 ) -> None:
-    """ADMIN byte-identical to V1: mandatory TOTP onboarding, signaled by
-    totp_required: true (the frontend's TotpSetup branch)."""
+    """ADMIN keeps the mandatory password and gets a complete session
+    immediately (TOTP 2FA is disabled, owner decision 2026-12-18)."""
     from app.modules.identity.models import User
 
     owner = await _seed_owner(db_session)
@@ -274,20 +275,18 @@ async def test_admin_accept_unchanged_pending_totp(
     assert accepted.status_code == 200, accepted.text
     body = accepted.json()
     assert body["access_token"]
-    assert body["totp_required"] is True
+    assert body["totp_required"] is False
 
     user = (
         await db_session.execute(select(User).where(User.username == _ADMIN_EMAIL))
     ).scalar_one()
-    # No credential YET: onboarding is the pending next step, exactly V1.
     assert await db_session.get(TotpCredential, user.id) is None
-    # The management surface stays closed until the TOTP confirm.
+    # The management surface is open immediately.
     manage = await client.get(
         "/api/v1/admin/users",
         headers={"Authorization": f"Bearer {body['access_token']}"},
     )
-    assert manage.status_code == 403, manage.text
-    assert manage.json()["error"]["code"] == "TOTP_SETUP_REQUIRED"
+    assert manage.status_code == 200, manage.text
 
 
 async def test_admin_accept_requires_password(

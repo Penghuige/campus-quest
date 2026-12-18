@@ -191,8 +191,10 @@ async def test_authority_and_private_field_boundaries(client, db_session, clock)
     for role in (Role.TEACHER, Role.ADMIN):
         _, wrong = await person(db_session, clock, role)
         assert (await client.get(SELF, headers=wrong)).status_code == 403
+    # TOTP 2FA is disabled (owner decision 2026-12-18): an ACTIVE Admin
+    # without a TOTP credential reaches the qualification queue.
     _, no_totp = await person(db_session, clock, Role.ADMIN, totp=False)
-    assert (await client.get(ADMIN, headers=no_totp)).status_code == 403
+    assert (await client.get(ADMIN, headers=no_totp)).status_code == 200
     student.status = "SUSPENDED"
     await db_session.flush()
     assert (await client.get(SELF, headers=sh)).status_code == 403

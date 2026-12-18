@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, Select, String, Uuid, column, func, select, table
+from sqlalchemy import Select, String, Uuid, column, func, select, table
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
@@ -45,11 +45,6 @@ from app.modules.notifications.port import NotificationPort
 
 _USERS = table(
     "users", column("id", Uuid), column("role", String), column("status", String)
-)
-_TOTP = table(
-    "totp_credentials",
-    column("user_id", Uuid),
-    column("confirmed_at", DateTime(timezone=True)),
 )
 
 _FIELDS = (
@@ -180,17 +175,6 @@ class MentorVerificationService:
         if admin.status != UserStatus.ACTIVE:
             raise BusinessError(
                 ErrorCode.ACCOUNT_NOT_ACTIVE, "账号当前不可用", status_code=403
-            )
-        confirmed = await db.scalar(
-            select(_TOTP.c.confirmed_at)
-            .where(_TOTP.c.user_id == actor.user_id)
-            .with_for_update()
-        )
-        if confirmed is None:
-            raise BusinessError(
-                ErrorCode.TOTP_SETUP_REQUIRED,
-                "请先完成管理员双重验证设置",
-                status_code=403,
             )
         if user_id is not None:
             target = accounts.get(user_id)

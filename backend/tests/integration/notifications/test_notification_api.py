@@ -30,7 +30,7 @@ Pinned per the plan's steps:
   FAILED deliveries with last_error + attempts, newest first, behind
   the Admin guard (PR #2 hardening ruling: Admin-only until scoped
   delegation — a student, a confirmed TOTP teacher, and a
-  TOTP-unconfirmed admin are all 403).
+  admin without TOTP is allowed; a Teacher is still 403).
 
 Seams are dependency overrides, not route fakes: the rollback-harness
 session and a mutable step clock (business time), the same pattern as
@@ -522,9 +522,9 @@ async def test_admin_failure_surface_lists_failed_deliveries(
 ) -> None:
     """FAILED deliveries with last_error + attempts, newest failure
     first; SENT/PENDING rows are absent; the Admin-only guard rejects a
-    student, a CONFIRMED TOTP teacher (the PR #2 hardening flip), and a
-    TOTP-unconfirmed admin (the setup-forcing error, not the role
-    error)."""
+    student and a Teacher (the PR #2 hardening flip), while an ACTIVE
+    Admin reaches the surface without a TOTP credential (TOTP 2FA is
+    disabled, owner decision 2026-12-18)."""
     student = await _seed_user(db_session, username=f"stu-{uuid4().hex[:10]}")
     failed_old = _seed_notification(
         student,
@@ -620,17 +620,15 @@ async def test_admin_failure_surface_lists_failed_deliveries(
     assert teacher_denied.status_code == 403
     assert _envelope(teacher_denied)["code"] == "PERMISSION_DENIED"
 
-    # The admin guard's own contract: an invited admin before TOTP
-    # confirmation gets the setup-required code, not the role
-    # permission code (capability-then-state precedence).
+    # TOTP 2FA is disabled (owner decision 2026-12-18): an ACTIVE
+    # Admin without a TOTP credential reaches the surface.
     _, unconfirmed_headers = await _seed_management_account(
         db_session, api_clock, username=f"adm-{uuid4().hex[:10]}", confirmed=False
     )
     unconfirmed = await client.get(
         "/api/v1/admin/notification-failures", headers=unconfirmed_headers
     )
-    assert unconfirmed.status_code == 403
-    assert _envelope(unconfirmed)["code"] == "TOTP_SETUP_REQUIRED"
+    assert unconfirmed.status_code == 200, unconfirmed.text
 
 
 async def test_notification_failures_refuses_out_of_network_admin(

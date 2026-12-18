@@ -76,7 +76,7 @@ export function DevicePanel() {
     try {
       const result = await revokeMyDevices();
       setRevoking(false);
-      setNote(`已移除 ${result.revoked} 台记住的设备；下次登录需重新验证动态口令`);
+      setNote(`已移除 ${result.revoked} 台记住的设备；下次登录需重新验证身份`);
       setReloadSeed((seed) => seed + 1);
     } catch (cause) {
       setActionError(cause);
@@ -94,7 +94,7 @@ export function DevicePanel() {
         </Button>
       </div>
       <p className="field-hint">
-        登录时勾选「记住此设备 30 天」会生成一台设备凭据；全部移除后，下次登录需重新完成动态口令验证。
+        登录时勾选「记住此设备 30 天」会生成一台设备凭据；全部移除后，本机不再提供免登录入口，下次需重新验证身份。
       </p>
       {phase === "loading" ? (
         <SectionSkeleton lines={2} />
@@ -176,7 +176,7 @@ export function DevicePanel() {
             <div>
               <DialogTitle id="devices-revoke-title">移除全部记住的设备</DialogTitle>
               <p className="report-target">
-                将移除当前账号全部 {devices.length} 台记住的设备；移除后下次登录需重新完成动态口令验证。
+                将移除当前账号全部 {devices.length} 台记住的设备；移除后本机不再提供免登录入口，下次需重新验证身份。
               </p>
               <DialogFooter>
                 <Button variant="danger" onClick={() => void onRevokeAll()} disabled={busy} aria-busy={busy}>

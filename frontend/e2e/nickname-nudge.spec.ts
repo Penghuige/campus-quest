@@ -35,8 +35,8 @@ test.skip(
 test.describe("nickname rename nudge (V1.1 §6)", () => {
   test("an auto-shaped nickname nudges once; dismissal survives a reload", async ({ page }) => {
     // Auth extension II: registration needs no whitelist seeding (the
-    // gate is gone); the account lands PENDING_APPROVAL — browsable,
-    // so the nudge's presence/absence is observable either way.
+    // gate is gone); the account lands ACTIVE immediately (approval is
+    // disabled, owner decision 2026-12-18).
 
     // Register with the NUMBER ITSELF as the chosen nickname (digits —
     // the predicate's first arm). The phone is TIME-derived: a

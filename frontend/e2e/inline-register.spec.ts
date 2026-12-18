@@ -2,8 +2,9 @@
  * The send-code-as-entry e2e (production experience batch 2026-10-19):
  * a FRESH phone rides the login page's mobile channel all the way —
  * code → the inline unregistered third step (学号 + optional
- * password) → registered AND logged in, the PENDING banner greeting
- * the landing. Zero register-page detours for the new user.
+ * password) → registered AND logged in as an ACTIVE account (no
+ * pending banner; approval is disabled, owner decision 2026-12-18).
+ * Zero register-page detours for the new user.
  *
  * The registered-phone arms stay covered where they live
  * (auth-extension-2's code-login family); this spec adds the
@@ -59,9 +60,11 @@ test("a fresh phone registers inline from the login page and lands logged in", a
   await expect(page).toHaveURL(new RegExp(`${BASE_URL}/login`));
 
   // 学号 alone (password optional-empty) completes the registration
-  // AND the login — straight onto the home with the PENDING banner.
+  // AND the login — straight onto the home as an ACTIVE account.
   await page.getByLabel("学号").fill(studentNumber);
   await page.getByRole("button", { name: "完成注册并登录" }).click();
   await expect(page).toHaveURL(new RegExp(`${BASE_URL}/$`), { timeout: 15_000 });
-  await expect(page.getByText("账号待管理员审核。")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("账号待管理员审核。")).toHaveCount(0, {
+    timeout: 15_000,
+  });
 });

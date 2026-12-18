@@ -5,18 +5,18 @@ A route FACADE over the existing challenge services: request routes by
 identifier shape (email → staff email code; phone by the users row →
 student mobile code, staff mobile code, or the unregistered student
 entry; a student number is a format-layer 422), verify answers the
-three-state discriminated union (judgment rides ``status`` alone), and
-ONE totp endpoint serves BOTH pending-token domains (email-login and
-staff-mobile — a GETDEL miss in the wrong domain burns nothing).
+discriminated union (judgment rides ``status`` alone). TOTP 2FA is
+disabled (owner decision 2026-12-18): ADMIN and staff code/password
+legs complete directly; the legacy totp endpoint remains callable over
+manually seeded pending credentials (a GETDEL miss burns nothing).
 
 Wrong / expired / attempts-exhausted codes answer the single
 CHALLENGE_CODE_INVALID everywhere in this family (the branch reason
 stays in server logs — the anti-enumeration surface stays uniform).
-``remember_device`` is honored by audience only: the STUDENT verify arm
-and the ADMIN totp arm mint the cookie; staff code arms never exempt a
-factor. The /auth/login identifier form carries the same union (phone
-first then student number for students; email → the staff password
-flow with the remembered-cookie honoring preserved).
+``remember_device`` mints the cookie on every verified login. The
+/auth/login identifier form carries the same union (phone first then
+student number for students; email → the staff password flow with the
+remembered-cookie honoring preserved).
 """
 
 from __future__ import annotations
@@ -377,21 +377,17 @@ async def test_request_commits_challenges_across_connections(
     await api_redis.flushdb()
 
 
-async def test_verify_email_arm_admin_answers_totp_required(
+async def test_verify_email_arm_admin_completes_without_totp(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_email: FakeEmailSender,
 ) -> None:
-    """The email arm: a TEACHER completes at verify with the nested
-    token envelope; an ADMIN answers totp_required, and the ONE totp
-    endpoint finishes the email-domain pending credential."""
-    secret = pyotp.random_base32()
+    """TOTP 2FA is disabled (owner decision 2026-12-18): the email arm
+    completes an ADMIN login directly at verify with the token envelope."""
     admin = await _seed_user(
         db_session,
         username=f"uni-admin-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
-        totp_secret=secret,
     )
     await db_session.commit()
 
@@ -408,22 +404,10 @@ async def test_verify_email_arm_admin_answers_totp_required(
     )
     assert verified.status_code == 200, verified.text
     body = verified.json()
-    assert body["status"] == "totp_required"
-    pending_token = body["pending_token"]
-
-    finished = await client.post(
-        "/api/v1/auth/challenge/totp",
-        json={
-            "pending_token": pending_token,
-            "totp_code": _totp_code(secret, api_clock),
-        },
-    )
-    assert finished.status_code == 200, finished.text
-    done = finished.json()
-    assert done["status"] == "authenticated"
-    assert done["role"] == "ADMIN"
-    assert done["tokens"]["access_token"]
-    assert done["tokens"]["token_type"] == "bearer"
+    assert body["status"] == "authenticated"
+    assert body["role"] == "ADMIN"
+    assert body["tokens"]["access_token"]
+    assert body["tokens"]["token_type"] == "bearer"
 
 
 async def test_verify_phone_arms_answer_all_three_states(
@@ -486,13 +470,26 @@ async def test_totp_endpoint_serves_both_pending_domains(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
     api_clock: FrozenClock,
-    api_sms: FakeSmsSender,
-    api_email: FakeEmailSender,
+    api_redis: aioredis.Redis,
 ) -> None:
-    """ONE totp endpoint, TWO pending domains: the email-login domain
-    and the staff-mobile domain both finish here (a wrong-domain GETDEL
-    misses and burns nothing), and a bogus pending credential answers
-    the single invalid envelope."""
+    """The legacy totp endpoint still accepts both pending-token domains
+    when a pending credential is present (email-login and staff-mobile;
+    a wrong-domain GETDEL misses and burns nothing), and a bogus pending
+    credential answers the single invalid envelope. TOTP 2FA is disabled
+    (owner decision 2026-12-18), so nothing mints these credentials
+    anymore; the test seeds them directly to keep the dormant endpoint
+    contract pinned."""
+    from app.modules.identity.email_login_service import (
+        PENDING_TTL_SECONDS,
+        EmailLoginService,
+        _pending_key,
+    )
+    from app.modules.identity.mobile_login_service import (
+        STAFF_PENDING_TTL_SECONDS,
+        _hash_text,
+        _staff_pending_key,
+    )
+
     email_secret = pyotp.random_base32()
     admin_email = await _seed_user(
         db_session,
@@ -510,45 +507,32 @@ async def test_totp_endpoint_serves_both_pending_domains(
     )
     await db_session.commit()
 
-    # email-domain pending credential
-    await client.post(
-        "/api/v1/auth/challenge/request",
-        json={"identifier": admin_email.email_normalized},
+    email_token = "email-pending-token"
+    await api_redis.set(
+        _pending_key(EmailLoginService._hash_pending(email_token)),
+        str(admin_email.id),
+        ex=PENDING_TTL_SECONDS,
     )
-    email_code = str(api_email.messages[-1].variables["code"])
-    email_pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={"identifier": admin_email.email_normalized, "code": email_code},
-        )
-    ).json()["pending_token"]
-
     via_email = await client.post(
         "/api/v1/auth/challenge/totp",
         json={
-            "pending_token": email_pending,
+            "pending_token": email_token,
             "totp_code": _totp_code(email_secret, api_clock),
         },
     )
     assert via_email.status_code == 200, via_email.text
     assert via_email.json()["status"] == "authenticated"
 
-    # staff-mobile-domain pending credential
-    await client.post(
-        "/api/v1/auth/challenge/request", json={"identifier": admin_phone.phone_e164}
+    phone_token = "phone-pending-token"
+    await api_redis.set(
+        _staff_pending_key(_hash_text(phone_token)),
+        str(admin_phone.id),
+        ex=STAFF_PENDING_TTL_SECONDS,
     )
-    phone_code = str(api_sms.messages[-1].variables["code"])
-    phone_pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={"identifier": admin_phone.phone_e164, "code": phone_code},
-        )
-    ).json()["pending_token"]
-
     via_phone = await client.post(
         "/api/v1/auth/challenge/totp",
         json={
-            "pending_token": phone_pending,
+            "pending_token": phone_token,
             "totp_code": _totp_code(phone_secret, api_clock),
         },
     )
@@ -561,6 +545,94 @@ async def test_totp_endpoint_serves_both_pending_domains(
     )
     assert bogus.status_code == 400, bogus.text
     assert bogus.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
+
+
+async def test_totp_endpoint_dormant_error_paths(
+    client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    api_clock: FrozenClock,
+    api_redis: aioredis.Redis,
+) -> None:
+    """The dormant totp endpoint's failure branches remain pinned: a wrong
+    email-arm code and the mobile-arm wrong-code/missing-credential paths
+    fold into CHALLENGE_CODE_INVALID, and a missing email-arm credential
+    answers the typed TOTP_SETUP_REQUIRED."""
+    from app.modules.identity.email_login_service import (
+        PENDING_TTL_SECONDS,
+        EmailLoginService,
+        _pending_key,
+    )
+    from app.modules.identity.mobile_login_service import (
+        STAFF_PENDING_TTL_SECONDS,
+        _hash_text,
+        _staff_pending_key,
+    )
+
+    secret = pyotp.random_base32()
+    admin = await _seed_user(
+        db_session,
+        username=f"uni-dormant-{uuid4().hex[:8]}@campus.example.edu",
+        role=Role.ADMIN,
+        totp_secret=secret,
+    )
+    unconfirmed = await _seed_user(
+        db_session,
+        username=f"uni-dormant-none-{uuid4().hex[:8]}@campus.example.edu",
+        role=Role.ADMIN,
+    )
+    await db_session.commit()
+
+    async def seed_email(token: str, user_id: object) -> None:
+        await api_redis.set(
+            _pending_key(EmailLoginService._hash_pending(token)),
+            str(user_id),
+            ex=PENDING_TTL_SECONDS,
+        )
+
+    async def seed_phone(token: str, user_id: object) -> None:
+        await api_redis.set(
+            _staff_pending_key(_hash_text(token)),
+            str(user_id),
+            ex=STAFF_PENDING_TTL_SECONDS,
+        )
+
+    real = _totp_code(secret, api_clock)
+    wrong = "000000" if real != "000000" else "111111"
+
+    await seed_email("dormant-email-wrong", admin.id)
+    email_wrong = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-email-wrong", "totp_code": wrong},
+    )
+    # A wrong email-arm code counts on the email guard, then the unified
+    # endpoint folds into the single CHALLENGE_CODE_INVALID envelope on
+    # the mobile-domain fallback.
+    assert email_wrong.status_code == 400, email_wrong.text
+    assert email_wrong.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
+
+    await seed_email("dormant-email-missing", unconfirmed.id)
+    email_missing = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-email-missing", "totp_code": "123456"},
+    )
+    assert email_missing.status_code == 403, email_missing.text
+    assert email_missing.json()["error"]["code"] == "TOTP_SETUP_REQUIRED"
+
+    await seed_phone("dormant-phone-wrong", admin.id)
+    phone_wrong = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-phone-wrong", "totp_code": wrong},
+    )
+    assert phone_wrong.status_code == 400, phone_wrong.text
+    assert phone_wrong.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
+
+    await seed_phone("dormant-phone-missing", unconfirmed.id)
+    phone_missing = await client.post(
+        "/api/v1/auth/challenge/totp",
+        json={"pending_token": "dormant-phone-missing", "totp_code": "123456"},
+    )
+    assert phone_missing.status_code == 400, phone_missing.text
+    assert phone_missing.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
 
 
 async def test_wrong_codes_answer_the_single_challenge_envelope(
@@ -646,22 +718,18 @@ async def test_remembered_probe_and_empty_body_verify_leg(
     assert continued.json()["role"] == "STUDENT"
 
 
-async def test_empty_body_verify_still_owes_admin_the_second_factor(
+async def test_empty_body_verify_authenticates_admin_without_totp(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_sms: FakeSmsSender,
 ) -> None:
-    """A cookie-bound ADMIN is never exempted on the code legs: the
-    empty-body verify answers totp_required (the free-TOTP semantics
-    live ONLY on the /auth/login password leg's cookie honoring)."""
-    secret = pyotp.random_base32()
+    """TOTP 2FA is disabled (owner decision 2026-12-18): the empty-body
+    verify re-opens an ADMIN session from its remembered cookie."""
     admin = await _seed_user(
         db_session,
         username=f"uni-admin4-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
         phone="+8613800160041",
-        totp_secret=secret,
     )
     await db_session.commit()
 
@@ -669,33 +737,18 @@ async def test_empty_body_verify_still_owes_admin_the_second_factor(
         "/api/v1/auth/challenge/request", json={"identifier": admin.phone_e164}
     )
     code = str(api_sms.messages[-1].variables["code"])
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={
-                "identifier": admin.phone_e164,
-                "code": code,
-                "remember_device": True,
-            },
-        )
-    ).json()
-    assert pending["status"] == "totp_required"
-
-    finished = await client.post(
-        "/api/v1/auth/challenge/totp",
+    login = await client.post(
+        "/api/v1/auth/challenge/verify",
         json={
-            "pending_token": pending["pending_token"],
-            "totp_code": _totp_code(secret, api_clock),
+            "identifier": admin.phone_e164,
+            "code": code,
             "remember_device": True,
         },
     )
-    assert finished.status_code == 200, finished.text
-    assert finished.json()["status"] == "authenticated"
-    cookie = _device_cookie(finished)
+    assert login.status_code == 200, login.text
+    assert login.json()["status"] == "authenticated"
+    cookie = _device_cookie(login)
 
-    # The 2026-10-20 widening: a STAFF binding IS banner audience now —
-    # the probe answers its masked identifier (the verify leg below
-    # still owes the second factor; the probe only advertises).
     probed = await client.get(
         "/api/v1/auth/challenge/remembered", cookies=_cookies(cookie)
     )
@@ -706,7 +759,8 @@ async def test_empty_body_verify_still_owes_admin_the_second_factor(
         "/api/v1/auth/challenge/verify", json={}, cookies=_cookies(cookie)
     )
     assert continued.status_code == 200, continued.text
-    assert continued.json()["status"] == "totp_required"
+    assert continued.json()["status"] == "authenticated"
+    assert continued.json()["role"] == "ADMIN"
 
 
 async def test_login_identifier_form_covers_three_identifiers(
@@ -766,23 +820,19 @@ async def test_login_identifier_form_covers_three_identifiers(
     assert legacy.status_code == 422, legacy.text
 
 
-async def test_login_admin_leg_honors_the_remembered_cookie(
+async def test_login_admin_leg_authenticates_and_honors_remembered_cookie(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_sms: FakeSmsSender,
 ) -> None:
-    """The ADMIN password leg owes TOTP — unless a valid remembered
-    cookie rides the request (the staff/login 30-day re-login
-    semantics, preserved on the unified form): password alone answers
-    totp_required; password + cookie answers authenticated directly."""
-    secret = pyotp.random_base32()
+    """TOTP 2FA is disabled (owner decision 2026-12-18): the ADMIN
+    password leg answers authenticated directly with or without a
+    remembered cookie, and the cookie is rotated on use."""
     admin = await _seed_user(
         db_session,
         username=f"uni-admin5-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
         phone="+8613800160061",
-        totp_secret=secret,
     )
     await db_session.commit()
 
@@ -791,29 +841,23 @@ async def test_login_admin_leg_honors_the_remembered_cookie(
         json={"identifier": admin.email_normalized, "password": _PASSWORD},
     )
     assert cold.status_code == 200, cold.text
-    assert cold.json()["status"] == "totp_required"
+    assert cold.json()["status"] == "authenticated"
+    assert cold.json()["role"] == "ADMIN"
 
-    # Mint the remembered cookie through the code flow's totp leg.
     await client.post(
         "/api/v1/auth/challenge/request", json={"identifier": admin.phone_e164}
     )
     code = str(api_sms.messages[-1].variables["code"])
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={"identifier": admin.phone_e164, "code": code},
-        )
-    ).json()
-    finished = await client.post(
-        "/api/v1/auth/challenge/totp",
+    logged_in = await client.post(
+        "/api/v1/auth/challenge/verify",
         json={
-            "pending_token": pending["pending_token"],
-            "totp_code": _totp_code(secret, api_clock),
+            "identifier": admin.phone_e164,
+            "code": code,
             "remember_device": True,
         },
     )
-    assert finished.status_code == 200, finished.text
-    cookie = _device_cookie(finished)
+    assert logged_in.status_code == 200, logged_in.text
+    cookie = _device_cookie(logged_in)
 
     warm = await client.post(
         "/api/v1/auth/login",
@@ -879,64 +923,39 @@ async def test_empty_body_verify_serves_pending_approval_students(
     assert continued.json()["role"] == "STUDENT"
 
 
-async def _email_arm_pending(
-    client: httpx.AsyncClient,
-    api_email: FakeEmailSender,
-    api_redis: aioredis.Redis,
-    email: str,
-) -> str:
-    """One email-arm cycle with the wall-clock cooldown key cleared
-    (the TTL runs on real time; the cooldown CRAFT has its own suite):
-    request, verify the mailed code, return the pending credential."""
-    await api_redis.delete(f"emailcode:cooldown:{email}")
-    requested = await client.post(
-        "/api/v1/auth/challenge/request", json={"identifier": email}
-    )
-    assert requested.status_code == 202, requested.text
-    code = str(api_email.messages[-1].variables["code"])
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={"identifier": email, "code": code},
-        )
-    ).json()
-    assert pending["status"] == "totp_required", pending
-    return pending["pending_token"]
-
-
-async def test_admin_cookie_completes_at_email_verify(
+async def test_admin_cookie_reopens_email_code_login(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_email: FakeEmailSender,
     api_redis: aioredis.Redis,
 ) -> None:
-    """An ADMIN's valid remembered cookie replaces the SECOND factor,
-    not the code (the #87 craft on the email arm): a valid mailed code
-    + cookie completes AT verify — no totp_required mid-state — while
-    a wrong code stays the uniform single envelope even with one."""
-    secret = pyotp.random_base32()
+    """TOTP 2FA is disabled (owner decision 2026-12-18): an ADMIN
+    completes at verify with or without a remembered cookie; the cookie
+    is minted on the first login and honored on the next, while a wrong
+    code stays the uniform single envelope even with one."""
     admin = await _seed_user(
         db_session,
         username=f"uni-admin6-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
-        totp_secret=secret,
     )
     await db_session.commit()
 
-    first = await _email_arm_pending(
-        client, api_email, api_redis, admin.email_normalized
+    await api_redis.delete(f"emailcode:cooldown:{admin.email_normalized}")
+    await client.post(
+        "/api/v1/auth/challenge/request", json={"identifier": admin.email_normalized}
     )
-    warm_cycle = await client.post(
-        "/api/v1/auth/challenge/totp",
+    code = str(api_email.messages[-1].variables["code"])
+    first = await client.post(
+        "/api/v1/auth/challenge/verify",
         json={
-            "pending_token": first,
-            "totp_code": _totp_code(secret, api_clock),
+            "identifier": admin.email_normalized,
+            "code": code,
             "remember_device": True,
         },
     )
-    assert warm_cycle.status_code == 200, warm_cycle.text
-    cookie = _device_cookie(warm_cycle)
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "authenticated"
+    cookie = _device_cookie(first)
 
     # Wrong code: the cookie saves no one from a bad code.
     wrong = await client.post(
@@ -951,7 +970,7 @@ async def test_admin_cookie_completes_at_email_verify(
     assert wrong.status_code == 400, wrong.text
     assert wrong.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
 
-    # Valid code + cookie: the login completes HERE, no totp leg.
+    # Valid code + cookie: completes here with the device fact recorded.
     await api_redis.delete(f"emailcode:cooldown:{admin.email_normalized}")
     await client.post(
         "/api/v1/auth/challenge/request", json={"identifier": admin.email_normalized}
@@ -972,59 +991,55 @@ async def test_admin_cookie_completes_at_email_verify(
     assert warm.json()["tokens"]["access_token"]
 
 
-async def test_email_totp_wrong_code_counts_once_but_cycles_reset(
+async def test_email_wrong_code_counts_once_but_cycles_reset(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_email: FakeEmailSender,
     api_redis: aioredis.Redis,
 ) -> None:
-    """The email-arm totp leg's wrong-code branch counts (server-side)
-    but the FULL cycle's verify success RESETS the streak — the
-    accumulation-to-lock lives on the mobile arm (the lockout suite);
-    here one failure leaves the account open for the next valid cycle."""
-    secret = pyotp.random_base32()
+    """One wrong email code counts (server-side) but the next valid
+    cycle's verify success resets the streak — the accumulation-to-lock
+    lives on the mobile arm (the lockout suite)."""
     admin = await _seed_user(
         db_session,
         username=f"uni-admin7-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
-        totp_secret=secret,
     )
     await db_session.commit()
 
-    pending = await _email_arm_pending(
-        client, api_email, api_redis, admin.email_normalized
+    await api_redis.delete(f"emailcode:cooldown:{admin.email_normalized}")
+    requested = await client.post(
+        "/api/v1/auth/challenge/request", json={"identifier": admin.email_normalized}
     )
+    assert requested.status_code == 202, requested.text
     wrong = await client.post(
-        "/api/v1/auth/challenge/totp",
-        json={"pending_token": pending, "totp_code": "000000"},
+        "/api/v1/auth/challenge/verify",
+        json={"identifier": admin.email_normalized, "code": "000000"},
     )
     assert wrong.status_code == 400, wrong.text
     assert wrong.json()["error"]["code"] == "CHALLENGE_CODE_INVALID"
 
-    pending2 = await _email_arm_pending(
-        client, api_email, api_redis, admin.email_normalized
+    await api_redis.delete(f"emailcode:cooldown:{admin.email_normalized}")
+    await client.post(
+        "/api/v1/auth/challenge/request", json={"identifier": admin.email_normalized}
     )
+    good_code = str(api_email.messages[-1].variables["code"])
     recovered = await client.post(
-        "/api/v1/auth/challenge/totp",
-        json={
-            "pending_token": pending2,
-            "totp_code": _totp_code(secret, api_clock),
-        },
+        "/api/v1/auth/challenge/verify",
+        json={"identifier": admin.email_normalized, "code": good_code},
     )
     assert recovered.status_code == 200, recovered.text
     assert recovered.json()["status"] == "authenticated"
 
 
-async def test_email_totp_leg_forces_setup_for_unconfirmed_admin(
+async def test_unconfirmed_admin_email_login_completes_without_totp(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
     api_email: FakeEmailSender,
     api_redis: aioredis.Redis,
 ) -> None:
-    """The EMAIL pending domain keeps its setup-forcing signal (unlike
-    the mobile domain's uniform fold): an accepted-but-unconfirmed
-    ADMIN answers TOTP_SETUP_REQUIRED at the totp leg."""
+    """TOTP 2FA is disabled (owner decision 2026-12-18): an ADMIN with
+    no TOTP credential completes email-code login at verify."""
     from app.core.security import hash_password as _hash_pw
     from app.modules.identity.models import User as _User
 
@@ -1042,13 +1057,19 @@ async def test_email_totp_leg_forces_setup_for_unconfirmed_admin(
     )
     await db_session.commit()
 
-    pending = await _email_arm_pending(client, api_email, api_redis, mail)
-    forced = await client.post(
-        "/api/v1/auth/challenge/totp",
-        json={"pending_token": pending, "totp_code": "123456"},
+    await api_redis.delete(f"emailcode:cooldown:{mail}")
+    requested = await client.post(
+        "/api/v1/auth/challenge/request", json={"identifier": mail}
     )
-    assert forced.status_code == 403, forced.text
-    assert forced.json()["error"]["code"] == "TOTP_SETUP_REQUIRED"
+    assert requested.status_code == 202, requested.text
+    code = str(api_email.messages[-1].variables["code"])
+    verified = await client.post(
+        "/api/v1/auth/challenge/verify",
+        json={"identifier": mail, "code": code},
+    )
+    assert verified.status_code == 200, verified.text
+    assert verified.json()["status"] == "authenticated"
+    assert verified.json()["role"] == "ADMIN"
 
 
 async def test_teacher_email_code_remember_mints_and_reopens(
@@ -1935,22 +1956,19 @@ async def test_same_account_remember_keeps_exactly_one_slot(
     assert len(entries) == 1
 
 
-async def test_admin_target_slot_still_owes_totp(
+async def test_admin_target_slot_authenticates_without_totp(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_sms: FakeSmsSender,
 ) -> None:
-    """The empty-body leg's audience rule is per-SLOT, unchanged: the
-    ADMIN's slot answers totp_required while the STUDENT's slot in the
-    same jar authenticates."""
-    secret = pyotp.random_base32()
+    """TOTP 2FA is disabled (owner decision 2026-12-18): the empty-body
+    target pick authenticates an ADMIN's slot directly while the
+    STUDENT's slot in the same jar also authenticates."""
     admin = await _seed_user(
         db_session,
         username=f"slot-admin-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
         phone="+8613800171007",
-        totp_secret=secret,
     )
     student = await _seed_user(
         db_session,
@@ -1960,31 +1978,20 @@ async def test_admin_target_slot_still_owes_totp(
     )
     await db_session.commit()
 
-    # The admin mint ride the full totp completion.
     await client.post(
         "/api/v1/auth/challenge/request", json={"identifier": admin.phone_e164}
     )
     code = str(api_sms.messages[-1].variables["code"])
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={
-                "identifier": admin.phone_e164,
-                "code": code,
-                "remember_device": True,
-            },
-        )
-    ).json()
-    assert pending["status"] == "totp_required"
     admin_login = await client.post(
-        "/api/v1/auth/challenge/totp",
+        "/api/v1/auth/challenge/verify",
         json={
-            "pending_token": pending["pending_token"],
-            "totp_code": _totp_code(secret, api_clock),
+            "identifier": admin.phone_e164,
+            "code": code,
             "remember_device": True,
         },
     )
     assert admin_login.status_code == 200, admin_login.text
+    assert admin_login.json()["status"] == "authenticated"
     student_login = await _remember_student_by_phone(
         client, api_sms, student.phone_e164 or ""
     )
@@ -1996,7 +2003,8 @@ async def test_admin_target_slot_still_owes_totp(
         cookies=jar,
     )
     assert admin_pick.status_code == 200, admin_pick.text
-    assert admin_pick.json()["status"] == "totp_required"
+    assert admin_pick.json()["status"] == "authenticated"
+    assert admin_pick.json()["role"] == "ADMIN"
 
     student_pick = await client.post(
         "/api/v1/auth/challenge/verify",
@@ -2011,19 +2019,16 @@ async def test_admin_target_slot_still_owes_totp(
 async def test_staff_password_honoring_reads_only_its_own_slot(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_sms: FakeSmsSender,
 ) -> None:
-    """The password leg's cookie honoring (the free-TOTP craft): the
-    ADMIN's own slot in the jar completes the login; a jar holding only
-    ANOTHER account's slot changes nothing (totp still owed)."""
-    secret = pyotp.random_base32()
+    """The password leg rotates only the ADMIN's own remembered slot; a
+    jar holding only ANOTHER account's slot still authenticates (TOTP is
+    disabled, owner decision 2026-12-18) but does not rotate or mint."""
     admin = await _seed_user(
         db_session,
         username=f"honor-admin-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
         phone="+8613800171009",
-        totp_secret=secret,
     )
     student = await _seed_user(
         db_session,
@@ -2033,30 +2038,20 @@ async def test_staff_password_honoring_reads_only_its_own_slot(
     )
     await db_session.commit()
 
-    # Mint both slots (the admin's through the full totp completion).
     await client.post(
         "/api/v1/auth/challenge/request", json={"identifier": admin.phone_e164}
     )
     code = str(api_sms.messages[-1].variables["code"])
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={
-                "identifier": admin.phone_e164,
-                "code": code,
-                "remember_device": True,
-            },
-        )
-    ).json()
     admin_login = await client.post(
-        "/api/v1/auth/challenge/totp",
+        "/api/v1/auth/challenge/verify",
         json={
-            "pending_token": pending["pending_token"],
-            "totp_code": _totp_code(secret, api_clock),
+            "identifier": admin.phone_e164,
+            "code": code,
             "remember_device": True,
         },
     )
     assert admin_login.status_code == 200, admin_login.text
+    assert admin_login.json()["status"] == "authenticated"
     student_login = await _remember_student_by_phone(
         client, api_sms, student.phone_e164 or ""
     )
@@ -2072,22 +2067,22 @@ async def test_staff_password_honoring_reads_only_its_own_slot(
     assert honored.status_code == 200, honored.text
     assert honored.json()["status"] == "authenticated"
     assert honored.json()["role"] == "ADMIN"
+    assert honored.json()["device_slot"] == admin_slot
 
-    # Only the student's slot in the jar: the admin still owes totp.
     only_foreign = {
         name: value
         for name, value in both.items()
         if name == DEVICE_COOKIE_PREFIX + student_slot
     }
     assert len(only_foreign) == 1
-    owed = await client.post(
+    no_rotation = await client.post(
         "/api/v1/auth/login",
         json={"identifier": admin.email_normalized, "password": _PASSWORD},
         cookies=only_foreign,
     )
-    assert owed.status_code == 200, owed.text
-    assert owed.json()["status"] == "totp_required"
-    assert admin_slot not in owed.json()
+    assert no_rotation.status_code == 200, no_rotation.text
+    assert no_rotation.json()["status"] == "authenticated"
+    assert "device_slot" not in no_rotation.json()
 
 
 async def test_probe_caps_the_array_at_five_entries(
@@ -2216,24 +2211,18 @@ async def test_login_responses_carry_the_minted_device_slot(
     assert "device_slot" not in student_login.json()
 
 
-async def test_totp_completion_carries_the_minted_slot_and_mid_states_do_not(
+async def test_admin_login_carries_the_minted_slot_and_cookie_reuse_does_not(
     client: httpx.AsyncClient,
     db_session: AsyncSession,
-    api_clock: FrozenClock,
     api_sms: FakeSmsSender,
 ) -> None:
-    """The totp surface follows the same mint-only rule: the ADMIN
-    completion with remember answers the slot; the mid-login
-    totp_required states (verify pending and the cookie leg's totp
-    answer) never do — the card is written on completion, and the
-    cookie leg mints nothing."""
-    secret = pyotp.random_base32()
+    """A login with remember_device mints and reports its device_slot;
+    the cookie-alone verify does not mint another slot."""
     admin = await _seed_user(
         db_session,
         username=f"slotresp-admin-{uuid4().hex[:8]}@campus.example.edu",
         role=Role.ADMIN,
         phone="+8613800171302",
-        totp_secret=secret,
     )
     await db_session.commit()
 
@@ -2241,31 +2230,21 @@ async def test_totp_completion_carries_the_minted_slot_and_mid_states_do_not(
         "/api/v1/auth/challenge/request", json={"identifier": admin.phone_e164}
     )
     code = str(api_sms.messages[-1].variables["code"])
-    pending = (
-        await client.post(
-            "/api/v1/auth/challenge/verify",
-            json={"identifier": admin.phone_e164, "code": code},
-        )
-    ).json()
-    assert pending["status"] == "totp_required"
-    assert "device_slot" not in pending
-
-    finished = await client.post(
-        "/api/v1/auth/challenge/totp",
+    login = await client.post(
+        "/api/v1/auth/challenge/verify",
         json={
-            "pending_token": pending["pending_token"],
-            "totp_code": _totp_code(secret, api_clock),
+            "identifier": admin.phone_e164,
+            "code": code,
             "remember_device": True,
         },
     )
-    assert finished.status_code == 200, finished.text
-    assert finished.json()["device_slot"] == slot_suffix(admin.phone_e164 or "")
+    assert login.status_code == 200, login.text
+    assert login.json()["status"] == "authenticated"
+    assert login.json()["device_slot"] == slot_suffix(admin.phone_e164 or "")
 
-    # The cookie leg authenticates an ADMIN to totp_required (and a
-    # student to authenticated) without ever minting: no slot either way.
     continued = await client.post(
-        "/api/v1/auth/challenge/verify", json={}, cookies=_slot_cookies(finished)
+        "/api/v1/auth/challenge/verify", json={}, cookies=_slot_cookies(login)
     )
     assert continued.status_code == 200, continued.text
-    assert continued.json()["status"] == "totp_required"
+    assert continued.json()["status"] == "authenticated"
     assert "device_slot" not in continued.json()

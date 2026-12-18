@@ -1,20 +1,19 @@
 # backend/tests/integration/identity/test_staff_onboarding.py
-"""Staff invitation and mandatory TOTP 2FA onboarding against PostgreSQL.
+"""Staff invitation acceptance and legacy TOTP endpoint behavior against PostgreSQL.
 
 Spec §5.6/§5.8: only Admin creates staff invitations (one-time, short-lived
-links); accepting sets an Argon2id password and opens a PENDING session that
-is not a management session until TOTP is confirmed; recovery codes are
-shown once and stored as hashes; staff login = verified email + password +
-valid TOTP (or one unused recovery code).
+links); accepting sets an Argon2id password and opens a complete session.
+TOTP 2FA is disabled (owner decision 2026-12-18): staff login = verified
+email + password, and the legacy setup endpoints remain callable for
+optional enrollment without gating management access.
 
-The six brief behaviors map to tests one-to-one: non-Admin cannot invite
+The brief behaviors map to tests one-to-one: non-Admin cannot invite
 (`test_non_admin_actor_cannot_create_invitation`), Admin invites Teacher
 (`test_admin_invites_teacher_records_hashed_single_use_token`), token
 expiry and single-use (`test_expired_invitation_cannot_be_accepted`,
-`test_invitation_is_single_use`), no management session before TOTP
-confirmation (`test_accept_before_totp_confirm_is_not_a_management_session`),
-correct TOTP enables login (`test_correct_totp_enables_staff_login`),
-recovery code works once (`test_recovery_code_works_once_only`).
+`test_invitation_is_single_use`), Admin acceptance is immediately complete
+(`test_admin_accept_is_complete_without_totp`), legacy code confirmation
+still stores encrypted credentials and recovery code hashes.
 
 backend-engineering §15/§16: invitation token, TOTP secret, otpauth URI,
 and recovery codes never reach a log line; the TOTP secret rests encrypted
@@ -66,7 +65,6 @@ from app.modules.identity.staff_service import (
     AUDIT_STAFF_INVITATION_CREATED,
     PendingStaffSession,
     StaffService,
-    TotpSetupRequiredError,
 )
 
 # Anchored to the real now: PyJWT validates ``exp`` against wall-clock time,
@@ -312,9 +310,9 @@ async def test_invitation_accepted_at_ttl_boundary_still_works(
     _advance(clock, hours=_INVITATION_TTL_HOURS, seconds=-1)
     pending = await service.accept_staff_invitation(db_session, issued.token, _PASSWORD)
 
-    # V1.1 §2.3: ADMIN acceptance stays the pending-TOTP onboarding state
-    # (the TEACHER branch no longer is — see test_invitation_accept_no_totp).
-    assert pending.must_setup_totp is True
+    # TOTP 2FA is disabled (owner decision 2026-12-18): ADMIN acceptance
+    # is a complete session just like a TEACHER's.
+    assert pending.must_setup_totp is False
     assert pending.role is Role.ADMIN
 
 
@@ -598,14 +596,11 @@ async def test_concurrent_accept_of_one_invitation_exactly_one_succeeds(
 
 
 @pytest.mark.integration
-async def test_accept_before_totp_confirm_is_not_a_management_session(
+async def test_admin_accept_is_complete_without_totp(
     db_session: AsyncSession,
 ) -> None:
-    # Brief behavior 4: acceptance proves identity (a pending session with
-    # an explicit must-setup flag) but is NOT a management session — staff
-    # login itself refuses the account until TOTP is confirmed (spec §5.8
-    # step 3; Task 7 dependencies enforce the same two-factor state on
-    # management endpoints).
+    # TOTP 2FA is disabled (owner decision 2026-12-18): invitation
+    # acceptance opens a complete management session with no TOTP step.
     clock = FrozenClock(_T0)
     service = _make_service(clock)
     admin = await _seed_user(db_session, username="campus-admin", role=Role.ADMIN)
@@ -616,8 +611,8 @@ async def test_accept_before_totp_confirm_is_not_a_management_session(
     pending = await service.accept_staff_invitation(db_session, issued.token, _PASSWORD)
 
     assert isinstance(pending, PendingStaffSession)
-    assert pending.must_setup_totp is True
-    assert pending.role == Role.ADMIN
+    assert pending.must_setup_totp is False
+    assert pending.role is Role.ADMIN
     user = await db_session.get(User, pending.user_id)
     assert user is not None
     assert user.status == UserStatus.ACTIVE  # staff have no phone: no PENDING_PHONE
@@ -630,24 +625,12 @@ async def test_accept_before_totp_confirm_is_not_a_management_session(
     assert user.email_verified_at == _T0
     assert user.username == _ADMIN_EMAIL_NORMALIZED
 
-    with pytest.raises(TotpSetupRequiredError):
-        await service.authenticate_staff(
-            db_session, _ADMIN_EMAIL_NORMALIZED, _PASSWORD, "123456"
-        )
-
-    # Starting setup is not enough: until a valid code is confirmed, the
-    # account still cannot log in.
-    setup = await service.begin_totp_setup(db_session, pending.user_id)
-    with pytest.raises(TotpSetupRequiredError):
-        await service.authenticate_staff(
-            db_session,
-            _ADMIN_EMAIL_NORMALIZED,
-            _PASSWORD,
-            _code_for(setup.secret, clock),
-        )
-
-    credential = await db_session.get(TotpCredential, pending.user_id)
-    assert credential is not None and credential.confirmed_at is None
+    tokens, _cookie, _slot = await service.authenticate_staff(
+        db_session, _ADMIN_EMAIL_NORMALIZED, _PASSWORD, ""
+    )
+    assert isinstance(tokens, SessionTokens)
+    assert tokens.role == Role.ADMIN
+    assert await db_session.get(TotpCredential, pending.user_id) is None
 
 
 @pytest.mark.integration
@@ -737,9 +720,12 @@ async def test_totp_enable_records_account_security_notification(
 
 
 @pytest.mark.integration
-async def test_wrong_totp_code_rejected_without_session(
+async def test_wrong_totp_code_does_not_block_password_login(
     db_session: AsyncSession,
 ) -> None:
+    """TOTP 2FA is disabled (owner decision 2026-12-18): the legacy
+    totp_code argument is ignored; a correct password opens a session
+    while a wrong password still fails uniformly."""
     clock = FrozenClock(_T0)
     service = _make_service(clock)
     user, _, _, secret = await _onboard_confirmed_staff(
@@ -748,26 +734,22 @@ async def test_wrong_totp_code_rejected_without_session(
 
     wrong = _code_for(secret, clock)
     wrong = "000000" if wrong != "000000" else "111111"
-    with pytest.raises(BusinessError) as exc_info:
-        await service.authenticate_staff(
-            db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, wrong
-        )
+    tokens, _cookie, _slot = await service.authenticate_staff(
+        db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, wrong
+    )
+    assert isinstance(tokens, SessionTokens)
 
-    assert exc_info.value.code == ErrorCode.AUTHENTICATION_REQUIRED
-    assert exc_info.value.status_code == 401
-    # Wrong second factor must never open a session (wrong-TOTP attempts
-    # are counted server-side via the rejection log; rate limiting is
-    # documented as deferred). The pending onboarding session may exist;
-    # the failed login attempt must not add to it.
     before = await db_session.scalar(
         select(func.count())
         .select_from(UserSession)
         .where(UserSession.user_id == user.id)
     )
-    with pytest.raises(BusinessError):
+    with pytest.raises(BusinessError) as exc_info:
         await service.authenticate_staff(
             db_session, _TEACHER_EMAIL_NORMALIZED, "wrong-horse-battery", "000000"
         )
+    assert exc_info.value.code == ErrorCode.AUTHENTICATION_REQUIRED
+    assert exc_info.value.status_code == 401
     after = await db_session.scalar(
         select(func.count())
         .select_from(UserSession)
@@ -777,35 +759,23 @@ async def test_wrong_totp_code_rejected_without_session(
 
 
 @pytest.mark.integration
-async def test_recovery_code_works_once_only(db_session: AsyncSession) -> None:
-    # Brief behavior 6: a recovery code substitutes for the TOTP code
-    # exactly once; replaying it fails while the other codes stay usable.
+async def test_password_login_ignores_legacy_recovery_code(
+    db_session: AsyncSession,
+) -> None:
+    """TOTP 2FA is disabled (owner decision 2026-12-18): recovery codes
+    issued by the legacy confirm endpoint no longer gate or participate
+    in password login."""
     clock = FrozenClock(_T0)
     service = _make_service(clock)
     _, _, codes, secret = await _onboard_confirmed_staff(
         db_session, clock, service, role=Role.TEACHER
     )
 
-    tokens, _device_cookie, _slot = await service.authenticate_staff(
-        db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, codes[0]
-    )
-    assert isinstance(tokens, SessionTokens)
-
-    with pytest.raises(BusinessError) as replay_exc:
-        await service.authenticate_staff(
-            db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, codes[0]
+    for submitted in (codes[0], codes[0], _code_for(secret, clock), ""):
+        tokens, _device_cookie, _slot = await service.authenticate_staff(
+            db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, submitted
         )
-    assert replay_exc.value.code == ErrorCode.AUTHENTICATION_REQUIRED
-
-    # Other codes remain usable, and the TOTP path still works alongside.
-    again, _again_cookie, _slot = await service.authenticate_staff(
-        db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, codes[1]
-    )
-    assert isinstance(again, SessionTokens)
-    via_totp, _totp_cookie, _slot = await service.authenticate_staff(
-        db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, _code_for(secret, clock)
-    )
-    assert isinstance(via_totp, SessionTokens)
+        assert isinstance(tokens, SessionTokens)
 
 
 @pytest.mark.integration
@@ -926,19 +896,9 @@ async def test_onboarding_flow_never_logs_secrets(
             _PASSWORD,
             _code_for(setup.secret, clock),
         )
-        # Failure paths inside the same capture: a recovery code works once
-        # (its replay and a wrong TOTP code both fail), so the rejection
-        # log lines are exercised too — and must still leak nothing.
-        await service.authenticate_staff(
-            db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, codes[0]
-        )
         with pytest.raises(BusinessError):
             await service.authenticate_staff(
-                db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, codes[0]
-            )
-        with pytest.raises(BusinessError):
-            await service.authenticate_staff(
-                db_session, _TEACHER_EMAIL_NORMALIZED, _PASSWORD, "000000"
+                db_session, _TEACHER_EMAIL_NORMALIZED, "wrong-horse-battery", "000000"
             )
 
     secret_material = {
@@ -954,133 +914,3 @@ async def test_onboarding_flow_never_logs_secrets(
         message = record.getMessage()
         for secret in secret_material:
             assert secret not in message
-
-
-async def _seed_confirmed_staff_with_recovery_codes(
-    engine: AsyncEngine,
-    service: StaffService,
-    clock: FrozenClock,
-    *,
-    email: str,
-    admin_name: str,
-) -> list[str]:
-    """Commit a fully onboarded staff account on one dedicated
-    connection (invite -> accept -> begin -> confirm); return the
-    recovery codes shown once at confirmation.
-
-    Concurrent authenticators on other connections must see every row
-    (the rollback harness would hide uncommitted seeds) — the committed
-    -invitation seeding pattern, carried through TOTP confirmation."""
-    async with AsyncSession(engine) as session:
-        admin = User(
-            username=admin_name,
-            password_hash=hash_password(_PASSWORD),
-            nickname="并发管理员",
-            role=Role.ADMIN,
-            status=UserStatus.ACTIVE,
-        )
-        session.add(admin)
-        await session.flush()
-        issued = await service.create_staff_invitation(
-            session, _actor(admin), email, Role.TEACHER
-        )  # commits the admin and the invitation together
-        pending = await service.accept_staff_invitation(
-            session, issued.token, _PASSWORD
-        )
-        setup = await service.begin_totp_setup(session, pending.user_id)
-        return await service.confirm_totp_setup(
-            session, pending.user_id, _code_for(setup.secret, clock)
-        )
-
-
-async def _authenticate_on_own_session(
-    engine: AsyncEngine, service: StaffService, email: str, code: str
-) -> SessionTokens | BusinessError:
-    """One staff login on an independent session with real commits,
-    returning the tokens or the BusinessError so `asyncio.gather`
-    results classify without losing either side (the invitation-race
-    pattern)."""
-    async with AsyncSession(engine) as session:
-        try:
-            tokens, _device_cookie, _slot = await service.authenticate_staff(
-                session, email, _PASSWORD, code
-            )
-            return tokens
-        except BusinessError as exc:
-            return exc
-
-
-@pytest.mark.integration
-async def test_concurrent_replay_of_one_recovery_code_exactly_one_succeeds(
-    db_engine: AsyncEngine,
-) -> None:
-    # Two independent sessions present the SAME recovery code with real
-    # commits. `_consume_recovery_code` locks the candidate rows FOR
-    # UPDATE precisely so the racers serialize: the winner marks used_at
-    # in its transaction, the loser's locked re-read no longer matches
-    # used_at IS NULL and fails. Sequential-only coverage (the
-    # `test_recovery_code_works_once_only` replay) would degrade
-    # silently if that lock were ever refactored away — a plain-SELECT
-    # re-check passes every sequential test — so this pins the guarantee
-    # the same way the invitation race pins its single-use token.
-    suffix = uuid4().hex[:8]
-    email = f"recovery-race-{suffix}@campus.example.edu.cn"
-    admin_name = f"rec-admin-{suffix}"
-    clock = FrozenClock(_T0)
-    service = _make_service(clock)
-    codes = await _seed_confirmed_staff_with_recovery_codes(
-        db_engine, service, clock, email=email, admin_name=admin_name
-    )
-    # The seeding's invitation-accept step already minted the staff
-    # member's first (pending-TOTP) session — capture that baseline so
-    # the post-race count asserts exactly what the RACE minted.
-    async with AsyncSession(db_engine) as baseline:
-        seeded_user = await baseline.scalar(
-            select(User).where(User.email_normalized == email)
-        )
-        assert seeded_user is not None
-        sessions_before = len(
-            (
-                await baseline.scalars(
-                    select(UserSession).where(UserSession.user_id == seeded_user.id)
-                )
-            ).all()
-        )
-    try:
-        results = await asyncio.gather(
-            _authenticate_on_own_session(db_engine, service, email, codes[0]),
-            _authenticate_on_own_session(db_engine, service, email, codes[0]),
-        )
-
-        wins = [result for result in results if isinstance(result, SessionTokens)]
-        losses = [result for result in results if isinstance(result, BusinessError)]
-        assert len(wins) == 1
-        assert len(losses) == 1
-        assert losses[0].code == ErrorCode.AUTHENTICATION_REQUIRED
-        assert losses[0].status_code == 401
-
-        async with AsyncSession(db_engine) as verifier:
-            user = await verifier.scalar(
-                select(User).where(User.email_normalized == email)
-            )
-            assert user is not None
-            consumed = (
-                await verifier.scalars(
-                    select(RecoveryCode).where(
-                        RecoveryCode.user_id == user.id,
-                        RecoveryCode.used_at.is_not(None),
-                    )
-                )
-            ).all()
-            assert len(consumed) == 1  # the code was spendable exactly once
-            sessions = (
-                await verifier.scalars(
-                    select(UserSession).where(UserSession.user_id == user.id)
-                )
-            ).all()
-            # Baseline (the seed's accept session) + exactly one winner.
-            assert len(sessions) == sessions_before + 1
-    finally:
-        await _cleanup_committed_staff_rows(
-            db_engine, usernames={email, admin_name}, email=email
-        )

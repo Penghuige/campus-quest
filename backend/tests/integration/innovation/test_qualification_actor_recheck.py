@@ -195,7 +195,6 @@ async def test_student_service_rechecks_after_actor_resolution(
     [
         ("role", "PERMISSION_DENIED"),
         ("status", "ACCOUNT_NOT_ACTIVE"),
-        ("totp_confirmation", "TOTP_SETUP_REQUIRED"),
     ],
 )
 async def test_admin_service_rechecks_after_actor_resolution(
@@ -204,17 +203,8 @@ async def test_admin_service_rechecks_after_actor_resolution(
     world = qualification_world
     await create_pending(world, clock)
     async with world.sessions() as mutation:
-        if change == "totp_confirmation":
-            statement = (
-                update(TotpCredential)
-                .where(TotpCredential.user_id == world.admin.user_id)
-                .values(confirmed_at=None)
-            )
-        else:
-            values = {"role": "STUDENT"} if change == "role" else {"status": "BANNED"}
-            statement = (
-                update(User).where(User.id == world.admin.user_id).values(**values)
-            )
+        values = {"role": "STUDENT"} if change == "role" else {"status": "BANNED"}
+        statement = update(User).where(User.id == world.admin.user_id).values(**values)
         await mutation.execute(statement)
         await mutation.commit()
     service = OwnerQualificationService(clock=clock)

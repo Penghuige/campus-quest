@@ -458,13 +458,12 @@ async def test_confirmed_staff_passes_the_management_guard(
 
 @pytest.mark.integration
 @pytest.mark.parametrize("with_credential_row", [True, False])
-async def test_staff_without_confirmed_totp_forced_into_setup(
+async def test_staff_without_confirmed_totp_passes_management_guard(
     db_session: AsyncSession, with_credential_row: bool
 ) -> None:
-    # Spec §5.8 step 3 / §33.4: the pending staff token is a NORMAL JWT
-    # (identity was proven), but management stays closed until TOTP is
-    # confirmed — gated server-side, with a distinct setup-forcing error
-    # whether setup never started or is unconfirmed.
+    # TOTP 2FA is disabled (owner decision 2026-12-18): an ACTIVE staff
+    # member reaches management without any TOTP credential, whether
+    # setup never started or remains unconfirmed.
     clock = FrozenClock(_T0)
     user = await _seed_user(db_session, role=Role.TEACHER)
     _, tokens = await _open_session(
@@ -476,8 +475,8 @@ async def test_staff_without_confirmed_totp_forced_into_setup(
     async with _api(db_session, clock) as client:
         response = await client.post("/test/manage-op", headers=_auth(tokens))
 
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "TOTP_SETUP_REQUIRED"
+    assert response.status_code == 200
+    assert response.json()["role"] == Role.TEACHER.value
 
 
 @pytest.mark.integration
@@ -558,11 +557,11 @@ async def test_confirmed_teacher_denied_the_admin_guard(
 
 
 @pytest.mark.integration
-async def test_admin_without_confirmed_totp_forced_into_setup(
+async def test_admin_without_confirmed_totp_passes_admin_guard(
     db_session: AsyncSession,
 ) -> None:
-    # The Admin role does not waive §5.8 step 3: the 2FA gate the
-    # management surfaces carry is inherited whole.
+    # TOTP 2FA is disabled (owner decision 2026-12-18): an ACTIVE Admin
+    # reaches admin-only surfaces without a TOTP credential.
     clock = FrozenClock(_T0)
     user = await _seed_user(db_session, role=Role.ADMIN)
     _, tokens = await _open_session(
@@ -572,8 +571,8 @@ async def test_admin_without_confirmed_totp_forced_into_setup(
     async with _api(db_session, clock) as client:
         response = await client.post("/test/admin-guard-op", headers=_auth(tokens))
 
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "TOTP_SETUP_REQUIRED"
+    assert response.status_code == 200
+    assert response.json()["role"] == Role.ADMIN.value
 
 
 # --- the community participant guard (PR #2 hardening: Student + Teacher) -------------
@@ -684,13 +683,12 @@ async def test_confirmed_staff_passes_the_download_guard(
 
 @pytest.mark.integration
 @pytest.mark.parametrize("with_credential_row", [True, False])
-async def test_staff_without_confirmed_totp_forced_into_setup_on_download(
+async def test_staff_without_confirmed_totp_passes_download_guard(
     db_session: AsyncSession, with_credential_row: bool
 ) -> None:
-    """A presigned GET is a management-grade read (spec §33.3/§33.4): the
-    pending staff token authenticates, but the staff arm inherits the
-    management gate's setup-forcing refusal — whether setup never
-    started or is unconfirmed."""
+    """TOTP 2FA is disabled (owner decision 2026-12-18): the staff arm
+    of the presigned-GET guard accepts an ACTIVE staff account without a
+    confirmed credential."""
     clock = FrozenClock(_T0)
     user = await _seed_user(db_session, role=Role.TEACHER)
     _, tokens = await _open_session(
@@ -702,8 +700,8 @@ async def test_staff_without_confirmed_totp_forced_into_setup_on_download(
     async with _api(db_session, clock) as client:
         response = await client.post("/test/download-op", headers=_auth(tokens))
 
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "TOTP_SETUP_REQUIRED"
+    assert response.status_code == 200
+    assert response.json()["role"] == Role.TEACHER.value
 
 
 @pytest.mark.integration

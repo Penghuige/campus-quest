@@ -12,8 +12,9 @@
  *    with the PHONE as the identifier);
  * 3. a wrong code renders the uniform CHALLENGE_CODE_INVALID copy
  *    (derived, never guessed);
- * 4. ADMIN two-leg + the remembered device SKIPS the leg on replay
- *    (the checkbox's meaning lives on the totp leg — option a);
+ * 4. ADMIN code login completes in one step (TOTP 2FA is disabled,
+ *    owner decision 2026-12-18); the remembered-device cookie offers
+ *    the one-click banner on replay;
  * 5. lockout after five wrong codes (a DEDICATED invited teacher —
  *    locking the shared seeded teacher would poison the battery);
  * 6. the password expansion stays one weak link away (aria-expanded),
@@ -22,7 +23,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { mintToken, recoverEmailCode, recoverMobileCode, recoverOtpCode, totpCode } from "./fixtures";
+import { mintToken, recoverEmailCode, recoverMobileCode, recoverOtpCode } from "./fixtures";
 
 const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
@@ -161,43 +162,37 @@ test.describe("the unified login page (six chains)", () => {
     await expect(page).toHaveURL(new RegExp(`${BASE_URL}/login`));
   });
 
-  test("admin two-leg; the remembered device then skips the leg", async ({ page, browser }) => {
-    // The replay leg waits out the 60s resend cooldown — 180s covers both.
-    test.setTimeout(180_000);
+  test("admin code login completes in one step; remembered device offers one-click", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
     const [adminEmail] = ADMIN!.split(":");
     await page.goto(`${BASE_URL}/login`);
     const code = await requestCode(page, adminEmail);
     await page.getByLabel("验证码", { exact: true }).fill(code);
+    await page.getByRole("checkbox", { name: /30 天内免登录/ }).check();
     await page.getByRole("button", { name: "登录", exact: true }).click();
+    await expect(page.getByTestId("unified-login-totp-leg")).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${BASE_URL}/admin$`));
 
-    await expect(page.getByTestId("unified-login-totp-leg")).toBeVisible();
-    await page.getByRole("checkbox", { name: /记住此设备 30 天/ }).check();
-    let landed = false;
-    for (let attempt = 0; attempt < 3 && !landed; attempt += 1) {
-      await page.getByLabel("动态验证码").fill(totpCode(ADMIN_TOTP_SECRET!));
-      await page.getByRole("button", { name: "完成登录" }).click();
-      try {
-        await expect(page).toHaveURL(new RegExp(`${BASE_URL}/admin$`), { timeout: 5_000 });
-        landed = true;
-      } catch {
-        /* step rolled over mid-submit */
-      }
-    }
-    expect(landed, "the totp leg must land on the workspace").toBe(true);
-
-    // Replay the same context (the 30-day cookie rides it): a fresh
-    // code — the 60s per-mailbox cooldown is live — then the verify
-    // completes WITHOUT the totp leg.
-    await page.waitForTimeout(61_000);
+    // Remembered device: a fresh context carrying the cookie gets the
+    // one-click banner, and the click completes with no code request.
     const state = await page.context().storageState();
     const replay = await browser.newContext({ storageState: state });
     const second = await replay.newPage();
-    second.goto(`${BASE_URL}/login`);
-    const secondCode = await requestCode(second, adminEmail);
-    await second.getByLabel("验证码", { exact: true }).fill(secondCode);
-    await second.getByRole("button", { name: "登录", exact: true }).click();
+    let codeRequests = 0;
+    second.on("request", (request) => {
+      if (request.url().includes("/auth/challenge/request")) {
+        codeRequests += 1;
+      }
+    });
+    await second.goto(`${BASE_URL}/login`);
+    const banner = second.getByRole("button", { name: "一键继续" });
+    await expect(banner).toBeVisible();
+    await banner.click();
     await expect(second).toHaveURL(new RegExp(`${BASE_URL}/admin$`));
-    await expect(second.getByTestId("unified-login-totp-leg")).toHaveCount(0);
+    expect(codeRequests).toBe(0);
     await replay.close();
   });
 

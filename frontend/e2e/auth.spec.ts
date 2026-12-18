@@ -69,11 +69,12 @@ function freshStudentNumber(): string {
 }
 
 // Auth extension II (2026-10-16): the whitelist gate is GONE — the
-// register API needs no seeding, and the seeded account lands in
-// PENDING_APPROVAL (browsable, frozen) instead of ACTIVE.
+// register API needs no seeding, and the account lands ACTIVE
+// immediately (registration approval is disabled, owner decision
+// 2026-12-18).
 
 test.describe("student registration and login", () => {
-  test("registers (no password) and lands on home with the pending banner (auth II §1/§2)", async ({
+  test("registers (no password) and lands on home as an active account (auth II §1/§2)", async ({
     page,
   }) => {
     const phone = freshPhone();
@@ -95,10 +96,10 @@ test.describe("student registration and login", () => {
 
     // ④ straight in (owner feedback 2026-10-17): the register
     // response's {user, tokens} envelope IS the login — the landing is
-    // the home itself with the PENDING_APPROVAL banner (browsable,
-    // frozen — auth II §2), never a login-page round trip.
+    // the home itself and the account is ACTIVE immediately (approval
+    // disabled, owner decision 2026-12-18).
     await expect(page).toHaveURL(new RegExp(`${BASE_URL}/$`), { timeout: 15_000 });
-    await expect(page.getByText("账号待管理员审核。")).toBeVisible();
+    await expect(page.getByText("账号待管理员审核。")).toHaveCount(0);
   });
 
   test("wrong password shows the stable failure copy, both fields resettable", async ({ page }) => {

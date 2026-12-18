@@ -121,8 +121,9 @@ class UnifiedChallengeVerifyRequest(BaseModel):
 
 
 class UnifiedChallengeTotpRequest(BaseModel):
-    """Finish the ADMIN second factor (spec §3.1). The field is
-    ``totp_code`` — the spec's own name; the legacy family's ``code``
+    """Legacy ADMIN second factor completion (spec §3.1; TOTP 2FA is
+    disabled, owner decision 2026-12-18, so this is dormant). The field
+    is ``totp_code`` — the spec's own name; the legacy family's ``code``
     spelling retires with PR-3."""
 
     model_config = ConfigDict(extra="forbid")
@@ -133,9 +134,11 @@ class UnifiedChallengeTotpRequest(BaseModel):
 
 
 class UnifiedAuthOutcome(BaseModel):
-    """The three-state verify/login answer: ``status`` is the only
+    """The verify/login discriminated answer: ``status`` is the only
     judgment member (the frontend contract); the payloads ride their
-    named optional fields.
+    named optional fields. ``totp_required`` remains in the union for
+    backward compatibility but is no longer emitted (TOTP 2FA is
+    disabled, owner decision 2026-12-18).
 
     ``device_slot`` rides ONLY a response that minted a remembered
     credential this request (``remember_device`` honored) — and it is
@@ -303,11 +306,11 @@ class StaffInvitationAcceptRequest(BaseModel):
 
 
 class StaffSessionResponse(BaseModel):
-    """A staff session plus the onboarding branch flag (V1.1 §2.3).
+    """A staff session plus the legacy onboarding branch flag (V1.1 §2.3).
 
-    ``totp_required`` tells the client which screen follows: the ADMIN
-    pending-TOTP onboarding (True — the tokens are a real session
-    confined to finishing 2FA setup) or a complete login (False).
+    ``totp_required`` is always False now (TOTP 2FA is disabled, owner
+    decision 2026-12-18) — kept so older clients keep parsing the
+    response; every accepted invitation is a complete login.
     """
 
     access_token: str
@@ -442,9 +445,7 @@ class TokenPairResponse(BaseModel):
     it travels exclusively in the HttpOnly refresh cookie the response
     sets, so a JSON body (loggers, proxies, XSS-readable storage) can
     never leak a live refresh credential. The body's ``access_token`` is
-    the short-lived JWT — including the ``must_setup_totp`` pending staff
-    session's, which is deliberate: it is not the long-lived credential
-    and confined-by-construction to the TOTP setup endpoints.
+    the short-lived JWT.
     ``csrf_token`` mirrors the non-HttpOnly CSRF cookie so scripted
     clients can echo it without parsing ``Set-Cookie``.
     """

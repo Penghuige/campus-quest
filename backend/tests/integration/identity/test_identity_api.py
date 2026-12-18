@@ -276,7 +276,7 @@ async def test_student_flow_whitelist_otp_register_login_me(
         "username": _STUDENT,
         "nickname": _NICKNAME,  # normalized by the service
         "role": "STUDENT",
-        "status": "PENDING_APPROVAL",
+        "status": "ACTIVE",
         # spec amendment D4: the avatar capability flag (never the key).
         "has_avatar": False,
     }
@@ -547,26 +547,23 @@ async def test_staff_onboarding_until_management_access(
     )
     assert accepted.status_code == 200, accepted.text
     pending = accepted.json()
+    assert pending["totp_required"] is False
 
-    # Pending staff is authenticated but NOT a management actor: the real
-    # guard answers with the distinct setup-forcing code (§5.8 step 3).
-    gated = await client.post("/api/v1/test/manage-probe", headers=_bearer(pending))
-    assert gated.status_code == 403
-    assert _envelope(gated)["code"] == "TOTP_SETUP_REQUIRED"
+    # TOTP 2FA is disabled (owner decision 2026-12-18): the accepted
+    # TEACHER session is immediately a management actor.
+    allowed = await client.post("/api/v1/test/manage-probe", headers=_bearer(pending))
+    assert allowed.status_code == 200
+    assert allowed.json()["role"] == "TEACHER"
 
-    # A TEACHER never owes a second factor (V1.1 §2.3): the unified
-    # password leg completes directly — the old staff door's
-    # setup-required 403 was an artifact of demanding a factor teachers
-    # by design do not have. The §5.8 setup gate for ADMINs has its own
-    # pin below (totp_required at the password leg, TOTP_SETUP_REQUIRED
-    # at the totp leg until confirmed).
-    premature = await client.post(
+    # The unified password leg completes directly too.
+    password_login = await client.post(
         "/api/v1/auth/login",
         json={"identifier": _STAFF_EMAIL, "password": _STAFF_PASSWORD},
     )
-    assert premature.status_code == 200, premature.text
-    assert premature.json()["status"] == "authenticated"
+    assert password_login.status_code == 200, password_login.text
+    assert password_login.json()["status"] == "authenticated"
 
+    # The legacy setup endpoints remain callable as optional enrollment.
     begun = await client.post("/api/v1/staff/totp/begin", headers=_bearer(pending))
     assert begun.status_code == 200, begun.text
     secret = begun.json()["secret"]
@@ -603,9 +600,11 @@ async def test_staff_onboarding_until_management_access(
     for material in ("password_hash", "$argon2", secret):
         assert material not in staff_password_leg.text
 
-    allowed = await client.post("/api/v1/test/manage-probe", headers=_bearer(staff))
-    assert allowed.status_code == 200
-    assert allowed.json()["role"] == "TEACHER"
+    allowed_again = await client.post(
+        "/api/v1/test/manage-probe", headers=_bearer(staff)
+    )
+    assert allowed_again.status_code == 200
+    assert allowed_again.json()["role"] == "TEACHER"
 
 
 @pytest.mark.integration
@@ -624,16 +623,15 @@ async def test_student_cannot_reach_staff_totp_setup(
 
 
 @pytest.mark.integration
-async def test_admin_onboarding_totp_gate_lives_on_the_unified_legs(
+async def test_admin_login_completes_without_totp(
     db_session: AsyncSession,
     client: httpx.AsyncClient,
     api_clock: FrozenClock,
     api_redis,
 ) -> None:
-    """The §5.8 step-3 gate, at the unified doors (PR-3): an accepted
-    ADMIN owes TOTP — the password leg answers the totp_required
-    mid-state (never a session), and the totp leg carries the distinct
-    setup-forcing code until the credential is confirmed."""
+    """TOTP 2FA is disabled (owner decision 2026-12-18): an accepted
+    ADMIN gets a complete session at invitation acceptance and the
+    unified password leg answers authenticated directly."""
     admin_mail = f"gate-admin-{uuid4().hex[:8]}@pku.edu.cn"
     seeded = await _seed_staff_invitation(
         db_session, api_clock, api_redis, email=admin_mail, role=Role.ADMIN
@@ -643,29 +641,17 @@ async def test_admin_onboarding_totp_gate_lives_on_the_unified_legs(
         json={"token": seeded, "password": _STAFF_PASSWORD},
     )
     assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["totp_required"] is False
 
     password_leg = await client.post(
         "/api/v1/auth/login",
         json={"identifier": admin_mail, "password": _STAFF_PASSWORD},
     )
     assert password_leg.status_code == 200, password_leg.text
-    assert password_leg.json()["status"] == "totp_required"
-
-    forced = await client.post(
-        "/api/v1/auth/challenge/totp",
-        json={
-            "pending_token": password_leg.json()["pending_token"],
-            "totp_code": "123456",
-        },
-    )
-    # The mobile pending domain folds the unconfirmed credential into
-    # its uniform single-code answer (the frozen unified contract); the
-    # setup-forcing SIGNAL for a mid-onboarding ADMIN lives at the
-    # management gate (TOTP_SETUP_REQUIRED) and the email-code arm —
-    # the pending is consumed either way, the client restarts from
-    # verify.
-    assert forced.status_code == 400
-    assert _envelope(forced)["code"] == "CHALLENGE_CODE_INVALID"
+    body = password_leg.json()
+    assert body["status"] == "authenticated"
+    assert body["role"] == "ADMIN"
+    assert body["tokens"]["access_token"]
 
 
 @pytest.mark.integration

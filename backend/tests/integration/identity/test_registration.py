@@ -118,19 +118,21 @@ async def _count_users(db_session: AsyncSession, username: str) -> int:
 
 
 @pytest.mark.integration
-async def test_register_student_succeeds_pending_approval(
+async def test_register_student_lands_active(
     db_session: AsyncSession,
 ) -> None:
-    """The open-enrollment world (V1.1 spec 2026-10-16 §1): no whitelist
-    prerequisite; the account lands PENDING_APPROVAL with the password
-    channel armed (a supplied password hashes; blank stays NULL)."""
+    """The open-enrollment world (V1.1 spec 2026-10-16 §1) with
+    registration approval disabled (owner decision 2026-12-18): no
+    whitelist prerequisite; the account lands ACTIVE immediately with
+    the password channel armed (a supplied password hashes; blank stays
+    NULL)."""
     user = await _make_service(
         {_TOKEN_A: (_PHONE_A, OtpPurpose.REGISTER)}
     ).register_student(db_session, _command())
 
     assert user.username == _STUDENT_A
     assert user.role == Role.STUDENT
-    assert user.status == UserStatus.PENDING_APPROVAL
+    assert user.status == UserStatus.ACTIVE
     assert user.phone_e164 == _PHONE_A
     assert user.nickname == "测试同学"  # normalized: trimmed by T2 validator
     assert user.password_hash == _stub_hash(_PASSWORD)
@@ -139,7 +141,7 @@ async def test_register_student_succeeds_pending_approval(
     db_session.expunge_all()
     persisted = await db_session.scalar(select(User).where(User.username == _STUDENT_A))
     assert persisted is not None
-    assert persisted.status == UserStatus.PENDING_APPROVAL
+    assert persisted.status == UserStatus.ACTIVE
     assert persisted.approved_at is None
     assert persisted.rejected_reason is None
     assert persisted.phone_e164 == _PHONE_A
@@ -160,7 +162,7 @@ async def test_register_without_password_lands_null_hash(
         {_TOKEN_A: (_PHONE_A, OtpPurpose.REGISTER)}
     ).register_student(db_session, command)
     assert user.password_hash is None
-    assert user.status == UserStatus.PENDING_APPROVAL
+    assert user.status == UserStatus.ACTIVE
 
 
 @pytest.mark.integration

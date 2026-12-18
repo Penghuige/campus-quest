@@ -363,6 +363,15 @@ never shared, never reinterpreted):
 
 ### Unified login challenge family (2026-10-19 spec §3)
 
+**2026-12-18 auth-simplification amendment**: TOTP 2FA is disabled and
+registration approval is disabled — `/auth/register` and
+`/auth/mobile-code/register` land `ACTIVE`; every staff role completes
+password/email-code/mobile-code/remembered-cookie login directly
+(`totp_required` is retained in the union for compatibility but no
+longer emitted, and `/auth/challenge/totp` + `/staff/totp/*` are
+dormant legacy endpoints). The paragraphs below describe the original
+PR-1 contract; see the amendment for the current behavior.
+
 **PR-3 retirement (2026-10-19 §3.3)**: the legacy route families —
 `/auth/staff/login`, `/auth/staff/email-code/*`,
 `/auth/staff/mobile-code/*`, `/auth/mobile-code/{request,verify,
@@ -437,9 +446,8 @@ anywhere, and its few holders simply re-login once.
   recency the probe's array is sorted by, so the banner's first face
   is the click's account (reviewer ruling 2026-10-24). A `target`
   naming no presented slot (absent, stale, someone else's) is the
-  single `CHALLENGE_CODE_INVALID` — no slot oracle. An ADMIN's slot
-  still owes the totp leg; only the chosen credential bumps
-  `last_used_at`.
+  single `CHALLENGE_CODE_INVALID` — no slot oracle. Every role's slot authenticates directly (TOTP disabled
+  2026-12-18); only the chosen credential bumps `last_used_at`.
 - **Frontend matching contract** (slot from the login response —
   the reviewer's second ruling, 2026-10-24; the masked-identifier
   matching it replaces collided: 20990001 and 2099000001 both mask to

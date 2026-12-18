@@ -139,7 +139,7 @@ async def test_register_answers_envelope_with_usable_session(
     body = registered.json()
     assert set(body) == {"user", "tokens"}
     assert body["user"]["username"] == _STUDENT
-    assert body["user"]["status"] == "PENDING_APPROVAL"
+    assert body["user"]["status"] == "ACTIVE"
     assert set(body["tokens"]) == {"access_token", "csrf_token", "token_type"}
     assert body["tokens"]["token_type"] == "bearer"
 
@@ -156,4 +156,4 @@ async def test_register_answers_envelope_with_usable_session(
         headers={"Authorization": f"Bearer {body['tokens']['access_token']}"},
     )
     assert me.status_code == 200, me.text
-    assert me.json()["status"] == "PENDING_APPROVAL"
+    assert me.json()["status"] == "ACTIVE"

@@ -14,11 +14,10 @@ device-credential craft are untouched. What this module owns:
   branch reason stays in server logs — §5.1 anti-enumeration);
 - the discriminated-union outcomes (``status`` is the only judgment
   member);
-- the totp endpoint's two-domain service (an email-domain GETDEL miss
-  burns nothing, so trying email first then staff-mobile is safe);
+- the legacy totp endpoint's two-domain service (dormant: TOTP 2FA is
+  disabled, owner decision 2026-12-18, so nothing mints pending tokens);
 - the password form's identifier reach (student phone-first, staff
-  email) and the ADMIN pending mint for a proven password with the
-  second factor owed.
+  email).
 """
 
 from __future__ import annotations
@@ -267,10 +266,9 @@ class UnifiedLoginService:
         MOST RECENT slot serves — the same recency the probe's array is
         sorted by, so the banner's first face is the click's account.
         Only the chosen credential bumps ``last_used_at``; enumeration
-        never spends the other slots' recency. A STUDENT/TEACHER
-        credential re-opens its session; an ADMIN still owes the totp
-        leg — the cookie never exempts a factor on the code legs (the
-        free-TOTP semantics live on the password leg's honoring only)."""
+        never spends the other slots' recency. TOTP 2FA is disabled
+        (owner decision 2026-12-18), so every role re-opens its session
+        directly — the remembered credential is the single factor."""
         entries = await device_credentials.resolve_remembered(
             db, slots, clock=self._clock
         )
@@ -285,9 +283,7 @@ class UnifiedLoginService:
             raise _challenge_code_invalid()
         user = chosen.user
         # The SAME audience the probe names (#87): ACTIVE and
-        # PENDING_APPROVAL students alike — a PENDING student logs in
-        # and browses the frozen home (RA3), so a banner that invites
-        # and then refuses is a dead end (the #115 runtime finding).
+        # PENDING_APPROVAL students alike.
         if user.status not in (
             UserStatus.ACTIVE.value,
             UserStatus.PENDING_APPROVAL.value,
@@ -296,11 +292,6 @@ class UnifiedLoginService:
         # The one bump: this credential just carried a login.
         chosen.row.last_used_at = self._clock.now()
         await db.flush()
-        if user.role == Role.ADMIN.value:
-            pending = await self._mobile_login.mint_staff_pending(user.id)
-            return UnifiedOutcome(
-                status="totp_required", user_id=user.id, pending_token=pending
-            )
         _, tokens = await self._sessions.issue_session(
             db, user=user, now=self._clock.now()
         )
@@ -439,17 +430,8 @@ class UnifiedLoginService:
             "",
             device_cookies=dict(device_cookies or {}),
             remember_device=remember_device,
-            second_factor_policy="unified",
         )
-        if staff_tokens is None:
-            # Password proven, ADMIN second factor owed: mint the
-            # pending credential, answer the totp_required leg.
-            row = await self._users.find_by_username(db, value.strip().lower())
-            assert row is not None
-            pending = await self._mobile_login.mint_staff_pending(row.id)
-            return UnifiedOutcome(
-                status="totp_required", user_id=row.id, pending_token=pending
-            )
+        assert staff_tokens is not None
         return UnifiedOutcome(
             status="authenticated",
             role=staff_tokens.role,
@@ -466,12 +448,6 @@ class UnifiedLoginService:
         return exc
 
     def _from_email(self, outcome: EmailCodeLoginOutcome) -> UnifiedOutcome:
-        if outcome.pending_token is not None:
-            return UnifiedOutcome(
-                status="totp_required",
-                user_id=outcome.user_id,
-                pending_token=outcome.pending_token,
-            )
         assert outcome.tokens is not None
         return UnifiedOutcome(
             status="authenticated",
@@ -500,10 +476,6 @@ class UnifiedLoginService:
         )
 
     def _from_staff_mobile(self, outcome: StaffMobileCodeOutcome) -> UnifiedOutcome:
-        if outcome.pending_token is not None:
-            return UnifiedOutcome(
-                status="totp_required", pending_token=outcome.pending_token
-            )
         assert outcome.tokens is not None
         return UnifiedOutcome(
             status="authenticated",

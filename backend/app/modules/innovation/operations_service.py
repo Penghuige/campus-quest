@@ -7,7 +7,7 @@ must additionally enforce project scope and reviewer conflict exclusions.
 
 from uuid import UUID
 
-from sqlalchemy import DateTime, Uuid, column, select, table
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
@@ -25,12 +25,6 @@ from app.modules.innovation.operations_schemas import (
     OperationsGrantSave,
 )
 from app.modules.innovation.owner_service import _require_student
-
-_TOTP = table(
-    "totp_credentials",
-    column("user_id", Uuid),
-    column("confirmed_at", DateTime(timezone=True)),
-)
 
 
 class OperationsGrantService:
@@ -59,17 +53,6 @@ class OperationsGrantService:
         if admin.status != UserStatus.ACTIVE:
             raise BusinessError(
                 ErrorCode.ACCOUNT_NOT_ACTIVE, "账号当前不可用", status_code=403
-            )
-        confirmed = await db.scalar(
-            select(_TOTP.c.confirmed_at)
-            .where(_TOTP.c.user_id == actor.user_id)
-            .with_for_update()
-        )
-        if confirmed is None:
-            raise BusinessError(
-                ErrorCode.TOTP_SETUP_REQUIRED,
-                "请先完成管理员双重验证设置",
-                status_code=403,
             )
         target = accounts.get(user_id)
         if target is None:

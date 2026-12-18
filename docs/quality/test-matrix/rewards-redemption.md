@@ -46,5 +46,5 @@
 
 - **让渡 `points-ledger.md`**（行为级重叠，不重复建行）：§16.3 并发双花（1500 分双 1000 请求恰一冻结、不出现 available_points=−500）= E17（§31.12，引 `test_concurrent_double_spend_freezes_at_most_one_reservation`；同物双请求的 wallet 行锁串行补强 `test_concurrent_same_user_same_item_requests_serialize` 亦属该证据族）；库存并发防 oversell（§16.3/§31.14，"先查 stock>0 再异步减 1"禁令与 RewardItem 行锁的可观察面）= E18；approve/reject/fulfill 幂等（§32）= E21；兑换不动 earned/ranking（§15.1/§17.1）= E6（本域 RW10 的首执语义测试同时断言 affects_ranking=false，不另建行）。
 - 学生目录 DTO 不含 `requires_manual_review`：G13 方案一 dormant-config hide 裁决（V1 每笔都人工审，flag 无承诺意义），记录于 `test_points_api.py` 模块 docstring——模型字段在（RW1 证据），目录隐藏为裁决非缺口。
-- 审核面 role guard（学生/无授权 Teacher 403、TOTP 门、授权-收回生命周期）与审核队列（最旧优先、REJECTED 不入队）是 Plan 05/08 制度面，测试在 `tests/integration/points/test_points_api.py` / `test_reward_admin.py`，非 §16 原文行为，未建行。
+- 审核面 role guard（学生/无授权 Teacher 403、授权-收回生命周期；TOTP 2FA 关闭，2026-12-18）与审核队列（最旧优先、REJECTED 不入队）是 Plan 05/08 制度面，测试在 `tests/integration/points/test_points_api.py` / `test_reward_admin.py`，非 §16 原文行为，未建行。
 - 兑换触发的通知（`tests/integration/points/test_redemption_notifications.py`）属 notifications 域。

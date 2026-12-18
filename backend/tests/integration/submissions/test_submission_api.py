@@ -827,18 +827,14 @@ async def test_download_url_issued_only_after_authorization(
 
 
 @pytest.mark.integration
-async def test_download_staff_arm_requires_confirmed_totp(
+async def test_download_staff_arm_accepts_teacher_without_totp(
     db_session: AsyncSession,
     api_clock: FrozenClock,
     client: httpx.AsyncClient,
 ) -> None:
-    """The staff arm of the download gate passes the management 2FA gate
-    (spec §33.4; PR #4 hardening 5.2): a pending-TOTP task owner — whose
-    standing would otherwise pass the service gate — is refused with the
-    setup-forcing 403 and no URL is minted; the owning Student downloads
-    regardless (students never establish TOTP); confirming the teacher's
-    credential flips the same request through."""
-    # A TEACHER with reviewer standing but NO confirmed TOTP credential.
+    """TOTP 2FA is disabled (owner decision 2026-12-18): the owning
+    Teacher downloads with no TOTP credential, and the owning Student
+    downloads as before."""
     owner = await _seed_user(db_session, username=_OWNER_EMAIL, role=Role.TEACHER)
     owner_tokens = await _session_tokens(db_session, api_clock, owner)
     student = await _seed_user(db_session, username=_STUDENT_NUMBER, role=Role.STUDENT)
@@ -858,32 +854,12 @@ async def test_download_staff_arm_requires_confirmed_totp(
     claim.latest_submission_id = submission.id
     await db_session.flush()
 
-    # The owning Student is untouched by the staff arm's gate.
     as_student = await client.get(
         f"/api/v1/submissions/{submission.id}/download",
         headers=_bearer(student_tokens),
     )
     assert as_student.status_code == 200, as_student.text
 
-    # Pending-TOTP staff: refused at the transport boundary with the
-    # distinct setup-forcing code, before any ownership judgment runs.
-    denied = await client.get(
-        f"/api/v1/submissions/{submission.id}/download",
-        headers=_bearer(owner_tokens),
-    )
-    assert denied.status_code == 403, denied.text
-    assert _envelope(denied)["code"] == "TOTP_SETUP_REQUIRED"
-
-    # Confirming the credential is the only change: the same request —
-    # same standing (task owner), same token — now passes.
-    db_session.add(
-        TotpCredential(
-            user_id=owner.id,
-            secret_encrypted=b"test-stand-in-secret",
-            confirmed_at=api_clock.now(),
-        )
-    )
-    await db_session.flush()
     allowed = await client.get(
         f"/api/v1/submissions/{submission.id}/download",
         headers=_bearer(owner_tokens),

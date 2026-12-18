@@ -609,7 +609,7 @@ function IdentifierForm({
               onChange={(event) => setRememberDevice(event.target.checked)}
               disabled={verifying}
             />{" "}
-            记住此设备 30 天（对需要动态口令的账号生效）
+            记住此设备 30 天（本机可一键继续）
           </label>
           <SubmitButton loading={verifying}>登录</SubmitButton>
         </form>
@@ -814,7 +814,7 @@ function TotpLeg({
           onChange={(event) => setRememberDevice(event.target.checked)}
           disabled={verifying}
         />{" "}
-        记住此设备 30 天（下次登录可免动态口令）
+        记住此设备 30 天（本机可一键继续）
       </label>
       <SubmitButton loading={verifying}>完成登录</SubmitButton>
       <p className="auth-alt-action">
