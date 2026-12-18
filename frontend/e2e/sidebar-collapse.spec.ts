@@ -2,8 +2,8 @@
  * CampusQuest sidebar collapse/resize e2e — defect #3 (QA 2026-09-30).
  *
  * Covers the two affordances the QA report asks for on the shared rail
- * (WorkspaceSidebar serves Student/Teacher/Admin alike; the student
- * shell exercises the fullest variant with the account footer):
+ * (WorkspaceSidebar currently rides the Admin shell; the student shell
+ * moved to the horizontal folder tabs + bottom nav):
  * - the collapse toggle swaps the rail to an icon rail while every nav
  *   item KEEPS its accessible name (labels clip off-canvas, they do
  *   not leave the a11y tree) and toggles back;
@@ -12,14 +12,20 @@
  * - the preference survives reload through localStorage.
  *
  * Environment contract (same guard as every spec):
- * - CQ_E2E=1        enable the suite (required);
- * - CQ_E2E_STUDENT  seeded credentials for ensureStudentLogin.
+ * - CQ_E2E=1                  enable the suite (required);
+ * - CQ_E2E_ADMIN + TOTP secret seeded admin credentials for staffLogin.
  */
-import { ensureStudentLogin, expect, test } from "./fixtures";
+import { expect, staffLogin, test } from "./fixtures";
 
 const E2E_ENABLED = process.env.CQ_E2E === "1";
+const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
+const ADMIN = process.env.CQ_E2E_ADMIN;
+const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 
-test.skip(!E2E_ENABLED, "set CQ_E2E=1 (and the CQ_E2E_* env) to run this suite.");
+test.skip(
+  !(E2E_ENABLED && ADMIN && ADMIN_TOTP_SECRET),
+  "set CQ_E2E=1 (and the CQ_E2E_ADMIN / CQ_E2E_ADMIN_TOTP_SECRET env) to run this suite.",
+);
 
 /* The rail is a wide-band (>=64rem) affordance; 1280 keeps every test
  * safely inside it. The drag math below reads live bounding boxes, so
@@ -32,7 +38,11 @@ const RESIZER = ".rail-resizer";
 
 test.describe("sidebar collapse + resize (defect #3)", () => {
   test.beforeEach(async ({ page }) => {
-    await ensureStudentLogin(page);
+    await staffLogin(page, ADMIN!, ADMIN_TOTP_SECRET!);
+    await page.goto(`${BASE_URL}/admin/users`);
+    // The skeleton shell renders the same rail before hydration; wait for
+    // the authenticated shell's user chip so pointer handlers are attached.
+    await expect(page.locator(".app-user-name")).toBeVisible();
     await expect(page.locator(RAIL)).toBeVisible();
   });
 
@@ -43,8 +53,9 @@ test.describe("sidebar collapse + resize (defect #3)", () => {
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveAccessibleName("收起侧边栏");
-    // The account footer's nickname chip renders on the student rail.
-    await expect(page.locator(".rail-account-name")).toBeVisible();
+    // The brand and the admin links render on the expanded rail.
+    await expect(page.locator(".app-sidebar-brand-name")).toBeVisible();
+    await expect(rail.getByRole("link", { name: "用户与账户", exact: true })).toBeVisible();
   });
 
   test("toggle collapses to an icon rail that keeps every accessible name", async ({ page }) => {
@@ -62,19 +73,17 @@ test.describe("sidebar collapse + resize (defect #3)", () => {
     expect(collapsedWidth).toBeLessThan(expandedWidth - 100);
     // …labels leave the visual canvas via the clip pattern (1px +
     // clip-path — deliberately NOT display:none, see below)…
-    await expect(page.locator(".rail-account-name")).toHaveCSS("clip-path", "inset(50%)");
     await expect(page.locator(".app-sidebar-brand-name")).toHaveCSS("clip-path", "inset(50%)");
+    await expect(rail.locator(".side-nav a span").first()).toHaveCSS("clip-path", "inset(50%)");
     // …but the links keep their accessible names (clip-path, not
     // display:none) — the icon rail is not an unnamed icon cluster.
-    // Scoped to the rail + exact: page content (claim rows, task
-    // links) also substring-matches "任务".
-    await expect(rail.getByRole("link", { name: "协作广场", exact: true })).toBeAttached();
-    await expect(rail.getByRole("link", { name: "通知", exact: true })).toBeAttached();
+    await expect(rail.getByRole("link", { name: "用户与账户", exact: true })).toBeAttached();
+    await expect(rail.getByRole("link", { name: "注册审批", exact: true })).toBeAttached();
 
     // Toggle back: the rail returns to its expanded geometry.
     await page.locator(TOGGLE).click();
     await expect(rail).toHaveAttribute("data-collapsed", "false");
-    await expect(page.locator(".rail-account-name")).toBeVisible();
+    await expect(page.locator(".app-sidebar-brand-name")).toBeVisible();
     const restoredWidth = (await rail.boundingBox())!.width;
     expect(restoredWidth).toBeGreaterThan(collapsedWidth + 100);
   });

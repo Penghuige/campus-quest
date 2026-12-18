@@ -93,9 +93,9 @@ test.describe("student task claim", () => {
     // the count races the data load and reads 0.
     await page.goto(`${BASE_URL}/`);
     await expect(
-      page.locator(".claim-rows .claim-row").first().or(page.getByText("还没有进行中的项目")),
+      page.locator(".home-board .claim-row").first().or(page.getByText("还没有进行中的项目")),
     ).toBeVisible({ timeout: 15_000 });
-    const claimsBefore = await page.locator(".claim-rows .claim-row").count();
+    const claimsBefore = await page.locator(".home-board .claim-row").count();
 
     await page.goto(TASK_URL!);
 
@@ -119,7 +119,7 @@ test.describe("student task claim", () => {
     // repeat included. A lone claim's list used to render the empty
     // state (owner feedback 2026-10-23: "我领取的任务没显示").
     await page.goto(`${BASE_URL}/`);
-    await expect(page.locator(".claim-rows .claim-row")).toHaveCount(claimsBefore + 1);
+    await expect(page.locator(".home-board .claim-row")).toHaveCount(claimsBefore + 1);
   });
 
   test("a depleted task's detail says so up front — the CTA is disabled, not pressable-then-rejected (owner defect 2026-10-10)", async ({ page }) => {
