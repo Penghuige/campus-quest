@@ -1,1 +1,1 @@
-"""Identity and access module: accounts, whitelist, sessions, staff 2FA."""
+"""Identity and access module: accounts, sessions, staff auth, legacy TOTP surface."""

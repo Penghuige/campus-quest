@@ -1,9 +1,11 @@
 # backend/app/modules/identity/totp.py
 """TOTP secret encryption, code verification, and recovery codes.
 
-Spec §5.6/§5.8: Teacher/Admin accounts MUST use TOTP 2FA; recovery codes
-are one-time and shown exactly once; the server stores the TOTP secret
-encrypted and recovery codes as hashes.
+Spec §5.6/§5.8 (legacy): Teacher/Admin accounts MUST use TOTP 2FA; TOTP
+2FA is disabled by the 2026-12-18 amendment (primitives and legacy rows
+retained for dormant endpoints); recovery codes are one-time and shown
+exactly once; the server stores the TOTP secret encrypted and recovery
+codes as hashes.
 backend-engineering §15/§16: neither a TOTP secret nor a recovery code is
 ever logged; §20: no hand-rolled crypto — encryption is Fernet
 (cryptography, controller-approved), codes are RFC 6238 via pyotp, and

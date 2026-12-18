@@ -146,8 +146,8 @@ class SessionService:
         the STUDENT door: a TEACHER/ADMIN account with the correct password
         gets the same uniform authentication failure (the reverse mirror of
         ``StaffService.authenticate_staff``'s STUDENT check), so a staff
-        account can never open a password-only session and reach the
-        self-service endpoints without its second factor (spec §5.6, §33.4).
+        account can never open a session through the student door instead
+        of the unified staff login (spec §5.6, §33.4).
 
         V1.1 §6: the per-account lockout rides the same order — the
         check fires once the account is resolved (an unknown username

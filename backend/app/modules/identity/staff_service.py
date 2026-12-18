@@ -168,7 +168,8 @@ _EMAIL_MAX_LENGTH = 320
 
 
 class TotpSetupRequiredError(Exception):
-    """Staff login attempted before the mandatory TOTP was confirmed.
+    """Legacy: staff login attempted before TOTP setup was confirmed
+    (dormant since TOTP 2FA was disabled, owner decision 2026-12-18).
 
     Raised only after email AND password verified, for a TEACHER/ADMIN
     account whose credential is missing or unconfirmed — the caller must

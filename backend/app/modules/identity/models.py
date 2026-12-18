@@ -221,7 +221,8 @@ class StaffInvitation(Base):
 
 
 class TotpCredential(Base):
-    """Encrypted TOTP secret for mandatory staff 2FA (spec §5.6, §5.8).
+    """Encrypted TOTP secret for staff 2FA (spec §5.6, §5.8; TOTP 2FA
+    disabled by the 2026-12-18 amendment — legacy rows retained).
 
     The primary key on `user_id` also enforces one credential per user.
     `confirmed_at IS NULL` marks a started-but-unconfirmed setup.

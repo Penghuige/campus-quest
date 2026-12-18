@@ -51,7 +51,8 @@ _STUDENT: Final[str] = "STUDENT"
 _TEACHER: Final[str] = "TEACHER"
 _ADMIN: Final[str] = "ADMIN"
 # The management family (spec §4.2-4.3): the only roles that may sit
-# behind the management endpoints' mandatory-2FA gate (§33.4).
+# behind the staff management endpoints' role + ACTIVE guard (§33.4;
+# TOTP 2FA disabled, 2026-12-18).
 _STAFF_ROLES: Final[frozenset[str]] = frozenset({_TEACHER, _ADMIN})
 
 _PERMISSION_DENIED_MESSAGE = "当前角色无权执行该操作"

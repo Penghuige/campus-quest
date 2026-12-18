@@ -376,7 +376,7 @@ class Settings(BaseSettings):
     # is comma-separated CIDRs parsed by app/core/admin_network_policy.py
     # (standard-library ipaddress; an invalid entry fails policy
     # construction loudly). Disabled (the default) is pure pass-through
-    # — 2FA/RBAC still apply.
+    # — RBAC/status guards still apply.
     management_network_enabled: bool = False
     management_network_cidrs: str = ""
 

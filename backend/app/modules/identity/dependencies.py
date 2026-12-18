@@ -159,10 +159,10 @@ async def get_actor(
 ) -> Actor:
     """Resolve the authenticated ``Actor`` from the Bearer access token.
 
-    Authentication only — status and 2FA gates are the other two guards
-    below, so an authenticated-but-suspended or pending-setup account can
-    still reach the endpoints that legitimately serve it (refresh, TOTP
-    setup).
+    Authentication only — the status and role/management guards are the
+    other guards below, so an authenticated-but-suspended account can
+    still reach the endpoints that legitimately serve it (refresh, dormant
+    TOTP setup).
     """
     user = await _resolve_user(credentials, db, codec, clock)
     return Actor(user_id=user.id, role=Role(user.role))
@@ -215,10 +215,9 @@ async def require_active_student_actor(
     per request from the user row (the stale-role defense: a staff
     account is a staff account no matter what any token snapshot says).
     A non-STUDENT role answers ``PERMISSION_DENIED`` (403) — a permission
-    outcome, deliberately NOT ``ACCOUNT_NOT_ACTIVE``, and deliberately
-    NOT a 2FA error: an invited Teacher holding a normal ACTIVE session
-    before TOTP confirmation is still the wrong role for these routes,
-    so the student guard never consults ``totp_credentials``. Check
+    outcome, deliberately NOT ``ACCOUNT_NOT_ACTIVE``: a staff account is
+    the wrong role for these routes, so the student guard never consults
+    ``totp_credentials`` (TOTP 2FA disabled, 2026-12-18). Check
     order: role, then status, mirroring the staff guard's
     capability-then-state precedence. The claim/abandon services re-check
     the same invariant under the user-row lock; this guard is the
@@ -252,8 +251,9 @@ async def require_active_teacher_actor(
 
     TEACHER role only — an ADMIN runs the certification queue and never
     files an application for themselves — plus ``status == ACTIVE``.
-    No TOTP gate: maintaining one's own public directory entry is not a
-    management surface (§33.4's second factor guards admin actions).
+    No TOTP gate (TOTP 2FA is disabled, 2026-12-18): maintaining one's
+    own public directory entry is not a management surface; the staff
+    management guard covers role + ACTIVE.
     Check order mirrors the other role guards: role, then status.
     """
     user = await _resolve_user(credentials, db, codec, clock)
@@ -566,9 +566,9 @@ async def require_active_community_actor(
     ordinary write paths preserves the participant/moderator separation
     the anonymity design leans on.
 
-    No TOTP requirement — community participation is not management
-    (§33.4's 2FA gate guards the management surfaces only), so an invited
-    Teacher with a normal ACTIVE session participates like any Student.
+    No TOTP requirement — TOTP 2FA is disabled (2026-12-18) and
+    community participation is not management; an ACTIVE Teacher
+    participates like any Student.
     Role is read from the user row (the stale-role defense shared with
     every guard here); check order mirrors the student guard: role
     (``PERMISSION_DENIED``), then status (``ACCOUNT_NOT_ACTIVE``).

@@ -451,7 +451,8 @@ class EmailLoginService:
         remember_device: bool = False,
         audit_context: AuditContext | None = None,
     ) -> EmailCodeLoginOutcome:
-        """Finish an ADMIN email-code login with the TOTP second leg.
+        """Dormant legacy ADMIN email-code + TOTP second leg (TOTP 2FA
+        disabled, owner decision 2026-12-18; kept for compatibility).
 
         ``pending_token`` is the opaque Redis credential the verify leg
         minted: resolved (and consumed atomically via GETDEL) here — it
