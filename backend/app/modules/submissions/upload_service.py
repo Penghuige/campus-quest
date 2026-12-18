@@ -735,22 +735,10 @@ class UploadService:
         Raises the typed business codes (4xx) for every checklist failure;
         commits exactly once, only on the success path.
         """
-        # (1) Same-user serialization FIRST (see module docstring), then
-        # the account gate on the row we actually locked — role first,
-        # then status.
-        claimer = await self._lock_account(db, actor)
-
-        # (2) Claim row under FOR UPDATE: ownership is judged on the
-        # locked row.
-        claim = await db.scalar(
-            select(AssignmentClaim)
-            .where(AssignmentClaim.id == claim_id)
-            .with_for_update()
-        )
-        if claim is None:
-            raise ClaimNotFoundError(claim_id)
-        if claim.user_id != actor.user_id:
-            raise ClaimNotOwnedError(claim_id, actor.user_id)
+        # (1-2) Same-user serialization + account gate FIRST (see module
+        # docstring), then the claim row under FOR UPDATE: ownership is
+        # judged on the locked row.
+        claimer, claim = await self._lock_account_and_claim(db, actor, claim_id)
 
         # (3) Task facts via one lock-free SELECT (LOCK ORDER note in the
         # module docstring): a single statement reads one consistent row
@@ -887,11 +875,9 @@ class UploadService:
                 self._storage.head_object, object_key=locator.object_key
             )
 
-        # (1) Same-user serialization + account gate as in create.
-        await self._lock_account(db, actor)
-
-        # (2) Claim row under FOR UPDATE: ownership is judged on the
-        # locked row. NOTE (T2 carry, fixed in plan 04 task 7): the
+        # (1-2) Same-user serialization + account gate as in create,
+        # then the claim row under FOR UPDATE: ownership is judged on
+        # the locked row. NOTE (T2 carry, fixed in plan 04 task 7): the
         # claim-SUBMITTABILITY gate runs AFTER the intent state machine
         # below — a delayed replay of an already-finalized intent must
         # return the SAME Submission even when the claim has since
@@ -899,17 +885,7 @@ class UploadService:
         # transition), instead of degrading the no-duplicate invariant
         # into a confusing CLAIM_NOT_SUBMITTABLE 409. The gate still
         # runs under the claim lock before any new Submission exists.
-        claim = await db.scalar(
-            select(AssignmentClaim)
-            .where(AssignmentClaim.id == locator.claim_id)
-            .with_for_update()
-        )
-        if claim is None:
-            # The FK guarantees the row exists; this is the defensive
-            # 404 for a corrupted graph.
-            raise ClaimNotFoundError(locator.claim_id)
-        if claim.user_id != actor.user_id:
-            raise ClaimNotOwnedError(locator.claim_id, actor.user_id)
+        _, claim = await self._lock_account_and_claim(db, actor, locator.claim_id)
         status = ClaimStatus(claim.status)
 
         # (3) Intent row under FOR UPDATE: the authoritative single-use
@@ -1053,6 +1029,25 @@ class UploadService:
         self._dispatcher.enqueue_validation(
             submission.id, request_id if request_id is not None else uuid4().hex
         )
+
+    async def _lock_account_and_claim(
+        self, db: AsyncSession, actor: Actor, claim_id: UUID
+    ) -> tuple[Claimer, AssignmentClaim]:
+        """Acquire the upload lock order (account -> claim) and enforce
+        ownership on the locked claim row — shared by intent creation
+        and finalization so both entry points read the same account
+        gate and locked-row ownership facts."""
+        claimer = await self._lock_account(db, actor)
+        claim = await db.scalar(
+            select(AssignmentClaim)
+            .where(AssignmentClaim.id == claim_id)
+            .with_for_update()
+        )
+        if claim is None:
+            raise ClaimNotFoundError(claim_id)
+        if claim.user_id != actor.user_id:
+            raise ClaimNotOwnedError(claim_id, actor.user_id)
+        return claimer, claim
 
     async def _lock_account(self, db: AsyncSession, actor: Actor) -> Claimer:
         """Lock the actor's user row and gate role+status on it (the
