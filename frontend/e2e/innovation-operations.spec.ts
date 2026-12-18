@@ -13,10 +13,9 @@ async function operationsEnabled(page: Page, userId: string): Promise<boolean> {
 }
 
 async function openAdmin(page: Page) {
-  const credentials = process.env.CQ_E2E_ADMIN;
-  const secret = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
-  if (!credentials || !secret) throw new Error("browser world must export genuine admin TOTP credentials");
-  await staffLogin(page, credentials, secret);
+  const account = process.env.CQ_E2E_ADMIN;
+  if (!account) throw new Error("browser world must export admin credentials");
+  await staffLogin(page, account);
   await page.goto(`${BASE_URL}/admin/innovation-operations`);
   await chooseStudent(page);
 }

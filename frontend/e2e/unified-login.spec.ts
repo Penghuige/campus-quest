@@ -30,10 +30,9 @@ const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const RUN = process.env.CQ_E2E_RUN;
 const ADMIN_ID = process.env.CQ_E2E_ADMIN_ID;
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 
 test.skip(
-  !(E2E_ENABLED && RUN && ADMIN_ID && ADMIN && ADMIN_TOTP_SECRET),
+  !(E2E_ENABLED && RUN && ADMIN_ID && ADMIN),
   "set CQ_E2E=1 (and the CQ_E2E_* vars) to run this suite.",
 );
 

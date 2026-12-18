@@ -165,7 +165,7 @@ test("achievement review: private proof and every update reviewed across three a
     await owner.getByRole("button", { name: "提交首次核实", exact: true }).click(); await confirm(owner, "提交首次核实");
     await expect(panel(owner)).toContainText("等待首次核实");
     const viewer = await viewerContext.newPage();
-    await staffLogin(viewer, process.env.CQ_E2E_TEACHER!, process.env.CQ_E2E_TEACHER_TOTP_SECRET!);
+    await staffLogin(viewer, process.env.CQ_E2E_TEACHER!);
     await viewer.goto(`${BASE_URL}/innovation/achievements`);
     await expect(viewer.getByRole("region", { name: "校内已核实成果" })).not.toContainText("校园回收核实原型");
     const token = mintToken(process.env.CQ_E2E_STAFF_ID ?? process.env.CQ_E2E_TEACHER_ID!);

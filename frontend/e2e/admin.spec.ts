@@ -15,13 +15,12 @@
  * - CQ_E2E_BASE_URL         frontend origin (default https://localhost:3000);
  * - CQ_E2E_STAFF_LOGIN_URL  staff login page (default $CQ_E2E_BASE_URL/staff/login);
  * - CQ_E2E_TEACHER          pre-seeded TEACHER credentials
- *                           "email:password" + CQ_E2E_TEACHER_TOTP_SECRET
- *                           (the step-1 privilege negative: a teacher
- *                           opening /admin/* gets guidance and ZERO
- *                           admin API calls);
+ *                           "email:password" (the step-1 privilege
+ *                           negative: a teacher opening /admin/* gets
+ *                           guidance and ZERO admin API calls);
  * - CQ_E2E_ADMIN            pre-seeded ADMIN credentials
- *                           "email:password" + CQ_E2E_ADMIN_TOTP_SECRET
- *                           (the operational flows: the world seeds
+ *                           "email:password" (the operational flows:
+ *                           the world seeds
  *                           the pending redemption, the suspend-target
  *                           student, and the review-queue row).
  *
@@ -37,9 +36,7 @@ const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const STAFF_LOGIN_URL = process.env.CQ_E2E_STAFF_LOGIN_URL ?? `${BASE_URL}/login`;
 const TEACHER = process.env.CQ_E2E_TEACHER;
-const TEACHER_TOTP_SECRET = process.env.CQ_E2E_TEACHER_TOTP_SECRET;
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 // The seeded item name is run-derived (factories: 端到端奖励卡 +
 // run[:6]) — the redemption queue's business key (see the redemption
 // test).
@@ -63,9 +60,7 @@ test.skip(
 async function loginAsStaff(
   page: import("@playwright/test").Page,
   credentials: string,
-  _totpSecret?: string,
 ): Promise<void> {
-  void _totpSecret;
   const [email, password] = credentials.split(":");
   await page.goto(STAFF_LOGIN_URL);
   // TOTP 2FA is disabled (owner decision 2026-12-18): the unified
@@ -81,7 +76,7 @@ test.describe("admin workspace privilege navigation (plan step 1)", () => {
   test("a teacher opening /admin/approvals gets guidance and ZERO admin API calls", async ({
     page,
   }) => {
-    await loginAsStaff(page, TEACHER!, TEACHER_TOTP_SECRET!);
+    await loginAsStaff(page, TEACHER!);
 
     // Arm the recorder BEFORE the first /admin navigation: the gate must
     // keep every admin data request from firing (the shell renders only
@@ -105,7 +100,7 @@ test.describe("admin workspace privilege navigation (plan step 1)", () => {
 
 test.describe("admin workspace operations (brief: users / redemptions / settings)", () => {
   test.beforeEach(async ({ page }) => {
-    await loginAsStaff(page, ADMIN!, ADMIN_TOTP_SECRET!);
+    await loginAsStaff(page, ADMIN!);
   });
 
   // Owner report (2026-10-15): an admin login used to land on the

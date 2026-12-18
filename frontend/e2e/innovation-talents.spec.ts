@@ -191,7 +191,7 @@ test('R4: conflicting_save_preserves_input_and_explicitly_rebases',async({page})
 });
 
 test('R4: active_staff_can_browse_but_not_edit_student_talent',async({page})=>{
-  await staffLogin(page,process.env.CQ_E2E_STAFF!,process.env.CQ_E2E_STAFF_TOTP_SECRET!);
+  await staffLogin(page, process.env.CQ_E2E_STAFF!);
   await page.goto(`${BASE_URL}/innovation/talents`);await expect(page.getByRole('form',{name:'人才筛选'})).toBeVisible();
   await expect(page.getByRole('link',{name:'建立或管理我的人才档案',exact:true})).toHaveCount(0);
   // Main's role-blind (student) group routes a staff session away from

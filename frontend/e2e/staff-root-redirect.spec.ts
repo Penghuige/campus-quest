@@ -21,12 +21,10 @@ import { ensureStudentLogin, staffLogin } from "./fixtures";
 const E2E_ENABLED = process.env.CQ_E2E === "1";
 const BASE_URL = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 const TEACHER = process.env.CQ_E2E_TEACHER;
-const TEACHER_TOTP_SECRET = process.env.CQ_E2E_TEACHER_TOTP_SECRET;
 const ADMIN = process.env.CQ_E2E_ADMIN;
-const ADMIN_TOTP_SECRET = process.env.CQ_E2E_ADMIN_TOTP_SECRET;
 
 test.skip(
-  !(E2E_ENABLED && TEACHER && TEACHER_TOTP_SECRET && ADMIN && ADMIN_TOTP_SECRET),
+  !(E2E_ENABLED && TEACHER && ADMIN),
   "set CQ_E2E=1 (and the CQ_E2E_* vars) to run this suite.",
 );
 
@@ -57,14 +55,14 @@ async function holdFirstMe(page: Page): Promise<MeGate> {
 }
 
 test.describe("staff on student routes: redirect, not a card (audit item A)", () => {
-  for (const [role, creds, secret, landing] of [
-    ["teacher", TEACHER!, TEACHER_TOTP_SECRET!, "/teacher/reviews"],
-    ["admin", ADMIN!, ADMIN_TOTP_SECRET!, "/admin"],
+  for (const [role, creds, landing] of [
+    ["teacher", TEACHER!, "/teacher/reviews"],
+    ["admin", ADMIN!, "/admin"],
   ] as const) {
     test(`${role}: root refresh = placeholder frame, then AUTO-redirect to ${landing}`, async ({
       page,
     }) => {
-      await staffLogin(page, creds, secret);
+      await staffLogin(page, creds);
 
       // Arm the gate BEFORE the first root visit: the redirect fires on
       // the very first resolve, so a pre-visit would already be gone.
@@ -88,7 +86,7 @@ test.describe("staff on student routes: redirect, not a card (audit item A)", ()
     test(`${role}: a deep student link (/rewards) also redirects to ${landing}`, async ({
       page,
     }) => {
-      await staffLogin(page, creds, secret);
+      await staffLogin(page, creds);
       await page.goto(`${BASE_URL}/rewards`, { waitUntil: "domcontentloaded" });
       await expect(page).toHaveURL(new RegExp(`${BASE_URL}${landing}`), { timeout: 8_000 });
     });
@@ -112,7 +110,7 @@ test.describe("staff on student routes: redirect, not a card (audit item A)", ()
   test("a /me failure under a staff hint renders the error frame with a way out", async ({
     page,
   }) => {
-    await staffLogin(page, TEACHER!, TEACHER_TOTP_SECRET!);
+    await staffLogin(page, TEACHER!);
     // The next /me fails hard (500) — the placeholder shell must surface
     // the error with BOTH a retry and an exit to the staff login.
     await page.route("**/api/v1/me", async (route) => {
@@ -127,14 +125,14 @@ test.describe("staff on student routes: redirect, not a card (audit item A)", ()
   });
 
   test.describe("staff workspace loading frames are shape-consistent (owner item 3)", () => {
-    for (const [role, creds, secret, path] of [
-      ["admin", ADMIN!, ADMIN_TOTP_SECRET!, "/admin"],
-      ["teacher", TEACHER!, TEACHER_TOTP_SECRET!, "/teacher/reviews"],
+    for (const [role, creds, path] of [
+      ["admin", ADMIN!, "/admin"],
+      ["teacher", TEACHER!, "/teacher/reviews"],
     ] as const) {
       test(`${role}: refreshing ${path} paints the workspace skeleton, never the white bar`, async ({
         page,
       }) => {
-        await staffLogin(page, creds, secret);
+        await staffLogin(page, creds);
 
         const gate = await holdFirstMe(page);
         await page.goto(`${BASE_URL}${path}`, { waitUntil: "domcontentloaded" });

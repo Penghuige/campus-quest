@@ -609,7 +609,7 @@ test("R3: real student viewer and staff cannot manage another owner's project", 
     await viewer.goto(`${BASE_URL}/profile/project-drafts/${project}/recruitments`);
     await expect(viewer.getByRole("alert")).toBeVisible();
     await expect(viewer.getByRole("button", { name: "新建招募岗位", exact: true })).toHaveCount(0);
-    const staff = await staffContext.newPage(); await staffLogin(staff, process.env.CQ_E2E_ADMIN!, process.env.CQ_E2E_ADMIN_TOTP_SECRET!);
+    const staff = await staffContext.newPage(); await staffLogin(staff, process.env.CQ_E2E_ADMIN!);
     await staff.goto(`${BASE_URL}/innovation/projects/${project}`);
     await expect(staff.getByRole("article", { name: "校内项目详情" })).toContainText("负责人发布的招募版本（免审）");
     await expect(staff.locator("body")).not.toContainText("PRIVATE_PARENT_SENTINEL");
