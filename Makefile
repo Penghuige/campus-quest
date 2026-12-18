@@ -29,6 +29,15 @@ lint-backend:
 	cd backend && uv run ruff check app tests alembic loadtest scripts
 	cd backend && uv run mypy
 
+# Local auto-fix shortcut: format + safe lint fixes only (no rules changed,
+# no gate skipped). Review and stage the resulting diff; lint-backend and the
+# CI static job remain the authoritative checks.
+.PHONY: fix
+fix:
+	cd backend && uv run ruff format app tests alembic loadtest scripts
+	cd backend && uv run ruff check --fix app tests alembic loadtest scripts
+	cd frontend && npm run lint -- --fix
+
 # Architecture contract gate (owner-approved addition 2026-10-16): the
 # written layering rules (docs/quality/backend-engineering.md §1-§2 and
 # the cross-module port rule in docs/architecture/interfaces.md) as

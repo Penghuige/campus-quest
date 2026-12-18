@@ -104,6 +104,7 @@ CQ_DEV_API_PROXY=http://localhost:8100 npm run dev
 ## 测试
 
 ```bash
+make fix              # 本地自动格式化/安全修复（ruff format+check --fix、eslint --fix）
 make test-backend     # 单元 + worker
 make test-integration # 真实 PostgreSQL 集成（含并发不变量）
 make frontend-unit    # 前端单元
