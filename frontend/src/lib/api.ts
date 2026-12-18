@@ -69,7 +69,13 @@ export interface ApiRequestInit extends Omit<RequestInit, "body"> {
   /** Forwarded as the `X-Request-ID` header (pass-through, optional). */
   requestId?: string;
   /** Successful private downloads use the same auth/refresh transport. */
-  responseFormat?: "json" | "blob";
+  responseFormat?: "json" | "blob" | "download";
+}
+
+/** A private download's bytes plus its response headers (e.g. Content-Disposition). */
+export interface ApiDownloadResult {
+  blob: Blob;
+  headers: Headers;
 }
 
 function hasNativeBody(value: unknown): boolean {
@@ -97,6 +103,25 @@ export async function apiRequest<T>(
   init: ApiRequestInit = {},
 ): Promise<T> {
   return performApiRequest<T>(path, init, true);
+}
+
+/**
+ * Fetch a private file and return its blob plus response headers.
+ *
+ * Rides the same memory-bearer + one-shot 401 refresh + typed-error
+ * transport as `apiRequest`, so download buttons self-heal like every
+ * other API call and keep backend error envelopes. Callers that need
+ * filename metadata read `headers` from the result.
+ */
+export async function apiDownload(
+  path: string,
+  init: Omit<ApiRequestInit, "responseFormat" | "body"> = {},
+): Promise<ApiDownloadResult> {
+  return performApiRequest<ApiDownloadResult>(
+    path,
+    { ...init, responseFormat: "download" },
+    true,
+  );
 }
 
 /**
@@ -209,6 +234,9 @@ async function performApiRequest<T>(
     return undefined as T;
   }
 
+  if (response.ok && responseFormat === "download") {
+    return { blob: await response.blob(), headers: response.headers } as T;
+  }
   if (response.ok && responseFormat === "blob") return await response.blob() as T;
 
   const requestIdHeader = response.headers.get(REQUEST_ID_HEADER);
