@@ -20,7 +20,7 @@ import { useState, type FormEvent } from "react";
 
 import { AuthField } from "@/components/forms/AuthField";
 import { DevicePanel } from "./DevicePanel";
-import { FormErrorSummary } from "./FormErrorSummary";
+import { FormErrorSummary } from "@/components/forms/FormErrorSummary";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import {
   confirmPhoneBind,

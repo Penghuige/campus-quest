@@ -37,7 +37,7 @@ import {
   listRedemptionQueue,
   rejectRedemption,
   type RedemptionReviewDto,
-} from "./adminApi";
+} from "@/lib/api/admin";
 import {
   adminReasonReady,
   describeAdminMutationError,

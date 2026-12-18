@@ -10,7 +10,7 @@
  * `null` report renders the pending note — the §12.4 payload only rides
  * terminal validation states.
  */
-import type { ValidationReportDto } from "./api";
+import type { ValidationReportDto } from "@/lib/api/submissions";
 import {
   previewTableView,
   validationReportView,

@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { MentorTags } from "./MentorDetail";
 import {
   getPublicMentor,

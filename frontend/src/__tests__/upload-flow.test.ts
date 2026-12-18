@@ -10,7 +10,7 @@ import {
   deriveDeclaredType,
   type SubmissionDto,
   type ValidationDto,
-} from "../features/submissions/api";
+} from "../lib/api/submissions";
 import {
   initialUploadFlowState,
   isTerminalValidationStatus,

@@ -65,7 +65,7 @@ import {
   type SystemSettingItemDto,
   type TemplateChannelDto,
   type TemplateEventTypeDto,
-} from "./adminApi";
+} from "@/lib/api/admin";
 import {
   adminReasonReady,
   describeAdminMutationError,

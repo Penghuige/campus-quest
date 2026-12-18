@@ -38,7 +38,7 @@ import {
 } from "@/components/shell/navIcons";
 import { useSession } from "@/lib/session";
 import { NicknameNudge } from "@/features/auth/NicknameNudge";
-import { teacherWorkspaceGate } from "@/features/auth/workspace";
+import { teacherWorkspaceGate } from "@/lib/workspace";
 import { Button } from "@/components/ui/button";
 
 /* Plan 11 Task 3 navigation, now a horizontal folder-tab strip (owner

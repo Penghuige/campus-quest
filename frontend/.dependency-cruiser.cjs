@@ -16,7 +16,8 @@
  * - feature -> feature imports: the patterns doc does not forbid them, and
  *   the tree has real aggregation consumers (dashboard, admin). They are
  *   warn-level so the drift stays visible; tightening to error is an owner
- *   decision, not a gate decision.
+ *   decision, not a gate decision. Shared pure helpers/APIs live under lib/,
+ *   so only intentional reusable-view composition edges remain visible.
  *
  * Run via `npm run arch:lint` or `make arch-lint`.
  */

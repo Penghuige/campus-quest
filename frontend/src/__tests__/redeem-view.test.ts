@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { redeemReward, type RewardItemDto } from "../features/points/api";
+import { redeemReward, type RewardItemDto } from "../lib/api/points";
 import {
   describeRedeemError,
   newIdempotencyKey,

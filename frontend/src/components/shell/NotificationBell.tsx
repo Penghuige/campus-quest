@@ -25,8 +25,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { BellIcon } from "@/components/shell/navIcons";
-import { fetchUnreadCount } from "@/features/notifications/api";
-import { bellLabel, unreadBadgeText } from "@/features/notifications/inboxView";
+import { fetchUnreadCount } from "@/lib/api/notifications";
+import { bellLabel, unreadBadgeText } from "@/lib/notifications/inboxView";
 
 const POLL_INTERVAL_MS = 60_000;
 const FRESH_WINDOW_MS = 30_000;

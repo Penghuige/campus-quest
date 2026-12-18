@@ -27,7 +27,7 @@ import {
   formatFileSize,
   type SubmissionDto,
   type ValidationDto,
-} from "./api";
+} from "@/lib/api/submissions";
 
 // --- phases ------------------------------------------------------------------------
 

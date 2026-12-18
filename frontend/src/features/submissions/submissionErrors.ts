@@ -7,7 +7,7 @@
  * attempt never mutates the visible claim state; patterns §7).
  */
 import { COPY_GENERIC_FAIL, COPY_NETWORK_FAIL, COPY_SERVICE_FAIL, isApiError, isKnownErrorCode, isSystemErrorCode } from "@/lib/errors";
-import { PinnedLengthMismatchError } from "./api";
+import { PinnedLengthMismatchError } from "@/lib/api/submissions";
 
 /** Presentation view of one failed submission/abandon attempt. */
 export interface SubmissionErrorView {

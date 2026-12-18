@@ -12,7 +12,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { describeSectionError, isApiError } from "@/lib/errors";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 

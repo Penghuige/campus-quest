@@ -24,7 +24,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { SectionError } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { BrandLockup } from "@/components/shell/BrandLockup";
 import { PosterWaitFrame } from "@/components/shell/PosterWaitFrame";
@@ -39,10 +39,10 @@ import { NicknameNudge } from "@/features/auth/NicknameNudge";
 import { ApprovalPendingBanner } from "@/features/auth/ApprovalPendingBanner";
 import { shellChromeFor, type ShellHint } from "@/features/auth/shellChrome";
 import { StaffRouteRedirect } from "@/features/auth/StaffRouteRedirect";
-import { studentWorkspaceGate } from "@/features/auth/workspace";
+import { studentWorkspaceGate } from "@/lib/workspace";
 import { OPERATIONS_NAV } from "@/features/innovation/InnovationNavigation";
 import { getInnovationCapabilities } from "@/features/innovation/operationsApi";
-import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { NotificationBell } from "@/components/shell/NotificationBell";
 import { getAuthEpoch } from "@/lib/accessToken";
 
 /* The desktop navigation contract (owner direction 2026-11-23):

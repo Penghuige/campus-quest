@@ -1,7 +1,7 @@
 "use client";
 
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { isApiError } from "@/lib/errors";
 
 import { MentorDetail } from "./MentorDetail";

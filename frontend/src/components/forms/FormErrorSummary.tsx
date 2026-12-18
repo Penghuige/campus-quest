@@ -7,10 +7,14 @@
  */
 import { useEffect, useRef } from "react";
 
-import type { AuthErrorView } from "./errors";
+/** The minimal shape the summary renders (structurally compatible with AuthErrorView). */
+export interface FormErrorSummaryView {
+  summary: string | null;
+  requestId: string | null;
+}
 
 export interface FormErrorSummaryProps {
-  view: AuthErrorView | null;
+  view: FormErrorSummaryView | null;
 }
 
 export function FormErrorSummary({ view }: FormErrorSummaryProps) {

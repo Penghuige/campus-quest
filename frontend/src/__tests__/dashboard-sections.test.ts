@@ -15,9 +15,9 @@ import {
   walletShelfView,
   withoutClaimedTasks,
 } from "../features/dashboard/sections";
-import { listRewards, myWallet, type RewardItemDto } from "../features/points/api";
-import { monthlyBoard } from "../features/rankings/api";
-import { listMyClaims } from "../features/tasks/api";
+import { listRewards, myWallet, type RewardItemDto } from "../lib/api/points";
+import { monthlyBoard } from "../lib/api/rankings";
+import { listMyClaims } from "../lib/api/tasks";
 
 type RecordedRequest = { url: string; method: string };
 

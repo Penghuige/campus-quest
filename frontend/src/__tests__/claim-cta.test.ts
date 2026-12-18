@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { claimCtaView } from "../features/tasks/display";
+import { claimCtaView } from "../lib/tasks/display";
 
 test("an open task offers the claim CTA", () => {
   assert.equal(claimCtaView(3, false).kind, "claim");

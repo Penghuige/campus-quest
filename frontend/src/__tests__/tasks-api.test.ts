@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { getTask, listMyClaims, listTasks } from "../features/tasks/api";
+import { getTask, listMyClaims, listTasks } from "../lib/api/tasks";
 
 type RecordedRequest = { url: string; method: string };
 

@@ -31,7 +31,7 @@ import { CopyButton } from "@/components/forms/CopyButton";
 import { apiBasePath } from "@/lib/apiBase";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 
-import { createStaffInvitation } from "./adminApi";
+import { createStaffInvitation } from "@/lib/api/admin";
 import { COPY_GENERIC_FAIL } from "@/lib/errors";
 import {
   buildInvitationLink,

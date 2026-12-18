@@ -23,7 +23,7 @@ import type {
   RewardCatalogueDto,
   RewardCreateBody,
   RewardUpdateBody,
-} from "./adminApi";
+} from "@/lib/api/admin";
 import type { StaffTone } from "./teacherView";
 
 // --- mutation-error mapping (the CONFLICT-vs-validation contract) ------------------------
@@ -86,32 +86,11 @@ export function conflictStudentNumbers(error: unknown): string[] {
 
 // --- account directory (spec §5.7) ---------------------------------------------------------
 
-export interface UserStatusView {
-  label: string;
-  tone: StaffTone;
-}
-
-const USER_STATUS_VIEWS: Record<string, UserStatusView> = {
-  PENDING_PHONE: { label: "待验证", tone: "muted" },
-  ACTIVE: { label: "正常", tone: "success" },
-  SUSPENDED: { label: "已停用", tone: "warning" },
-  BANNED: { label: "已封禁", tone: "danger" },
-};
-
-/** Status wording + tone; unknown values (drift) degrade, never throw. */
-export function userStatusView(status: string): UserStatusView {
-  return USER_STATUS_VIEWS[status] ?? { label: "未知状态", tone: "muted" };
-}
-
-const ROLE_LABELS: Record<string, string> = {
-  STUDENT: "学生",
-  TEACHER: "教师",
-  ADMIN: "管理员",
-};
-
-export function roleLabel(role: string): string {
-  return ROLE_LABELS[role] ?? role;
-}
+export {
+  roleLabel,
+  userStatusView,
+  type UserStatusView,
+} from "@/lib/userLabels";
 
 /** The three admin verbs (spec §5.7 transition table, mirrored for affordances). */
 export type AccountActionKind = "suspend" | "ban" | "reactivate";

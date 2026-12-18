@@ -27,12 +27,12 @@ import {
   SectionCardsSkeleton,
   SectionError,
 } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 
-import { listTasks, type TaskCardDto, type TaskListPageDto } from "./api";
-import { entranceStaggerMs } from "./display";
+import { listTasks, type TaskCardDto, type TaskListPageDto } from "@/lib/api/tasks";
+import { entranceStaggerMs } from "@/lib/tasks/display";
 import { TaskCard } from "./TaskCard";
-import { useNow } from "./useNow";
+import { useNow } from "@/lib/useNow";
 import { Button } from "@/components/ui/button";
 
 const PAGE_SIZE = 12;

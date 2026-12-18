@@ -27,8 +27,8 @@ import {
   approveStudent,
   listPendingStudents,
   rejectStudent,
-} from "@/features/auth/mobileLoginApi";
-import type { PendingStudentDto } from "@/features/auth/mobileLoginApi";
+} from "@/lib/api/admin";
+import type { PendingStudentDto } from "@/lib/api/admin";
 import {
   describeApprovalError,
   validateRejectReason,

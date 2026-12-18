@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionError, SectionHeading, SectionSkeleton } from "@/components/ui/sectionStates";
-import { useSection } from "@/components/ui/useSection";
+import { useSection } from "@/lib/useSection";
 import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 import { isApiError } from "@/lib/errors";

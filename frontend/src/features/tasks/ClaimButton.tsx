@@ -23,10 +23,10 @@ import {
   parseServerInstant,
 } from "@/lib/time";
 
-import { claimTask, type ClaimDto } from "./api";
+import { claimTask, type ClaimDto } from "@/lib/api/tasks";
 import { describeClaimError } from "./claimErrors";
-import { claimCtaView, claimRewardLine, claimStatusView, NEAR_CUTOFF_MS } from "./display";
-import { useNow } from "./useNow";
+import { claimCtaView, claimRewardLine, claimStatusView, NEAR_CUTOFF_MS } from "@/lib/tasks/display";
+import { useNow } from "@/lib/useNow";
 
 export interface ClaimButtonProps {
   taskId: string;
@@ -42,8 +42,8 @@ export interface ClaimButtonProps {
   onClaimed?: () => void;
 }
 import { Button } from "@/components/ui/button";
-import { usePlatformNames } from "@/features/platforms/platformDictionary";
-import { platformDisplayName } from "@/features/platforms/platformView";
+import { usePlatformNames } from "@/lib/platforms/platformDictionary";
+import { platformDisplayName } from "@/lib/platforms/platformView";
 
 export function ClaimButton({
   taskId,

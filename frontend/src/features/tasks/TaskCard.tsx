@@ -21,8 +21,8 @@ import {
   SlotsIcon,
 } from "@/components/shell/navIcons";
 
-import type { TaskCardDto } from "./api";
-import { cardAvailabilityMeta, deadlineView, ratingText, rarityView } from "./display";
+import type { TaskCardDto } from "@/lib/api/tasks";
+import { cardAvailabilityMeta, deadlineView, ratingText, rarityView } from "@/lib/tasks/display";
 
 /** One distinct shape per tier (defect #5) — shape separable without color. */
 const RARITY_GLYPHS = {

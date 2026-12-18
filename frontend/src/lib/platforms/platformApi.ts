@@ -12,7 +12,7 @@
  */
 import { apiRequest } from "@/lib/api";
 
-import type { AdminPlatformDto, PlatformDto } from "./platformView";
+import type { AdminPlatformDto, PlatformDto } from "@/lib/platforms/platformView";
 
 /** The student dictionary, server-sorted by sort_order (spec §3). */
 export function listPlatforms(): Promise<PlatformDto[]> {

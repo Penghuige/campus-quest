@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sectionStates";
 import { hasMorePages, mergeOffsetPage } from "@/lib/offsetPages";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
-import { rarityView } from "@/features/tasks/display";
+import { rarityView } from "@/lib/tasks/display";
 
 import {
   listTeacherTasks,
