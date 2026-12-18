@@ -1,0 +1,156 @@
+/* ==== consolidated prefers-reduced-motion overrides ==========================
+ *
+ * AUDIT RULE (two overrides were found DEAD here): a reduced-motion
+ * override MUST come AFTER its base rule (source order) and MATCH its
+ * specificity — so every override in the product lives in THIS block,
+ * at the very end of the file. New animations add their override here.
+ *
+ * Semantics (design-system §11): reduced motion is FEWER, GENTLER
+ * animations, not zero — entrances become pure fades (opacity still
+ * aids comprehension), loops/movement/width-animations drop.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .task-card,
+  .goal-rail-fill,
+  .progress-fill {
+    transition: none;
+  }
+
+  /* 海报拼接首页：悬停位移/旋转全部退场，阴影层级保留（更少、更轻）。 */
+  .home-poster .poster-tile,
+  .home-poster .task-card,
+  .home-poster .circle-arrow-btn,
+  .collage-photo-frame {
+    transition: none;
+  }
+
+  .home-poster .poster-tile:hover,
+  .home-poster .task-card:hover,
+  .home-poster .task-card:focus-within,
+  .home-poster .circle-arrow-btn:hover,
+  .collage-photo-frame:hover {
+    transform: none;
+  }
+
+  .spinner,
+  .skeleton::after {
+    animation: none;
+  }
+
+  .login-reveal--tear .login-reveal__half--left,
+  .login-reveal--tear .login-reveal__half--right {
+    animation: none;
+  }
+
+  .task-card:hover,
+  .task-card:focus-within,
+  .task-card:has(.task-card-title a:active) {
+    transform: none;
+  }
+
+  .section,
+  .hero,
+  .task-grid > li {
+    animation-name: cq-fade-in;
+  }
+
+  /* 落地页：字符入场、滚动提示与照片交叉淡入都退化为静态呈现。 */
+  .welcome-landing #seal-orbit .orbit-char {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+
+  .welcome-landing #hint .scroll-prompt-bar {
+    animation: none;
+    transform: translateY(12px);
+  }
+
+  .photo-window img {
+    transition: none;
+  }
+
+  .welcome-landing .scene-next:active svg {
+    transform: none;
+  }
+}
+
+/* Innovation talent (batch 1): authorized-contact reading content
+   keeps literal line breaks and long links. */
+.ie-review-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ie-recruitment-fields { display: grid; gap: var(--space-4); min-width: 0; border: 0; padding: 0; margin: 0; }
+.ie-recruitment-fields legend { margin-bottom: var(--space-4); }
+.ie-recruitment-confirm { overscroll-behavior: contain; }
+.ie-talent-public { overflow-wrap: anywhere; min-width: 0; }
+
+/* R4.1: compact discovery and grouped reading, within the shared view step. */
+.ie-talent-directory, .ie-talent-public, .ie-talent-editor {
+  width: 100%;
+  max-width: 56rem;
+  min-width: 0;
+}
+.ie-talent-filters { align-items: start; }
+.ie-talent-filter-tags { gap: var(--space-2); }
+.ie-talent-filter-tags legend { margin-bottom: var(--space-2); }
+.ie-talent-choices, .ie-talent-tags, .ie-talent-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.ie-talent-choices > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  min-height: 2.75rem;
+}
+.ie-talent-choices > label:has(:checked) { border-color: var(--primary); }
+.ie-talent-choices > label:has(:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ie-talent-tags { list-style: none; padding: 0; margin: 0; }
+.ie-talent-tags > li, .ie-talent-state {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  background: var(--surface-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.ie-talent-heading { justify-content: space-between; }
+.ie-talent-heading > :first-child { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.ie-talent-material {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+.ie-talent-material svg { width: var(--space-4); height: var(--space-4); flex-shrink: 0; }
+.ie-talent-summary, .ie-talent-reading, .ie-talent-preview {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ie-talent-reading { border-top: 1px solid var(--border); padding-top: var(--space-5); }
+.ie-talent-prose { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.ie-talent-prose > div { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.ie-talent-prose dd { margin: 0; }
+.ie-talent-editor .ie-recruitment-fields + .ie-recruitment-fields {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.ie-talent-identity-fields, .ie-talent-cooperation-fields { display: grid; gap: var(--space-4); }
+.ie-talent-editor .ie-draft-form { gap: var(--space-5); }
+@media (min-width: 48rem) {
+  .ie-talent-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr); }
+  .ie-talent-filter-tags, .ie-talent-filters > .ie-draft-actions { grid-column: 1 / -1; }
+  .ie-talent-identity-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ie-talent-cooperation-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

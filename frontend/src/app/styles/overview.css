@@ -1,0 +1,1511 @@
+/* ==== owner 2026-12-06: public poster overview (/overview) =================
+ *
+ * The poster overview sits between the landing and /login. It is a static
+ * collage (no backend reads) translated from the owner's 总览页面 mockup,
+ * reusing the poster tokens above: cream paper, mint editorial band,
+ * glassy tiles with diagonal ribbons, and the same paper/ink/mint/cyan/
+ * ochre palette. Every entry hands over to /login; only the hamburger and
+ * its Close button are page controls.
+ *
+ * The page mounts outside the workspace shell, so all layout lives here
+ * under `.overview-poster` — nothing below leaks into the app surfaces. */
+html:has(.overview-poster) {
+  background: var(--poster-paper);
+}
+
+.overview-poster {
+  --ov-gutter: clamp(1rem, 4vw, 2.5rem);
+  position: relative;
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--poster-paper);
+  background-image: radial-gradient(rgba(26, 25, 23, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+  color: var(--poster-ink);
+  font-family: var(--font-sans);
+}
+
+.overview-poster *,
+.overview-poster *::before,
+.overview-poster *::after {
+  box-sizing: border-box;
+}
+
+.overview-poster :is(a, button):focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+/* --- header --------------------------------------------------------------- */
+.ov-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(230, 242, 238, 0.95);
+  border-bottom: 1px solid rgba(26, 25, 23, 0.1);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.ov-topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 80rem;
+  height: 4rem;
+  margin-inline: auto;
+  padding-inline: var(--ov-gutter);
+}
+
+.ov-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.625rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ov-brand-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.ov-brand-mark svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ov-brand:hover .ov-brand-mark {
+  transform: scale(1.05);
+}
+
+.ov-brand-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.ov-brand-name {
+  font-family: var(--poster-serif);
+  font-size: 1.125rem;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+}
+
+.ov-brand-sub {
+  color: rgba(26, 25, 23, 0.65);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ov-topbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ov-icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid rgba(26, 25, 23, 0.1);
+  border-radius: 50%;
+  background: rgba(250, 248, 243, 0.8);
+  color: var(--poster-ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-icon-btn:hover {
+  background: var(--poster-paper);
+}
+
+.ov-icon-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ov-menu-btn {
+  border-radius: var(--radius-sm);
+}
+
+.ov-menu-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* --- 4-quadrant poster menu ---------------------------------------------- */
+.ov-mega {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  padding: 0.75rem;
+  overflow-y: auto;
+  background: rgba(92, 88, 82, 0.95);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.985);
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease,
+    visibility 0.24s;
+}
+
+.ov-mega[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+.ov-mega-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--poster-paper);
+  color: var(--poster-mint-deep);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(26, 25, 23, 0.2);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.ov-mega-close:hover {
+  transform: scale(1.05);
+}
+
+.ov-mega-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 80rem;
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+@media (min-width: 48rem) {
+  .ov-mega {
+    padding: 1.25rem;
+  }
+
+  .ov-mega-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.ov-mega-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 16.25rem;
+  padding: 1.5rem;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 20px;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    0 14px 36px -8px rgba(13, 148, 136, 0.14),
+    0 4px 12px rgba(26, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.ov-mega-tile[data-tone="paper"] {
+  background: var(--poster-paper);
+}
+
+.ov-mega-tile[data-tone="mint"] {
+  background: rgba(230, 242, 238, 0.85);
+}
+
+.ov-mega-tile[data-tone="cyan"] {
+  background: rgba(214, 243, 246, 0.85);
+}
+
+.ov-mega-tile[data-tone="stone"] {
+  background: var(--poster-stone);
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-tile {
+    min-height: 19.375rem;
+    padding: 2.5rem;
+  }
+}
+
+.ov-ribbon {
+  position: absolute;
+  top: 1.25rem;
+  right: -3.5rem;
+  z-index: 2;
+  padding: 4px 48px;
+  transform: rotate(16deg);
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(26, 25, 23, 0.08);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ov-mega-tile[data-variant="1"] .ov-ribbon {
+  top: 1.5rem;
+  right: -3rem;
+  transform: rotate(18deg);
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-mega-tile[data-variant="2"] .ov-ribbon {
+  top: 3rem;
+  right: -3.5rem;
+  transform: rotate(34deg);
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-mega-tile[data-variant="3"] .ov-ribbon {
+  top: 2.5rem;
+  right: -3.5rem;
+  transform: rotate(38deg);
+  background: var(--poster-cyan-deep);
+  color: var(--poster-paper);
+}
+
+.ov-mega-tile[data-variant="4"] .ov-ribbon {
+  top: 3rem;
+  right: auto;
+  left: -4rem;
+  transform: rotate(-72deg);
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+}
+
+.ov-watermark {
+  position: absolute;
+  z-index: 0;
+  font-family: var(--poster-serif);
+  font-weight: 900;
+  line-height: 0.85;
+  opacity: 0.06;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ov-watermark[data-tone="ochre"] {
+  color: var(--poster-ochre);
+}
+
+.ov-watermark[data-tone="mint"] {
+  color: var(--poster-mint-deep);
+}
+
+.ov-watermark[data-tone="cyan"] {
+  color: var(--poster-cyan-deep);
+}
+
+.ov-watermark[data-tone="ink"] {
+  color: var(--poster-ink);
+}
+
+.ov-mega-tile .ov-watermark {
+  top: -1rem;
+  left: 1.5rem;
+  font-size: 7.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-tile .ov-watermark {
+    font-size: 10rem;
+  }
+}
+
+.ov-mega-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.ov-vlabel {
+  padding-top: 0.25rem;
+  color: rgba(26, 25, 23, 0.62);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ov-mega-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-row {
+    margin-top: 2.5rem;
+  }
+}
+
+.ov-mega-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-tight);
+}
+
+@media (min-width: 40rem) {
+  .ov-mega-title {
+    font-size: 1.875rem;
+  }
+}
+
+.ov-mega-links {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  padding-top: 1.5rem;
+  padding-left: 2rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ov-mega-links a {
+  color: var(--poster-ink);
+  text-decoration: none;
+}
+
+.ov-mega-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ov-circle-arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.ov-circle-arrow svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ov-circle-arrow:hover {
+  transform: translateX(3px);
+}
+
+.ov-mega-tile[data-variant="1"] .ov-circle-arrow {
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-mega-tile[data-variant="2"] .ov-circle-arrow {
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-mega-tile[data-variant="3"] .ov-circle-arrow {
+  background: var(--poster-cyan-deep);
+  color: var(--poster-paper);
+}
+
+.ov-mega-tile[data-variant="4"] .ov-circle-arrow {
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+}
+
+/* --- shared layout -------------------------------------------------------- */
+.ov-container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--ov-gutter);
+}
+
+.ov-section {
+  padding-top: 2rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-section {
+    padding-top: 3rem;
+  }
+}
+
+.ov-section--last {
+  padding-bottom: 3.5rem;
+}
+
+.ov-serif {
+  font-family: var(--poster-serif);
+  font-weight: 500;
+}
+
+.ov-italic {
+  font-family: var(--poster-serif);
+  font-style: italic;
+  font-weight: 700;
+}
+
+.ov-strong {
+  font-weight: 900;
+}
+
+.ov-muted {
+  margin: 0;
+  color: var(--poster-ink-muted);
+  font-size: var(--text-xs);
+}
+
+/* --- editorial mint hero band -------------------------------------------- */
+.ov-hero {
+  position: relative;
+  padding: 1.75rem 0 3rem;
+  overflow: hidden;
+  background: var(--poster-mint);
+}
+
+@media (min-width: 40rem) {
+  .ov-hero {
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
+  }
+}
+
+.ov-halftone {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 66%;
+  background-image: radial-gradient(rgba(13, 148, 136, 0.16) 1.5px, transparent 1.5px);
+  background-size: 7px 7px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 45%);
+  pointer-events: none;
+}
+
+.ov-hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+@media (min-width: 64rem) {
+  .ov-hero-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2.5rem;
+  }
+}
+
+.ov-hero-copy {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.ov-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: rgba(26, 25, 23, 0.75);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ov-crumb-current {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ov-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: clamp(1.85rem, 5.2vw, 3rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: pretty;
+}
+
+.ov-dot {
+  color: var(--poster-mint-deep);
+}
+
+.ov-accent-underline {
+  text-decoration: underline;
+  text-decoration-color: var(--poster-ochre);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 4px;
+  /* Keep 任务、on one line; Chinese text otherwise breaks between the two
+   * characters at narrow widths. */
+  white-space: nowrap;
+}
+
+.ov-title-break {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .ov-title-break {
+    display: block;
+  }
+}
+
+.ov-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.ov-quick-label {
+  flex-basis: 100%;
+  color: rgba(26, 25, 23, 0.7);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.ov-quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.ov-quick-link:hover {
+  color: var(--poster-mint-deep);
+}
+
+.ov-quick-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+}
+
+.ov-quick-dot[data-tone="ochre"] {
+  background: var(--poster-ochre);
+}
+
+.ov-quick-dot[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+}
+
+.ov-quick-dot[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+}
+
+/* Taped collage photo (same grammar as the dashboard homepage). */
+.ov-photo-frame {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  justify-self: center;
+  transform: rotate(-1.8deg);
+  transition: transform 0.35s ease;
+}
+
+.ov-photo-frame:hover {
+  transform: rotate(0deg) scale(1.015);
+}
+
+@media (min-width: 64rem) {
+  .ov-photo-frame {
+    justify-self: end;
+  }
+}
+
+.ov-tape {
+  position: absolute;
+  z-index: 2;
+  width: 88px;
+  height: 22px;
+  transform: rotate(-14deg);
+  background: rgba(250, 248, 243, 0.78);
+  border: 1px solid rgba(26, 25, 23, 0.08);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.ov-tape--top {
+  top: -10px;
+  left: 2rem;
+}
+
+.ov-tape--bottom {
+  right: 2rem;
+  bottom: -10px;
+  transform: rotate(8deg);
+}
+
+.ov-photo-mat {
+  padding: 0.625rem;
+  background: var(--poster-paper);
+  border: 1px solid rgba(26, 25, 23, 0.1);
+  box-shadow: 0 18px 32px -12px rgba(26, 25, 23, 0.28);
+}
+
+.ov-photo-mat img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* --- poster tiles --------------------------------------------------------- */
+.ov-tile {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 20px;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    0 14px 36px -8px rgba(13, 148, 136, 0.14),
+    0 4px 12px rgba(26, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+
+/* Same lift as the glass cards below (owner 2026-12-06). */
+.ov-tile:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 40px -10px rgba(13, 148, 136, 0.18),
+    0 8px 16px rgba(26, 25, 23, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.ov-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.ov-board-eyebrow {
+  color: rgba(26, 25, 23, 0.7);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ov-board-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--poster-mint-deep);
+}
+
+.ov-board-count {
+  color: var(--poster-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ov-step-one {
+  margin-bottom: 1rem;
+  /* A visible cream-yellow wash: the old paper fill read as plain white
+   * (owner 2026-12-06). Still lighter than the two project cards below. */
+  background: color-mix(in oklab, var(--poster-ochre) 7%, var(--poster-paper));
+}
+
+.ov-step-one .ov-watermark {
+  top: -1rem;
+  left: 1.5rem;
+  font-size: 7.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-step-one .ov-watermark {
+    font-size: 10rem;
+  }
+}
+
+.ov-step-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-step-inner {
+    padding: 2rem;
+  }
+}
+
+.ov-step-copy {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+}
+
+.ov-step-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 1.875rem);
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: var(--tracking-tight);
+}
+
+.ov-step-title .ov-italic {
+  color: var(--poster-ochre-deep);
+}
+
+.ov-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  justify-self: start;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ov-pill[data-tone="ochre"] {
+  background: rgba(244, 185, 66, 0.25);
+  color: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+/* Task-card status labels sit straight on the card: no white box (owner
+ * 2026-12-06 — the grid stretched the old pill into a white bar). */
+.ov-pill[data-tone="paper"] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--poster-ink);
+}
+
+.ov-pill-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ov-pill-dot[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+}
+
+.ov-pill-dot[data-tone="ochre"] {
+  background: var(--poster-ochre-deep);
+}
+
+.ov-cta {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.5rem;
+  border-radius: 999px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 4px 10px rgba(26, 25, 23, 0.12);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-cta:hover {
+  background: color-mix(in oklab, var(--poster-ochre) 84%, black);
+  transform: scale(1.03);
+}
+
+.ov-cta svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ov-task-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .ov-task-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ov-task-tile {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--poster-ochre) 20%, var(--poster-paper)),
+    color-mix(in oklab, var(--poster-ochre) 40%, var(--poster-paper))
+  );
+}
+
+.ov-task-tile .ov-ribbon {
+  top: 2rem;
+  right: -4rem;
+  transform: rotate(24deg);
+  background: rgba(244, 185, 66, 0.8);
+}
+
+.ov-task-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ov-task-meta {
+  margin: 0;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ov-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(26, 25, 23, 0.1);
+}
+
+.ov-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--poster-mint-deep),
+    color-mix(in oklab, var(--poster-mint-deep) 72%, white)
+  );
+}
+
+.ov-task-tile .ov-progress {
+  max-width: 240px;
+}
+
+.ov-task-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.ov-task-foot--split {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ov-task-reward {
+  color: var(--poster-ochre-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ov-task-reward strong {
+  font-size: var(--text-base);
+}
+
+.ov-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1.25rem 0.375rem 0.375rem;
+  border-radius: 999px;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 4px 10px rgba(26, 25, 23, 0.16);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-chip:hover {
+  background: color-mix(in oklab, var(--poster-ink) 88%, white);
+  transform: scale(1.03);
+}
+
+.ov-chip-dot {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-chip-dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* --- glass summary cards -------------------------------------------------- */
+.ov-glass {
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 12px 30px -8px rgba(13, 148, 136, 0.12),
+    0 4px 10px rgba(26, 25, 23, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+
+.ov-glass:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 20px 40px -10px rgba(13, 148, 136, 0.18),
+    0 8px 16px rgba(26, 25, 23, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.ov-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .ov-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ov-stat-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  background: rgba(250, 248, 243, 0.9);
+}
+
+.ov-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ov-card-label {
+  color: rgba(26, 25, 23, 0.7);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.ov-circle-arrow--ink {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.ov-circle-arrow[data-tone="ochre"] {
+  background: var(--poster-ochre);
+  border: 1px solid var(--poster-ink);
+  color: var(--poster-ink);
+}
+
+.ov-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.ov-score-num {
+  font-family: var(--poster-serif);
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.ov-score-unit {
+  color: var(--poster-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ov-hint {
+  margin: 0.25rem 0 0;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+}
+
+.ov-stat-card .ov-progress {
+  margin-top: 0.75rem;
+}
+
+.ov-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(26, 25, 23, 0.1);
+  color: var(--poster-mint-deep);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ov-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 0;
+  text-align: center;
+}
+
+.ov-empty p {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ov-empty .ov-empty-hint {
+  margin-top: 0.375rem;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* --- the four libraries --------------------------------------------------- */
+.ov-eyebrow {
+  margin: 0 0 0.5rem;
+  font-family: var(--poster-serif);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+}
+
+.ov-eyebrow[data-tone="mint"] {
+  color: var(--poster-mint-deep);
+}
+
+.ov-eyebrow[data-tone="cyan"] {
+  color: var(--poster-cyan-deep);
+}
+
+.ov-eyebrow[data-tone="ochre"] {
+  color: var(--poster-ochre);
+}
+
+.ov-eyebrow[data-tone="ochre-deep"] {
+  color: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+.ov-section-title {
+  margin: 0;
+  font-family: var(--poster-serif);
+  font-size: clamp(2.5rem, 7vw, 3.75rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  /* Windows' fallback serif (SimSun) has no 900 face and synthesizes a
+   * thin bold; the stroke restores the mockup's heavy display weight. */
+  -webkit-text-stroke: 0.95px currentColor;
+}
+
+.ov-rule {
+  display: block;
+  width: 3rem;
+  height: 0.25rem;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+}
+
+.ov-rule[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+}
+
+.ov-rule[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+}
+
+.ov-rule[data-tone="ochre"] {
+  background: var(--poster-ochre);
+}
+
+.ov-rule[data-tone="ochre-deep"] {
+  background: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+.ov-section-desc {
+  margin: 0.75rem 0 0;
+  color: var(--poster-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.ov-pool-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .ov-pool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ov-pool-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ov-pool-card {
+  padding: 1.25rem;
+  background: rgba(250, 248, 243, 0.9);
+}
+
+.ov-pool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ov-tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.ov-tag[data-tone="mint"] {
+  background: var(--poster-mint);
+  color: var(--poster-mint-deep);
+}
+
+.ov-tag[data-tone="cyan"] {
+  background: var(--poster-cyan);
+  color: var(--poster-cyan-deep);
+}
+
+.ov-tag[data-tone="ochre"] {
+  background: rgba(244, 185, 66, 0.35);
+  color: color-mix(in oklab, var(--poster-ochre-deep) 62%, black);
+}
+
+.ov-tag[data-tone="stone"] {
+  background: rgba(207, 203, 192, 0.5);
+  color: var(--poster-ink);
+}
+
+.ov-pool-meta {
+  color: var(--poster-ink-muted);
+  font-size: 10px;
+}
+
+.ov-pool-body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ov-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: var(--text-sm);
+  font-weight: 900;
+}
+
+.ov-avatar[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-avatar[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+  color: white;
+}
+
+.ov-avatar[data-tone="ochre"] {
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+}
+
+.ov-avatar[data-tone="ink"] {
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+}
+
+.ov-avatar[data-tone="stone"] {
+  background: var(--poster-stone);
+  color: var(--poster-ink);
+}
+
+.ov-pool-copy {
+  min-width: 0;
+}
+
+.ov-pool-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-weight: 700;
+}
+
+.ov-pool-desc {
+  margin: 0;
+  color: var(--poster-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.ov-pool-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(26, 25, 23, 0.1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ov-pool-foot[data-tone="mint"] {
+  color: var(--poster-mint-deep);
+}
+
+.ov-pool-foot[data-tone="cyan"] {
+  color: var(--poster-cyan-deep);
+}
+
+.ov-pool-foot[data-tone="ochre"] {
+  color: var(--poster-ochre-deep);
+}
+
+.ov-pool-foot a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ov-pool-foot a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ov-browse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.ov-browse[data-tone="mint"] {
+  background: rgba(230, 242, 238, 0.6);
+}
+
+.ov-browse[data-tone="cyan"] {
+  background: rgba(214, 243, 246, 0.5);
+}
+
+.ov-browse[data-tone="ochre"] {
+  background: rgba(244, 185, 66, 0.12);
+}
+
+.ov-browse-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 900;
+}
+
+.ov-browse-desc {
+  margin: 0.25rem 0 0;
+  color: var(--poster-ink-muted);
+  font-size: 11px;
+}
+
+.ov-browse-cta {
+  margin-top: 0.75rem;
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-decoration: none;
+  transition: filter var(--duration-fast) var(--ease-standard);
+}
+
+.ov-browse-cta[data-tone="mint"] {
+  background: var(--poster-mint-deep);
+  color: white;
+}
+
+.ov-browse-cta[data-tone="cyan"] {
+  background: var(--poster-cyan-deep);
+  color: var(--poster-paper);
+}
+
+.ov-browse-cta[data-tone="ochre"] {
+  background: var(--poster-ochre-deep);
+  color: white;
+}
+
+.ov-browse-cta:hover {
+  filter: brightness(0.94);
+}
+
+.ov-work-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  background: rgba(250, 248, 243, 0.9);
+}
+
+.ov-work-title {
+  margin: 0;
+  color: var(--poster-ink);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ov-work-progress {
+  margin-top: 0.75rem;
+}
+
+.ov-work-card .ov-pool-foot {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+/* --- handoff cover -------------------------------------------------------- */
+/* Painted by the shared pageHandoff before the document swap. The landing
+ * version carries the login poster; the overview version carries the cream
+ * paper both public pages open on, so the swap never flashes white. */
+.page-handoff-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  pointer-events: none;
+}
+
+.overview-handoff-cover {
+  background: var(--poster-paper);
+}
+
+@media (min-width: 48rem) {
+  .ov-mega-close {
+    top: 1.25rem;
+    right: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview-poster .ov-brand-mark,
+  .overview-poster .ov-photo-frame,
+  .overview-poster .ov-circle-arrow,
+  .overview-poster .ov-cta,
+  .overview-poster .ov-chip,
+  .overview-poster .ov-glass,
+  .overview-poster .ov-tile,
+  .overview-poster .ov-browse-cta,
+  .overview-poster .ov-icon-btn,
+  .overview-poster .ov-mega-close {
+    transition: none;
+  }
+
+  .overview-poster .ov-glass:hover,
+  .overview-poster .ov-tile:hover,
+  .overview-poster .ov-brand:hover .ov-brand-mark,
+  .overview-poster .ov-photo-frame:hover,
+  .overview-poster .ov-circle-arrow:hover,
+  .overview-poster .ov-cta:hover,
+  .overview-poster .ov-chip:hover,
+  .overview-poster .ov-mega-close:hover {
+    transform: none;
+  }
+
+  .overview-poster .ov-mega,
+  .overview-poster .ov-mega[data-open="true"] {
+    transform: none;
+  }
+}

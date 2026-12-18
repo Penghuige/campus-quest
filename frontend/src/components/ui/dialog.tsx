@@ -6,7 +6,7 @@
  * Styling ruling (plan-14 T4): this repo compiles NO default Tailwind
  * scales (utilities-only import, no default theme — `p-4`, `md:*`,
  * `rounded-lg` generate nothing), so the visual shell is plain CSS
- * classes `.cq-dialog*` in globals.css (values inherited from the
+ * classes `.cq-dialog*` in the global stylesheets (values inherited from the
  * retired native `.dialog` contract, C3):
  * width min(26rem, 100vw - 2*--space-4) / 40rem wide variant, --border,
  * --radius-lg, --shadow-dialog, --surface-1, --overlay-scrim scrim, and

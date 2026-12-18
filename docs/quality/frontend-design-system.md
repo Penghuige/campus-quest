@@ -33,7 +33,8 @@ Rarity labels and honors may be playful. Authentication, submission, review, acc
 
 All recurring visual values MUST originate from shared tokens. The
 pipeline is settled (plan-14 C0, folded back at C3): `:root` OKLCH
-custom properties in `globals.css` are the single source of truth; a
+custom properties in `src/app/styles/tokens.css` (imported by
+`globals.css`) are the single source of truth; a
 Tailwind v4 utilities-only build (no preflight, no default scales)
 sits alongside them, with an `@theme inline` bridge mapping
 `--color-*` names to `var(--…)` references only — it re-defines
@@ -555,7 +556,7 @@ Do not render a broken page full of disabled controls. Explain that the user lac
 
 Motion is subordinate to comprehension.
 
-**Motion spec (review round 3 — tokens live in globals.css):**
+**Motion spec (review round 3 — tokens live in `src/app/styles/tokens.css`, imported by `globals.css`):**
 
 - entrances: ONE orchestrated rise (opacity + 8px, `--motion-in` 220ms,
   `--ease-out-soft` settle) when a section's data mounts. Task-square

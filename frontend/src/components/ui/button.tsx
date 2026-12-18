@@ -4,7 +4,7 @@
  *
  * Class-mapping ruling (the plan-14 T4 "pick one and record it"
  * discipline): the primitive OWNS the mapping from semantic variant to
- * the existing `.btn*` classes in globals.css — the visual shell gains
+ * the existing `.btn*` classes in the global stylesheets — the visual shell gains
  * NO new CSS, the five context overrides that style `.btn` descendants
  * (`.otp-row` / `.avatar-actions` / `.dialog-actions` / `.row-actions`
  * / `.cq-dialog-footer`) keep applying verbatim, so the C3

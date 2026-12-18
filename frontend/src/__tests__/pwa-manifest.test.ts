@@ -11,23 +11,24 @@ import { describe, test } from "node:test";
 
 import manifestFactory from "../app/manifest";
 import { DESIGN_TOKENS, oklchToHex } from "../lib/designTokens";
+import { readStylesheetCss } from "./cssSource";
 
 /** The manifest document (Next serves the same shape at /manifest.webmanifest). */
 const manifest = manifestFactory();
 
 // --- the token chain -----------------------------------------------------------------
 
-describe("DESIGN_TOKENS mirrors globals.css (the drift guard)", () => {
-  const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+describe("DESIGN_TOKENS mirrors the stylesheet tokens (the drift guard)", () => {
+  const css = readStylesheetCss();
 
   test("every mirrored token string appears verbatim in the stylesheet", () => {
     assert.ok(
       css.includes(`--primary: ${DESIGN_TOKENS.primary};`),
-      "globals.css must declare --primary with the mirrored value",
+      "styles/tokens.css must declare --primary with the mirrored value",
     );
     assert.ok(
       css.includes(`--background: ${DESIGN_TOKENS.background};`),
-      "globals.css must declare --background with the mirrored value",
+      "styles/tokens.css must declare --background with the mirrored value",
     );
   });
 });

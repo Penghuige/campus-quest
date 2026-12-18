@@ -10,9 +10,9 @@
  * browsing or a full quota must degrade to the defaults, never throw.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, test } from "node:test";
+
+import { readStylesheetCss } from "./cssSource";
 
 import {
   clampRailWidth,
@@ -163,17 +163,14 @@ describe("safeLocalStorage (the ACCESS guard, Codex P2)", () => {
   });
 });
 
-describe("token pins (TS constants vs globals.css contract)", () => {
-  const css = readFileSync(
-    join(process.cwd(), "src/app/globals.css"),
-    "utf-8",
-  );
+describe("token pins (TS constants vs stylesheet contract)", () => {
+  const css = readStylesheetCss();
 
   test("the storage key stays stable for e2e and future migrations", () => {
     assert.equal(SIDEBAR_PREFERENCE_KEY, "cq:sidebar-preference");
   });
 
-  test("globals.css declares the rail-width tokens the JS mirrors", () => {
+  test("the stylesheets declare the rail-width tokens the JS mirrors", () => {
     assert.match(css, /--rail-width: 14\.5rem;/);
     assert.match(css, /--rail-width-collapsed: 4\.5rem;/);
   });

@@ -4,7 +4,8 @@
  * The rail's expanded width is a design token (`--rail-width`, rem) with
  * the drag operating in screen pixels; the constants here are the TS
  * mirror of that contract (pinned by `__tests__/sidebar-preference.test.ts`
- * against the globals.css text, the pwa-manifest pin pattern). The
+ * against the expanded stylesheet (globals.css + styles/ partials),
+ * the pwa-manifest pin pattern). The
  * preference itself is NON-SECRET UI state persisted in localStorage
  * under one stable key, read through the same SSR/private-mode guards
  * as the auth handoff marker: a missing, corrupt, or hostile storage

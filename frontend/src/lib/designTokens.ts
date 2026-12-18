@@ -1,14 +1,14 @@
 /**
  * Design-token bridge for non-CSS consumers (design-system §3 token-first).
  *
- * `globals.css` owns the token contract as CSS custom properties. The two
- * surfaces outside stylesheets that need token VALUES — the PWA manifest
- * (`app/manifest.ts`) and the browser-chrome `themeColor` in the root
- * layout — cannot read CSS variables at build time, so their source values
- * are mirrored HERE as the exact token strings. The unit test
- * `__tests__/pwa-manifest.test.ts` pins every string against the
- * `globals.css` text, so a token change that skips this module fails the
- * gate instead of silently drifting.
+ * `src/app/styles/tokens.css` (imported by `globals.css`) owns the token
+ * contract as CSS custom properties. The two surfaces outside stylesheets
+ * that need token VALUES — the PWA manifest (`app/manifest.ts`) and the
+ * browser-chrome `themeColor` in the root layout — cannot read CSS
+ * variables at build time, so their source values are mirrored HERE as the
+ * exact token strings. The unit test `__tests__/pwa-manifest.test.ts` pins
+ * every string against the expanded stylesheet, so a token change that
+ * skips this module fails the gate instead of silently drifting.
  *
  * Manifest/theme colors must be sRGB hex (web-app manifests are parsed
  * before any page CSS exists), so `oklchToHex` converts the OKLCH token
@@ -18,7 +18,7 @@
  */
 
 /**
- * Raw `:root` token declarations mirrored from `src/app/globals.css`.
+ * Raw `:root` token declarations mirrored from `src/app/styles/tokens.css`.
  * Keep the strings byte-identical to the CSS (the test enforces this).
  */
 export const DESIGN_TOKENS = {

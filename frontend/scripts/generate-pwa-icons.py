@@ -40,7 +40,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-# oklch(50% 0.18 264) — the `--primary` token from src/app/globals.css.
+# oklch(50% 0.18 264) — the `--primary` token from src/app/styles/tokens.css.
 PRIMARY_TOKEN = "oklch(50% 0.18 264)"
 # --surface-1 (the icon's white mark sits on the primary fill).
 MARK_COLOR = (255, 255, 255, 255)

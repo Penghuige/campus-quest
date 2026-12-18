@@ -4,9 +4,9 @@
  * rarity accents, §9 status wording; §42 overdue copy).
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, test } from "node:test";
+
+import { readStylesheetCss } from "./cssSource";
 
 import {
   availabilityText,
@@ -40,7 +40,7 @@ describe("rarity view (token-driven accents)", () => {
   test("the accent keys are exactly the CSS data-rarity token variants", () => {
     // Pins the contract with globals.css: every key produced here must have
     // a rarity-badge[data-rarity=...] rule backed by a --rarity-* token.
-    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const css = readStylesheetCss();
     for (const key of ["NORMAL", "RARE", "EPIC", "LEGENDARY"] as const) {
       assert.match(css, new RegExp(`\\.rarity-badge\\[data-rarity="${key}"\\]`));
       assert.match(css, new RegExp(`--rarity-${key.toLowerCase()}:`));
@@ -268,7 +268,7 @@ describe("claimStepView (the five-step progress strip)", () => {
  * pin above does, so deleting a rule (or dropping the NORMAL-stays-
  * neutral semantic) fails the gate instead of silently regressing. */
 describe("task card affordance pins (defect #5)", () => {
-  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  const css = readStylesheetCss();
 
   test("selected state: pressing the stretched link flips the card to primary", () => {
     // :has(a:active) = the press feedback the QA report asks for; the
