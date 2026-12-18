@@ -5,7 +5,7 @@ import logging
 from dataclasses import asdict
 from typing import Any
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from sqlalchemy.exc import DBAPIError, OperationalError
 
 from app.workers.session_source import run_with_session
@@ -13,7 +13,7 @@ from app.workers.session_source import run_with_session
 logger = logging.getLogger(__name__)
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.schedule_recruitments",
     autoretry_for=(OperationalError, DBAPIError),

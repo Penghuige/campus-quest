@@ -5,8 +5,9 @@ the two named repair commands from W5a — thin routes, never a second
 implementation of their rules.
 
 Guard pair (G10, the admin family posture): every route here mounts
-``require_admin_actor`` (Admin role + ACTIVE + confirmed TOTP, spec
-§33.4) plus the store-backed ``require_management_network_from_store``
+``require_admin_actor`` (Admin role + ACTIVE; TOTP 2FA disabled,
+2026-12-18; spec §33.4) plus the store-backed
+``require_management_network_from_store``
 (assembled in identity's admin router — the W4 footgun closure), so a
 Teacher/Student direct call is 403 and an enabled network policy
 refuses out-of-network peers.

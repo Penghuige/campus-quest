@@ -6,8 +6,9 @@ services, never a second implementation of their rules.
 
 Every route in this router mounts the family's guard pair (G10):
 
-- ``require_admin_actor`` — Admin role + ACTIVE + confirmed TOTP (the
-  §33.4 management gate). A Teacher or Student calling any URL here
+- ``require_admin_actor`` — Admin role + ACTIVE (the §33.4 management
+  gate; TOTP 2FA disabled, 2026-12-18). A Teacher or Student calling any
+  URL here
   directly answers ``PERMISSION_DENIED`` 403; the services re-check the
   same invariant as defense in depth.
 - ``require_management_network_from_store`` — the management-network

@@ -55,7 +55,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings, get_settings
@@ -250,7 +250,7 @@ async def _lock_reward_after_validation(
     await locks.on_validation_passed(session, submission_id)
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.validate_submission",
     autoretry_for=_RETRYABLE_TRANSIENTS,

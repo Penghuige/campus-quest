@@ -43,8 +43,8 @@ not an account-state one, so an inactive STUDENT keeps the distinct
 under the user-row lock (see claim_service / abandon_service).
 
 Teacher surfaces (``require_staff_management_actor``; spec §4.2-§4.3,
-§33.4 — staff role + ACTIVE + confirmed TOTP; ownership/collaborator
-checks live in the services):
+§33.4 — staff role + ACTIVE; ownership/collaborator checks live in the
+services):
 
 ===========  =========================================================
 Method path  Purpose

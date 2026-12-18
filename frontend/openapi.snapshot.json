@@ -4276,7 +4276,7 @@
     "/api/v1/admin/notification-failures": {
       "get": {
         "summary": "List Notification Failures",
-        "description": "FAILED deliveries with last_error + attempts, newest first (the\nspec §25.4 failure query). Stayed Admin-only under the delegation\nruling (the points review family is the widened one; PR #2\nhardening ruling): any ACTIVE+TOTP teacher reading every user's\ndelivery errors was judged too broad for V1.",
+        "description": "FAILED deliveries with last_error + attempts, newest first (the\nspec §25.4 failure query). Stayed Admin-only under the delegation\nruling (the points review family is the widened one; PR #2\nhardening ruling): any ACTIVE teacher reading every user's delivery\nerrors was judged too broad for V1.",
         "operationId": "list_notification_failures_api_v1_admin_notification_failures_get",
         "security": [
           {

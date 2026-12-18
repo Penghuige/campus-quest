@@ -124,7 +124,7 @@ export function AvatarSection() {
     // Keyed on the IDENTITY fields, not the `me` object: every /me
     // refresh produces a new object reference, and re-fetching the
     // avatar bytes on each would waste the ETag-cached display fetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on identity fields so /me object churn does not refetch the avatar.
   }, [me?.id, me?.has_avatar, changeEpoch]);
 
   if (me === null || !avatarSupported(me)) {
@@ -204,7 +204,7 @@ export function AvatarSection() {
           <span className="avatar-figure">
             {/* A runtime blob, not a bundler asset — next/image has no
                 object-URL source; sized explicitly below. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- runtime blob URL has no static source for next/image */}
             <img src={objectUrl} alt="当前头像" width={64} height={64} />
           </span>
         ) : (

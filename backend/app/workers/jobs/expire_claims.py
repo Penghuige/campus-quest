@@ -68,7 +68,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from sqlalchemy.exc import (
     DBAPIError,
     OperationalError,
@@ -267,9 +267,7 @@ async def _discover_due(now: datetime) -> list[UUID]:
     return await run_with_session(_discover)
 
 
-@shared_task(  # type: ignore[untyped-decorator]
-    bind=True, name="workers.expire_claim"
-)
+@shared_task(bind=True, name="workers.expire_claim")
 def expire_claim(self: Any, claim_id: str, request_id: str) -> dict[str, Any]:
     """Expire one claim idempotently (spec §8.2; §11.4 pays nothing).
 
@@ -293,7 +291,7 @@ def expire_claim(self: Any, claim_id: str, request_id: str) -> dict[str, Any]:
     return payload
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.expire_claims_scan",
     autoretry_for=_RETRYABLE_DB_TRANSIENTS,

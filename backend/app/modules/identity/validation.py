@@ -39,7 +39,7 @@ Design decisions:
 import re
 import unicodedata
 
-import regex  # type: ignore[import-untyped]
+import regex
 
 STUDENT_NUMBER_DEFAULT_MIN_LEN = 6
 STUDENT_NUMBER_DEFAULT_MAX_LEN = 20

@@ -81,7 +81,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
-from celery import shared_task  # type: ignore[import-untyped]
+from celery import shared_task
 from sqlalchemy.exc import (  # env-free: see module docstring
     DBAPIError,
     OperationalError,
@@ -595,7 +595,7 @@ class SubmissionCleanupRepository:
             await session.commit()
 
 
-@shared_task(  # type: ignore[untyped-decorator]
+@shared_task(
     bind=True,
     name="workers.cleanup_expired_files",
     autoretry_for=_RETRYABLE_DB_TRANSIENTS,
