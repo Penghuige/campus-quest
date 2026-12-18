@@ -216,6 +216,7 @@ async def test_register_supplied_bad_password_still_rejected(
     assert await _count_users(db_session, _STUDENT_A) == 0
 
 
+@pytest.mark.integration
 async def test_register_rejects_invalid_student_number_format(
     db_session: AsyncSession,
 ) -> None:
@@ -322,6 +323,7 @@ async def test_register_leading_zero_student_number_round_trips(
     assert user.username == _STUDENT_LEADING_ZEROS
 
 
+@pytest.mark.integration
 def test_user_public_excludes_private_fields() -> None:
     # Privacy by construction (spec §40): the DTO enumerates its fields, so
     # the hash, the raw phone, and every other internal column can never
@@ -444,6 +446,7 @@ async def test_concurrent_same_phone_exactly_one_succeeds(
         await _cleanup(db_engine, usernames={_STUDENT_A, _STUDENT_B})
 
 
+@pytest.mark.integration
 def test_user_public_maps_domain_user() -> None:
     user = User(
         id=uuid4(),  # allocated by the database on insert; set here for mapping

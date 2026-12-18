@@ -173,6 +173,7 @@ async def _seed_students(db_session: AsyncSession, count: int) -> list[User]:
 # --- period math (pure; §38.9 timezone matrix) ---------------------------------------
 
 
+@pytest.mark.integration
 def test_period_helpers_bucket_by_business_timezone(business_tz: ZoneInfo) -> None:
     """UTC 16:30 is the next Asia/Shanghai day (§38.9: UTC 日期与业务日期
     不同的排行榜) and the day/month bounds are exact UTC instant ranges."""
@@ -199,6 +200,7 @@ def test_period_helpers_bucket_by_business_timezone(business_tz: ZoneInfo) -> No
     assert RankingPeriod.all_time().redis_key() == "ranking:all"
 
 
+@pytest.mark.integration
 def test_period_bucketing_is_dst_safe() -> None:
     """§38.9 DST clause: with America/New_York, 2026-11-02 starts at
     05:00 UTC (EST) while 2026-11-01 started at 04:00 UTC (EDT) — the

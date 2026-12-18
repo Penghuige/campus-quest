@@ -607,6 +607,7 @@ async def test_forged_non_uuid_parameters_are_refused_not_executed(
 # --- forbidden destructive repairs (plan step 2) --------------------------------------
 
 
+@pytest.mark.integration
 def test_service_public_surface_is_exactly_the_two_named_commands() -> None:
     """Structurally unreachable destruction (plan step 2): the service
     exposes exactly the two named repair commands — there is no third
@@ -619,6 +620,7 @@ def test_service_public_surface_is_exactly_the_two_named_commands() -> None:
     assert public == {"release_occupied_assignment", "force_fail_delivery"}
 
 
+@pytest.mark.integration
 def test_no_destructive_repair_method_exists() -> None:
     """The plan's named forbidden families — deleting completed Claim
     history, rewriting an existing Ledger amount, deleting Submission
@@ -644,6 +646,7 @@ def test_no_destructive_repair_method_exists() -> None:
         assert not hasattr(service, name), f"destructive surface: {name}"
 
 
+@pytest.mark.integration
 def test_command_signatures_accept_ids_reason_and_context_only() -> None:
     """Typed parameters are the no-SQL proof (plan step 3): every
     parameter of both commands is a typed session/actor/UUID/string —
