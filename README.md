@@ -24,7 +24,7 @@
 - **积分体系**：不可变台账（Ledger）、并发安全的钱包与库存、按截止时间阶梯的奖励档位、可追溯的冲销
 - **排行榜**：日 / 月 / 总榜，Redis 投影可从 PostgreSQL 事实源随时重建
 - **社区**：评论、投票、表情、任务评分、匿名发言（管理员可审计揭示）、举报处理
-- **安全**：学号 + 手机号 + 短信验证码注册与管理员审批（PENDING_APPROVAL）、统一登录（验证码 / 密码 / 记住设备）、管理员 TOTP 2FA、RBAC 权限矩阵、全链路审计日志、隐私字段不入 DTO
+- **安全**：手机号 + 短信验证码注册（注册即激活）、统一登录（验证码 / 密码 / 记住设备）、RBAC 权限矩阵、全链路审计日志、隐私字段不入 DTO
 
 ## 技术栈
 
@@ -96,8 +96,8 @@ CQ_DEV_API_PROXY=http://localhost:8100 npm run dev
 | 角色 | 账号 | 密码 |
 |---|---|---|
 | 学生 | `20250001` ~ `20250020` | `student-demo-2026` |
-| 教师 | `teacher@campus.example.edu` | `admin-demo-2026`（TOTP 可选，演示脚本已预置） |
-| 管理员 | `admin@campus.example.edu` | `admin-demo-2026` + TOTP |
+| 教师 | `teacher@campus.example.edu` | `admin-demo-2026` |
+| 管理员 | `admin@campus.example.edu` | `admin-demo-2026` |
 
 > 演示账号与数据仅用于测试，勿在演示环境放置真实数据。
 
