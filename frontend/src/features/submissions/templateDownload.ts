@@ -6,15 +6,13 @@
  * the student-side button that hands over exactly the columns this
  * task's submission schema expects.
  *
- * Access shape: the endpoint rides the authenticated fetch (cookie +
- * bearer), so the button fetches the blob — the avatar fetch's pattern
- * (a direct fetch with the memory-only bearer) — and hands the browser
- * an object URL with the response's filename. The object URL revokes
- * after the click (no leak).
+ * Access shape: the endpoint rides the shared authenticated API transport
+ * (`lib/api.ts`), so the download gets the memory bearer, the one-shot
+ * 401 refresh retry, and typed error envelopes like every other request,
+ * then hands the browser an object URL with the response's filename. The
+ * object URL revokes after the click (no leak).
  */
-import { getAccessToken } from "@/lib/accessToken";
-import { resolveApiPath } from "@/lib/apiBase";
-import { toApiError } from "@/lib/errors";
+import { apiDownload } from "@/lib/api";
 
 /** Response metadata the caller surfaces (the filename hint). */
 export interface TemplateDownload {
@@ -38,24 +36,14 @@ export function templateFilenameFromDisposition(
 export async function downloadSubmissionTemplate(
   taskId: string,
 ): Promise<TemplateDownload> {
-  const headers = new Headers({ Accept: "text/csv" });
-  const token = getAccessToken();
-  if (token !== null) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-  const response = await fetch(
-    resolveApiPath(
-      `/api/v1/tasks/${encodeURIComponent(taskId)}/submission-template`,
-    ),
-    { headers, credentials: "include" },
+  const { blob, headers } = await apiDownload(
+    `/api/v1/tasks/${encodeURIComponent(taskId)}/submission-template`,
+    { headers: { Accept: "text/csv" } },
   );
-  if (!response.ok) {
-    throw toApiError(response.status, null, response.headers.get("X-Request-ID"));
-  }
   return {
-    blob: await response.blob(),
+    blob,
     filename: templateFilenameFromDisposition(
-      response.headers.get("Content-Disposition"),
+      headers.get("Content-Disposition"),
       "submission-template.csv",
     ),
   };

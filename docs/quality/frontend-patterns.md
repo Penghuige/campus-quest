@@ -94,6 +94,13 @@ Frontend may derive presentation-only values such as countdown text from a serve
 
 At important boundaries, refetch the server state.
 
+Private binary downloads ride `apiDownload` or
+`apiRequest(..., { responseFormat: "blob" })`; never hand-roll an
+authenticated `fetch`, so the shared transport keeps bearer refresh,
+mount paths, and typed error envelopes uniform. (Upload PUTs to a
+presigned URL are the explicit exception — they use the signed headers
+and omit cookies.)
+
 ## 4. State categories
 
 Classify state before choosing a library or hook.

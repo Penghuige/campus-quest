@@ -8,7 +8,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { clearAccessToken, setAccessToken } from "../lib/accessToken";
+import {
+  clearAccessToken,
+  resetAccessTokenManagerForTests,
+  setAccessToken,
+} from "../lib/accessToken";
 import {
   downloadSubmissionTemplate,
   templateFilenameFromDisposition,
@@ -89,18 +93,103 @@ describe("downloadSubmissionTemplate (the frozen request contract)", () => {
     }
   });
 
-  test("a non-2xx answers the typed ApiError envelope", async () => {
-    stubFetch("", 404);
+  test("a non-2xx JSON envelope keeps its typed code and request id", async () => {
+    stubFetch(
+      JSON.stringify({
+        error: {
+          code: "NOT_FOUND",
+          message: "模板不存在",
+          details: null,
+          request_id: "req-template-1",
+        },
+      }),
+      404,
+      { "Content-Type": "application/json", "X-Request-ID": "req-template-1" },
+    );
     globalThis.fetch = (async () => responseFor()) as typeof fetch;
     try {
       await assert.rejects(
         downloadSubmissionTemplate("t1"),
         (error: unknown) => {
           assert.equal((error as { status?: number }).status, 404);
+          assert.equal((error as { code?: string }).code, "NOT_FOUND");
+          assert.equal(
+            (error as { requestId?: string }).requestId,
+            "req-template-1",
+          );
           return true;
         },
       );
     } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  test("an expired bearer rotates once through the shared transport and retries", async () => {
+    const calls: Array<{ url: string; authorization: string | null }> = [];
+    resetAccessTokenManagerForTests();
+    let templateCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const authorization = new Headers(init?.headers).get("Authorization");
+      calls.push({ url, authorization });
+      if (url === "/api/v1/tasks/t1/submission-template") {
+        templateCalls += 1;
+        if (templateCalls === 1) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: "AUTHENTICATION_REQUIRED",
+                message: "未登录或登录状态已失效",
+                details: null,
+                request_id: null,
+              },
+            }),
+            {
+              status: 401,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+        return new Response("platform,keyword", {
+          status: 200,
+          headers: {
+            "Content-Disposition": 'attachment; filename="tpl.csv"',
+            "Content-Type": "text/csv; charset=utf-8",
+          },
+        });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return new Response(
+          JSON.stringify({
+            access_token: "rotated-token",
+            csrf_token: "ct",
+            token_type: "bearer",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    }) as typeof fetch;
+    try {
+      setAccessToken("stale-token");
+      const download = await downloadSubmissionTemplate("t1");
+      assert.equal(download.filename, "tpl.csv");
+      assert.equal(await download.blob.text(), "platform,keyword");
+      assert.deepEqual(
+        calls.map((call) => call.url),
+        [
+          "/api/v1/tasks/t1/submission-template",
+          "/api/v1/auth/refresh",
+          "/api/v1/tasks/t1/submission-template",
+        ],
+      );
+      assert.equal(calls[0]?.authorization, "Bearer stale-token");
+      assert.equal(calls[1]?.authorization, null);
+      assert.equal(calls[2]?.authorization, "Bearer rotated-token");
+    } finally {
+      clearAccessToken();
+      resetAccessTokenManagerForTests();
       globalThis.fetch = originalFetch;
     }
   });
