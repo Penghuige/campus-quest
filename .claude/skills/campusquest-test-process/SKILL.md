@@ -17,7 +17,7 @@ description: CampusQuest 测试流程契约：改动类型→门禁矩阵、测�
 
 门禁命令纪律：裸跑 + 显式成功标记；数字出自当轮日志（agent-tooling §13）。
 
-`make pre-push` 是 push 前的本地快速门禁（`.githooks/pre-push` 自动执行，约 30s–2min，无需 stack）：文档真源（docs-check：文档引用、spec 索引状态、QA 表、make 目标）、覆盖率地板方向（ratchet-direction，只升不降）、矩阵的静态列（ruff format/check + mypy、typecheck + lint + check:css）、arch（import-linter + dependency-cruiser）、spec-测试矩阵一致性（check_test_matrix.py）、G3 占位符 guard、契约新鲜度（OpenAPI 快照 + 前端 TS 类型）与前端 coverage ratchet；不覆盖后端 coverage ratchet、integration、e2e、像素/axe（需 compose stack，归 `make pre-push-full`/`make release-gate`/CI）。跳过单次推送用 `git push --no-verify`。
+`make pre-push` 是 push 前的本地快速门禁（`.githooks/pre-push` 自动执行，约 30s–2min，无需 stack）：文档真源（docs-check：文档引用、spec 索引状态、QA 表、make 目标）、覆盖率地板方向（ratchet-direction，只升不降）、矩阵的静态列（ruff format/check + mypy、typecheck + lint + check:css）、arch（import-linter + dependency-cruiser）、spec-测试矩阵一致性（check_test_matrix.py）、integration/e2e marker guard（check_test_markers.py：未标 `-m` 标记的测试不会被静默漏跑）、G3 占位符 guard、契约新鲜度（OpenAPI 快照 + 前端 TS 类型）与前端 coverage ratchet；不覆盖后端 coverage ratchet、integration、e2e、像素/axe（需 compose stack，归 `make pre-push-full`/`make release-gate`/CI）。跳过单次推送用 `git push --no-verify`。
 
 ## 测试工件清单（G19，特性 PR 同 ship）
 

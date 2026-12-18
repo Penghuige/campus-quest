@@ -29,6 +29,15 @@ lint-backend:
 	cd backend && uv run ruff check app tests alembic loadtest scripts
 	cd backend && uv run mypy
 
+# Local auto-fix shortcut: format + safe lint fixes only (no rules changed,
+# no gate skipped). Review and stage the resulting diff; lint-backend and the
+# CI static job remain the authoritative checks.
+.PHONY: fix
+fix:
+	cd backend && uv run ruff format app tests alembic loadtest scripts
+	cd backend && uv run ruff check --fix app tests alembic loadtest scripts
+	cd frontend && npm run lint -- --fix
+
 # Architecture contract gate (owner-approved addition 2026-10-16): the
 # written layering rules (docs/quality/backend-engineering.md §1-§2 and
 # the cross-module port rule in docs/architecture/interfaces.md) as
@@ -88,9 +97,10 @@ verify: lint-backend arch-lint
 # Pre-push fast lane (~2 min, no docker stack): the CI gates that fail
 # most often and run fully locally — docs truth guard (references, spec
 # index/status, QA CSV, make targets), coverage-floor direction, backend
-# lint/types/architecture, spec-test matrix coherence, G3 placeholder
-# guard, both contract-freshness checks (OpenAPI snapshot + generated
-# TS types), frontend typecheck/lint/CSS/unit-coverage ratchet. Wired
+# lint/types/architecture, spec-test matrix coherence, integration/e2e
+# marker coverage, G3 placeholder guard, both contract-freshness checks
+# (OpenAPI snapshot + generated TS types), frontend typecheck/lint/CSS/
+# unit-coverage ratchet. Wired
 # as the git pre-push hook via .githooks/ (core.hooksPath); skip a
 # single push with `git push --no-verify`. Backend coverage ratchet,
 # integration, e2e, and the pixel/axe suites need the compose stack —
@@ -99,8 +109,8 @@ verify: lint-backend arch-lint
 # that delete or rename a page, a stale .next cache fails typecheck
 # with phantom page.js errors — `rm -rf frontend/.next/types
 # frontend/.next/dev/types` and re-run (next dev/build regenerates).
-.PHONY: pre-push ratchet-direction test-matrix placeholder-guard arch-map-check docs-check
-pre-push: docs-check ratchet-direction lint-backend arch-lint arch-map-check test-matrix placeholder-guard
+.PHONY: pre-push ratchet-direction test-matrix test-marker-guard placeholder-guard arch-map-check docs-check
+pre-push: docs-check ratchet-direction lint-backend arch-lint arch-map-check test-matrix test-marker-guard placeholder-guard
 	cd backend && $(TEST_STACK_ENV) uv run python scripts/dump_openapi.py ../frontend/openapi.snapshot.json
 	git diff --exit-code frontend/openapi.snapshot.json
 	cd frontend && npm run api:types:snapshot
@@ -134,6 +144,12 @@ test-matrix:
 	  echo "  re-derivation pass before merge:"; \
 	  grep -l "覆盖章节" docs/quality/test-matrix/*.md | xargs grep -H "覆盖章节" | sed 's/^/  · /'; \
 	fi
+
+# Integration/e2e marker guard: the suites select with `-m integration` /
+# `-m e2e`; an unmarked `test_*` function is silently deselected while
+# the run still reports green. The AST scan fails on any unmarked test.
+test-marker-guard:
+	cd backend && uv run python scripts/check_test_markers.py
 
 # G3 placeholder guard: no `raise NotImplementedError` ships in
 # backend/app (zero today — this keeps it that way). Prose TODO/FIXME
