@@ -16,7 +16,6 @@ const extraCssPaths = readdirSync("src/app")
 const cssPaths = [cssPath, ...extraCssPaths];
 const cssByPath = new Map(cssPaths.map((path) => [path, readFileSync(path, "utf8")]));
 const globals = cssByPath.get(cssPath);
-const css = [...cssByPath.values()].join("\n");
 const errors = [];
 
 // Bracket-form arbitrary values sanctioned by an owner ruling; empty at
@@ -27,11 +26,30 @@ const ALLOWED_ARBITRARY = new Set([
 const warnings = [];
 
 // --- defined classes: every .class token appearing in any selector ---
+// Parsing via the postcss AST (not a raw-text regex) keeps declaration
+// values — SVG data-URI xmlns URLs like `www.w3.org`, decimal lengths —
+// out of the class harvest: `.w3` was never a stylesheet class.
 // `definedInStylesheets` alone feeds the dead-CSS warning (its purpose is
 // flagging stale hand-written rules); the union feeds the used-check.
+function addSelectorClasses(selector, target) {
+  // BEM element suffixes use `_` (`ie-split__filters`); keep it inside the
+  // token so the block name is not reported as dead while its elements are
+  // still referenced.
+  for (const m of selector.matchAll(/\.([a-z][a-z0-9_-]*)/g)) {
+    target.add(m[1]);
+  }
+}
+
 const definedInStylesheets = new Set();
-for (const m of css.matchAll(/\.([a-z][a-z0-9-]*)/g)) {
-  definedInStylesheets.add(m[1]);
+for (const [path, stylesheet] of cssByPath) {
+  let root;
+  try {
+    root = postcss.parse(stylesheet, { from: path });
+  } catch (error) {
+    errors.push(`CSS parse failed at ${path}: ${error.message}`);
+    continue;
+  }
+  root.walkRules((rule) => addSelectorClasses(rule.selector, definedInStylesheets));
 }
 const defined = new Set(definedInStylesheets);
 
@@ -44,14 +62,16 @@ const defined = new Set(definedInStylesheets);
 const compiled = await postcss([tailwindcss()]).process(globals, {
   from: cssPath,
 });
-// Strip comments first: the compiler banner carries a URL whose ".tld"
-// fragment the selector regex would otherwise harvest as a class token.
-const compiledCss = compiled.css.replace(/\/\*[\s\S]*?\*\//g, "");
-for (const m of compiledCss.matchAll(
-  /\.((?:\\.|[-_a-zA-Z])(?:\\.|[-_a-zA-Z0-9])*)/g,
-)) {
-  defined.add(m[1].replace(/\\(.)/g, "$1"));
-}
+// Harvest compiled selectors from the AST as well (the compiled output
+// still carries URL values; a raw-text regex would harvest `.tld`).
+const compiledRoot = postcss.parse(compiled.css, { from: cssPath });
+compiledRoot.walkRules((rule) => {
+  for (const m of rule.selector.matchAll(
+    /\.((?:\\.|[-_a-zA-Z])(?:\\.|[-_a-zA-Z0-9])*)/g,
+  )) {
+    defined.add(m[1].replace(/\\(.)/g, "$1"));
+  }
+});
 
 // --- used classes: static string literals inside className={...} ---
 // File list: pathspec form ('' pattern matches every line, so -l lists
@@ -71,6 +91,14 @@ const files = execSync(
   "git grep -l '' -- 'src/*.tsx' | grep -v __tests__",
   { encoding: "utf8", env: gitEnv },
 ).trim().split("\n").filter(Boolean);
+// Dead-CSS scanning is broader than className literals: classList.add,
+// helpers in .ts modules (pageHandoff, loginReveal) and dynamic template
+// arguments are real references too. Tests are excluded — asserting a
+// class name in a unit test must not keep its stylesheet rule alive.
+const sourceFiles = execSync(
+  "git grep -l '' -- 'src/*.ts' 'src/*.tsx' | grep -v __tests__",
+  { encoding: "utf8", env: gitEnv },
+).trim().split("\n").filter(Boolean);
 const used = new Map(); // class -> [file]
 for (const f of files) {
   const text = readFileSync(f, "utf8");
@@ -81,7 +109,8 @@ for (const f of files) {
       const lit = s[1] ?? s[2] ?? s[3];
       for (const tok of lit.split(/\s+/)) {
         // Variant syntax joins segments with colons (responsive/state
-        // prefixes); each segment stays lowercase-token shaped.
+        // prefixes); each segment stays lowercase-token shaped. BEM
+        // element suffixes (`ie-split__filters`) include underscores.
         // C3 guard re-pointing (plan-12 Phase C): the bracket form is
         // an ARBITRARY VALUE — Tailwind-era rule: none of those are
         // allowed outside the @theme bridge (which only references
@@ -89,7 +118,7 @@ for (const f of files) {
         // be skipped silently; now they fail the gate. Extend
         // ALLOWED_ARBITRARY only with a comment citing the producing
         // code and the owner ruling that sanctioned it.
-        if (!/^[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)*$/.test(tok)) {
+        if (!/^[a-z][a-z0-9_-]*(?::[a-z][a-z0-9_-]*)*$/.test(tok)) {
           if (/[\[\]]/.test(tok) && !/\$\{/.test(tok)) {
             if (!ALLOWED_ARBITRARY.has(tok)) {
               errors.push(
@@ -127,8 +156,21 @@ const ALLOWED_UNDEFINED = new Set([
   "unverified", // view.state === "unverified": AccountSettings.tsx:534
 ]);
 
+// A BEM element base (`foo__bar`) may carry only modifier rules
+// (`foo__bar--1`); the base class is still a real hook, not a missing
+// definition. Any other undefined token still fails the gate.
+function isDefinedClass(cls) {
+  if (defined.has(cls)) return true;
+  if (!cls.includes("__")) return false;
+  const modifierPrefix = `${cls}--`;
+  for (const candidate of defined) {
+    if (candidate.startsWith(modifierPrefix)) return true;
+  }
+  return false;
+}
+
 for (const [cls, where] of used) {
-  if (defined.has(cls)) continue;
+  if (isDefinedClass(cls)) continue;
   if (ALLOWED_UNDEFINED.has(cls)) continue;
   errors.push(`used-but-undefined class ".${cls}" in ${[...new Set(where)].join(", ")}`);
 }
@@ -148,9 +190,30 @@ for (const [path, stylesheet] of cssByPath) {
 
 // --- defined-but-unreferenced: warning only (hand-written rules; the
 // compiled utility harvest is generated, never "dead CSS") ---
-const tsxAll = files.map((f) => readFileSync(f, "utf8")).join("\n");
+const sourceTexts = sourceFiles.map((f) => readFileSync(f, "utf8"));
+function isReferencedInSource(cls) {
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `(?<![A-Za-z0-9_-])${escape(cls)}(?![A-Za-z0-9_-])`,
+  );
+  if (sourceTexts.some((text) => pattern.test(text))) {
+    return true;
+  }
+  // Template-built class names (`comment-depth-${depth}`): treat the
+  // static prefix before `${` as a reference to `prefix-<suffix>`.
+  for (let cut = cls.lastIndexOf("-"); cut > 0; cut = cls.lastIndexOf("-", cut - 1)) {
+    const prefix = cls.slice(0, cut);
+    const dynamic = new RegExp(
+      `(?<![A-Za-z0-9_-])${escape(prefix)}-\\$\\{`,
+    );
+    if (sourceTexts.some((text) => dynamic.test(text))) {
+      return true;
+    }
+  }
+  return false;
+}
 for (const cls of definedInStylesheets) {
-  if (!tsxAll.includes(cls) && !new RegExp(`\\.${cls}[^{]*\\{[^}]*\\.`, "s").test(css))
+  if (!isReferencedInSource(cls))
     warnings.push(`defined-but-unreferenced ".${cls}" (dead CSS candidate)`);
 }
 

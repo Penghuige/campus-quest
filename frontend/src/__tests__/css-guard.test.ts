@@ -35,10 +35,10 @@ const FIXTURE_GLOBALS = `@import "tailwindcss/utilities" layer(utilities);
 }
 `;
 
-function makeFixture(files: Record<string, string>): string {
+function makeFixture(files: Record<string, string>, globalsCss = FIXTURE_GLOBALS): string {
   const dir = mkdtempSync(join(tmpdir(), "cq-css-guard-"));
   mkdirSync(join(dir, "src/app"), { recursive: true });
-  writeFileSync(join(dir, "src/app/globals.css"), FIXTURE_GLOBALS);
+  writeFileSync(join(dir, "src/app/globals.css"), globalsCss);
   for (const [name, body] of Object.entries(files)) {
     writeFileSync(join(dir, "src", name), body);
   }
@@ -115,4 +115,92 @@ test("theme-bridge colors compile to plain utilities and pass (no brackets)", ()
   const result = runGuard(dir);
   assert.equal(result.status, 0, `bridge color must pass; stderr:\n${result.stderr}`);
   assert.match(result.stdout, /CSS integrity OK/);
+});
+
+test("declaration URLs and decimal lengths do not become dead-CSS candidates", () => {
+  const dir = makeFixture(
+    {
+      "Widget.tsx": `export function Widget() {
+  return <div className="fixture-card">hi</div>;
+}
+`,
+    },
+    FIXTURE_GLOBALS.replace(
+      ".fixture-card {\n  background: var(--surface-1);\n}",
+      `.fixture-card {
+  background: var(--surface-1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E");
+  padding: 0.5rem;
+}`,
+    ),
+  );
+  const result = runGuard(dir);
+  assert.equal(result.status, 0, `guard must pass; stderr:\n${result.stderr}`);
+  assert.match(result.stdout, /0 warnings/);
+  assert.doesNotMatch(result.stderr, /"\.w3"|"\.5rem"/);
+});
+
+test("classList/helper and template-built references keep hand-written rules alive", () => {
+  const dir = makeFixture(
+    {
+      "Widget.tsx": `export function Widget() {
+  return <div className="fixture-card">hi</div>;
+}
+`,
+      "helper.ts": `export function wire(root: HTMLElement, depth: number) {
+  root.classList.add("fixture-live");
+  root.dataset.depth = \`fixture-depth-\${depth}\`;
+}
+`,
+    },
+    `${FIXTURE_GLOBALS}
+.fixture-live {
+  color: var(--surface-1);
+}
+.fixture-depth-2 {
+  color: var(--surface-1);
+}
+`,
+  );
+  const result = runGuard(dir);
+  assert.equal(result.status, 0, `guard must pass; stderr:\n${result.stderr}`);
+  assert.match(result.stdout, /0 warnings/);
+});
+
+test("a BEM base class styled only through modifiers counts as defined", () => {
+  const dir = makeFixture(
+    {
+      "Widget.tsx": `export function Widget() {
+  return <div className="fixture-card fixture-wave__layer fixture-wave__layer--front">hi</div>;
+}
+`,
+    },
+    `${FIXTURE_GLOBALS}
+.fixture-wave__layer--front {
+  opacity: 0.5;
+}
+`,
+  );
+  const result = runGuard(dir);
+  assert.equal(result.status, 0, `guard must pass; stderr:\n${result.stderr}`);
+  assert.match(result.stdout, /CSS integrity OK/);
+});
+
+test("a genuinely unreferenced hand-written class still warns", () => {
+  const dir = makeFixture(
+    {
+      "Widget.tsx": `export function Widget() {
+  return <div className="fixture-card">hi</div>;
+}
+`,
+    },
+    `${FIXTURE_GLOBALS}
+.fixture-dead {
+  color: var(--surface-1);
+}
+`,
+  );
+  const result = runGuard(dir);
+  assert.equal(result.status, 0, `dead CSS is a warning; stderr:\n${result.stderr}`);
+  assert.match(result.stderr, /fixture-dead/);
 });

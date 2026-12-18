@@ -93,11 +93,9 @@ const DEFAULT_PREFERENCE: SidebarPreference = {
 export function WorkspaceSidebar({
   brand,
   groups,
-  footer,
 }: {
   brand: { href: string; label: string };
   groups: readonly SideNavGroup[];
-  footer?: ReactNode;
 }) {
   const pathname = usePathname();
   // SSR and the first client render agree on the defaults; the stored
@@ -301,7 +299,6 @@ export function WorkspaceSidebar({
           )}
         </nav>
       ))}
-      {footer !== undefined && <div className="app-sidebar-footer">{footer}</div>}
       <div
         className="rail-resizer"
         role="separator"

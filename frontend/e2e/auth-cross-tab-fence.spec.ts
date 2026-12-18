@@ -8,11 +8,31 @@
  */
 import { expect, test } from "@playwright/test";
 
+import { loginThroughUi, parseSeededAccount } from "./fixtures";
+
 const FENCE = process.env.CQ_E2E_FENCE === "1";
 
 test.skip(!FENCE, "fence regression is opt-in: set CQ_E2E=1 AND CQ_E2E_FENCE=1");
 if (FENCE && process.env.CQ_E2E !== "1") {
   throw new Error("CQ_E2E_FENCE=1 also needs CQ_E2E=1 — the world seed gates on it");
+}
+
+/**
+ * The student shell no longer renders a rail-account footer or `.app-user`
+ * chip (both are staff-shell surfaces). The 个人信息 nickname input is the
+ * student account surface that exposes the signed-in identity's nickname.
+ */
+async function studentNickname(page: import("@playwright/test").Page): Promise<string> {
+  const input = page.locator("#nickname");
+  await expect(input).toHaveValue(/\S+/);
+  return (await input.inputValue()).trim();
+}
+
+async function nicknameIfVisible(page: import("@playwright/test").Page): Promise<string> {
+  return page
+    .locator("#nickname")
+    .inputValue({ timeout: 500 })
+    .catch(() => "");
 }
 
 test("sibling explicit login fences this tab: bearer dropped, no replay as B", async ({
@@ -22,32 +42,24 @@ test("sibling explicit login fences this tab: bearer dropped, no replay as B", a
   // A = the world's primary student; B = the AUTHOR student (a
   // genuinely different seeded account — nicknames are run-suffixed, so
   // A and B are distinguishable: "端到端同学{aRun}" vs "端到端同学d{aRun}").
-  const [aName, aPass] = (process.env.CQ_E2E_STUDENT ?? "").split(":");
-  const [bName, bPass] = (process.env.CQ_E2E_AUTHOR_STUDENT ?? "").split(":");
+  const a = parseSeededAccount(process.env.CQ_E2E_STUDENT, "CQ_E2E_STUDENT");
+  const b = parseSeededAccount(process.env.CQ_E2E_AUTHOR_STUDENT, "CQ_E2E_AUTHOR_STUDENT");
 
   // Tab A: student A logged in (form login = explicit transition).
   const pageA = await context.newPage();
-  await pageA.goto("/login");
-  await pageA.getByRole("button", { name: "密码登录" }).click();
-  await pageA.getByLabel("学号").fill(aName);
-  await pageA.getByLabel("密码").fill(aPass);
-  await pageA.getByRole("button", { name: "登录", exact: true }).click();
-  await expect(pageA).not.toHaveURL(/\/login/);
-  // A's app-shell /me has landed; the in-memory bearer is live.
+  await loginThroughUi(pageA, a);
+  // A's app-shell /me has landed; the in-memory bearer is live. Park the
+  // tab on 个人信息 so the account surface exposes A's nickname.
   await expect(pageA.getByRole("heading", { name: "我的主页" })).toBeVisible();
+  await pageA.goto("/profile?tab=info");
   // Capture A's OWN nickname — world nicknames share a prefix, so the
   // post-fence assertion must target this tab's specific identity.
-  const aNickname = (await pageA.locator(".app-user, .rail-account-name").first().innerText()).trim();
+  const aNickname = await studentNickname(pageA);
   expect(aNickname.length).toBeGreaterThan(0);
 
   // Tab B (same jar): explicit login as student B -> context reset.
   const pageB = await context.newPage();
-  await pageB.goto("/login");
-  await pageB.getByRole("button", { name: "密码登录" }).click();
-  await pageB.getByLabel("学号").fill(bName);
-  await pageB.getByLabel("密码").fill(bPass);
-  await pageB.getByRole("button", { name: "登录", exact: true }).click();
-  await expect(pageB).not.toHaveURL(/\/login/);
+  await loginThroughUi(pageB, b);
 
   // NO RELOAD. The reset must fence the MOUNTED tab: the
   // session cache is invalidated and useSession revalidates in place —
@@ -55,38 +67,30 @@ test("sibling explicit login fences this tab: bearer dropped, no replay as B", a
   // so a stale-A click can never 401-refresh-retry as B.
   // The early-phase assertion is IDENTITY-AWARE. On this stack
   // the whole transition (loading gate -> B settled) can complete well
-  // inside 300ms, and a fully-rendered dashboard at the sample point is
+  // inside 300ms, and a fully-rendered profile at the sample point is
   // then B's — the SAFE terminal state — while a text-presence
-  // classifier cannot tell whose dashboard it is. The invariant under
+  // classifier cannot tell whose page it is. The invariant under
   // test is that A's identity is gone from the account surface the
   // moment the reset has landed (fence probe evidence).
   await pageA.waitForTimeout(300);
-  const earlyChip = await pageA
-    .locator(".rail-account-name, .app-user")
-    .first()
-    .innerText()
-    .catch(() => "");
+  const earlyChip = await nicknameIfVisible(pageA);
   expect(earlyChip).not.toContain(aNickname);
   await pageA.waitForTimeout(2500);
   const fencedState = await pageA.evaluate(() => {
     const text = document.body.innerText;
     if (text.includes("去登录")) return "anonymous";
-    if (text.includes("我的主页")) return "still-authed";
+    if (text.includes("个人信息")) return "still-authed";
     return "other";
   });
   // After the fence the tab either shows anonymous, or — if /me resumed
   // on the shared B cookie — shows B. Both are SAFE. What is forbidden
   // is remaining on the STALE A identity: aNickname must be gone.
   expect(["anonymous", "still-authed", "other"]).toContain(fencedState);
-  // Identity check targets the ACCOUNT SURFACE (rail footer / topbar
-  // chip), not the whole page: A's nickname legitimately appears in
+  // Identity check targets the ACCOUNT SURFACE (the nickname input),
+  // not the whole page: A's nickname legitimately appears in
   // SHARED public content (the rankings board seeds A as a ranked
   // user) — that is not A's session surviving the fence.
-  const accountText = await pageA
-    .locator(".rail-account-name, .app-user")
-    .first()
-    .innerText()
-    .catch(() => "");
+  const accountText = await nicknameIfVisible(pageA);
   expect(accountText).not.toContain(aNickname);
   // And the definitive mutation guard: A's protected mutation request
   // must NOT execute under B. Probe via the read path first — A's /me
@@ -100,7 +104,7 @@ test("sibling explicit login fences this tab: bearer dropped, no replay as B", a
   const anonymousOrB = await pageA.evaluate(() => {
     const text = document.body.innerText;
     if (text.includes("去登录")) return "anonymous";
-    if (text.includes("我的主页")) return "authed";
+    if (text.includes("个人信息")) return "authed";
     return "other";
   });
   // With B's cookie shared in the jar, a reload may resume B — that is
@@ -109,11 +113,7 @@ test("sibling explicit login fences this tab: bearer dropped, no replay as B", a
   // the page is functional (never a broken/hung state) and that the
   // old A bearer is gone (no A-nickname anywhere).
   expect(["anonymous", "authed"]).toContain(anonymousOrB);
-  const aNick = await pageA
-    .locator(".rail-account-name, .app-user")
-    .first()
-    .innerText()
-    .catch(() => "");
+  const aNick = await nicknameIfVisible(pageA);
   // The INVARIANT: A's identity never owns the resumed account surface.
   // (B legitimately owns the shared-cookie session; A may still appear
   // in public content like the rankings board.)
@@ -124,8 +124,8 @@ test("out-of-order /me: a straggler answering OLD identity after the reset NEVER
   browser,
 }) => {
   const context = await browser.newContext();
-  const [aName, aPass] = (process.env.CQ_E2E_STUDENT ?? "").split(":");
-  const [bName, bPass] = (process.env.CQ_E2E_AUTHOR_STUDENT ?? "").split(":");
+  const a = parseSeededAccount(process.env.CQ_E2E_STUDENT, "CQ_E2E_STUDENT");
+  const b = parseSeededAccount(process.env.CQ_E2E_AUTHOR_STUDENT, "CQ_E2E_AUTHOR_STUDENT");
 
   // Tab A: virtual clock (the session cache must age past its 30s fresh
   // window deterministically) + student A form login.
@@ -139,14 +139,10 @@ test("out-of-order /me: a straggler answering OLD identity after the reset NEVER
       aMeBody = await response.text().catch(() => null);
     }
   });
-  await pageA.goto("/login");
-  await pageA.getByRole("button", { name: "密码登录" }).click();
-  await pageA.getByLabel("学号").fill(aName);
-  await pageA.getByLabel("密码").fill(aPass);
-  await pageA.getByRole("button", { name: "登录", exact: true }).click();
-  await expect(pageA).not.toHaveURL(/\/login/);
+  await loginThroughUi(pageA, a);
   await expect(pageA.getByRole("heading", { name: "我的主页" })).toBeVisible();
-  const aNickname = (await pageA.locator(".rail-account-name, .app-user").first().innerText()).trim();
+  await pageA.goto("/profile?tab=info");
+  const aNickname = await studentNickname(pageA);
   expect(aNickname.length).toBeGreaterThan(0);
   expect(aMeBody).not.toBeNull();
 
@@ -184,19 +180,15 @@ test("out-of-order /me: a straggler answering OLD identity after the reset NEVER
   // Sibling tab B logs in (explicit transition): the reset fences A, A
   // drops to loading, and its NEW /me settles FIRST — as B.
   const pageB = await context.newPage();
-  await pageB.goto("/login");
-  await pageB.getByRole("button", { name: "密码登录" }).click();
-  await pageB.getByLabel("学号").fill(bName);
-  await pageB.getByLabel("密码").fill(bPass);
-  await pageB.getByRole("button", { name: "登录", exact: true }).click();
-  await expect(pageB).not.toHaveURL(/\/login/);
-  const bNickname = (await pageB.locator(".rail-account-name, .app-user").first().innerText()).trim();
+  await loginThroughUi(pageB, b);
+  await pageB.goto("/profile?tab=info");
+  const bNickname = await studentNickname(pageB);
   expect(bNickname.length).toBeGreaterThan(0);
 
   // The NEW /me settled on A's account surface as B — before the old
   // request is released. This is the forced out-of-order settlement.
-  const chip = pageA.locator(".rail-account-name, .app-user").first();
-  await expect(chip).toContainText(bNickname, { timeout: 10_000 });
+  const chip = pageA.locator("#nickname");
+  await expect(chip).toHaveValue(bNickname, { timeout: 10_000 });
 
   // NOW release the straggler carrying A's OLD identity. The per-request
   // generation fence must drop it: A must NEVER repaint over B. The
@@ -204,6 +196,6 @@ test("out-of-order /me: a straggler answering OLD identity after the reset NEVER
   // exists at all — a vanished element must not pass vacuously.
   oldBodyResolve!(aMeBody!);
   await pageA.waitForTimeout(800);
-  await expect(chip).toContainText(bNickname);
+  await expect(chip).toHaveValue(bNickname);
   await pageA.unroute("**/api/v1/me");
 });

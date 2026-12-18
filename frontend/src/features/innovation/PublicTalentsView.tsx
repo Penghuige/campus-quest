@@ -225,7 +225,7 @@ function TalentPreviewBody({ item, query, basePath }: { item: PublicTalentDto; q
 
 function TalentDetail({ id, query, panel = false }: { id: string; query: string; panel?: boolean }) {
   const { state, retry } = useSection(() => getPublicTalent(id));
-  const back = <Link className={panel ? 'back-link ie-split__back' : 'back-link'} href={talentListHref(query)}>返回人才列表</Link>;
+  const back = <Link className="back-link" href={talentListHref(query)}>返回人才列表</Link>;
   const loadingHeading = panel ? <h2 className="ie-split__title">人才档案</h2> : null;
   if (state.status === 'loading') return <>{panel ? back : null}{loadingHeading}<SectionSkeleton /></>;
   if (state.status === 'error') return <>{panel ? back : null}{loadingHeading}{isApiError(state.error) && state.error.status === 404 ? <p className="alert alert-error" role="alert">档案不存在或已停止校内展示，请返回列表查看当前人才。</p> : <SectionError error={state.error} onRetry={retry} />}</>;

@@ -328,22 +328,6 @@ body {
   animation-delay: calc(var(--grid-stagger, 40ms) * var(--card-index, 0));
 }
 
-/* Dashboard claim rows keep the original capped choreography (the
- * ruling is the task square's). One :is()-free selector set keeps the
- * reduced-motion override in the consolidated end-of-file block
- * matchable at IDENTICAL specificity (audit finding #1/#6/#7). */
-.claim-rows > .claim-row-link:nth-child(-n + 3) {
-  animation: cq-rise var(--motion-in) var(--ease-out-soft) both;
-}
-
-.claim-rows > .claim-row-link:nth-child(2) {
-  animation-delay: var(--stagger);
-}
-
-.claim-rows > .claim-row-link:nth-child(3) {
-  animation-delay: calc(var(--stagger) * 2);
-}
-
 @keyframes cq-fade-in {
   from {
     opacity: 0;
@@ -1099,18 +1083,6 @@ a:visited {
   font-weight: 550;
 }
 
-/* Innovation batch 1 — the medium-band twin of the rail's disabled
-   rows: same geometry as a topbar link, inert subtle text. */
-.app-nav .app-nav-item-disabled {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
-  color: var(--subtle-foreground);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
 /* Folder-tab navigation (student/teacher/innovation desktop shells):
    the rail's ink palette turned horizontal — dark base, white labels,
    browser-style raised tabs with the brand keyline on the active one.
@@ -1447,12 +1419,12 @@ a:visited {
   gap: var(--space-2);
 }
 
-.app-sidebar[data-collapsed="true"] :is(.app-sidebar-brand, .side-nav a, .side-nav .side-nav-item-disabled, .rail-account) {
+.app-sidebar[data-collapsed="true"] :is(.app-sidebar-brand, .side-nav a, .side-nav .side-nav-item-disabled) {
   justify-content: center;
   padding-inline: 0;
 }
 
-.app-sidebar[data-collapsed="true"] :is(.app-sidebar-brand-name, .side-nav a span, .side-nav .side-nav-item-disabled span, .rail-account-name, .rail-account-name-slot) {
+.app-sidebar[data-collapsed="true"] :is(.app-sidebar-brand-name, .side-nav a span, .side-nav .side-nav-item-disabled span) {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
@@ -1463,48 +1435,6 @@ a:visited {
 
 .app-sidebar[data-collapsed="true"] .rail-resizer {
   display: none;
-}
-
-/* Rail account footer (review round 2): avatar initial + name — the
-   dark rail's purposeful bottom anchor. */
-.rail-account {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-1);
-  border-radius: var(--radius-sm);
-  color: var(--rail-muted);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.rail-account:hover {
-  background: var(--rail-hover);
-  color: var(--rail-foreground);
-}
-
-.rail-account:focus-visible {
-  outline: 2px solid var(--rail-focus-ring);
-  outline-offset: -2px;
-}
-
-.rail-account-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rail-avatar {
-  display: inline-grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  flex: none;
-  border-radius: 50%;
-  background: var(--rail-active-bg);
-  color: var(--rail-active-foreground);
-  font-size: var(--text-xs);
-  font-weight: 650;
 }
 
 /* The topbar pill's compact avatar (links to profile) — a neutral name:
@@ -1526,23 +1456,8 @@ a:visited {
 /* --- Pre-resolve placeholders (refresh shell jump fix) ------------------
  *
  * The optimistic loading/error frames hold the workspace geometry
- * while /me resolves; the session-dependent slots (rail account,
- * topbar actions) render as placeholders. Rail slots ride the INK
- * dark rail, so they take rail-toned skeletons — the light surface-2
- * default would glow there. */
-.rail-account[data-loading] {
-  /* A placeholder is not an affordance: no hover, no pointer. */
-  pointer-events: none;
-}
-
-/* The nickname bar's resting width — the real name is ellipsized at
- * the same slot, so the placeholder only needs a plausible width.
- * The collapsed-rail clip list includes this class: the icon rail
- * must clip the placeholder exactly like the real name. */
-.rail-account-name-slot {
-  width: 5rem;
-}
-
+ * while /me resolves; the session-dependent slots render as
+ * placeholders. Rail-toned skeletons keep the INK rail from glowing. */
 .app-sidebar .skeleton {
   background: var(--rail-hover);
 }
@@ -1683,13 +1598,6 @@ a:visited {
   font-weight: 500;
 }
 
-.app-sidebar-footer {
-  margin-top: auto;
-  padding: 0 var(--space-2);
-  font-size: var(--text-2xs);
-  color: var(--rail-subtle);
-}
-
 /* --- claim progress strip (Plan 11 §9: the state machine visible) -------------
  *
  * Horizontal five-step strip: current step strong (primary dot + bold),
@@ -1793,12 +1701,6 @@ a:visited {
     border-top: 1px solid var(--border);
     padding: var(--space-1) var(--space-2)
       calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* The innovation sections ride the same bar with four slots instead
-     of the student shell's five. */
-  .app-bottomnav.app-bottomnav--sections {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .app-bottomnav a {
@@ -2097,11 +1999,6 @@ a:visited {
 /* Motif 1 — claims as a timeline: borderless rows, a status node on a
    left rail, tonal hover. Color supplements the badge text (§12).
    Geometry rides the shared node/rail tokens (one visual language). */
-.claim-rows {
-  display: grid;
-  gap: 0;
-}
-
 .claim-row {
   position: relative;
   display: grid;
@@ -5922,7 +5819,6 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 }
 
 /* --- claims → a grid of poster tiles (the section wrapper goes flat) ------ */
-.home-poster > .section:has(.claim-rows),
 .home-poster > .section:has(.task-grid) {
   background: transparent;
   border: 0;
@@ -5930,17 +5826,6 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
   padding: 0;
   box-shadow: none;
   backdrop-filter: none;
-}
-
-.home-poster .claim-rows {
-  display: grid;
-  gap: var(--space-4);
-}
-
-@media (min-width: 48rem) {
-  .home-poster .claim-rows {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* Status tiles (owner 2026-11-27): no gloss tricks — a slightly lighter
@@ -7233,24 +7118,6 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
     animation: none;
   }
 
-  /* 开始页：所有循环/漂移停下，入场变为静态呈现（页面骨架不变）。 */
-  .welcome-title-plane,
-  .welcome-liquid__body,
-  .welcome-liquid__orb,
-  .welcome-liquid__gloss,
-  .welcome-liquid__drop,
-  .welcome-waves__band--deep,
-  .welcome-waves__band--shallow,
-  .welcome-enter__chevron,
-  .welcome-flood__blob,
-  .welcome-flood__veil {
-    animation: none;
-  }
-
-  .welcome-enter {
-    transition: none;
-  }
-
   .login-reveal--tear .login-reveal__half--left,
   .login-reveal--tear .login-reveal__half--right {
     animation: none;
@@ -7264,8 +7131,7 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
 
   .section,
   .hero,
-  .task-grid > li,
-  .claim-rows > .claim-row-link:nth-child(-n + 3) {
+  .task-grid > li {
     animation-name: cq-fade-in;
   }
 
@@ -7297,7 +7163,7 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
 .ie-recruitment-fields { display: grid; gap: var(--space-4); min-width: 0; border: 0; padding: 0; margin: 0; }
 .ie-recruitment-fields legend { margin-bottom: var(--space-4); }
 .ie-recruitment-confirm { overscroll-behavior: contain; }
-.ie-recruitment-public, .ie-talent-public { overflow-wrap: anywhere; min-width: 0; }
+.ie-talent-public { overflow-wrap: anywhere; min-width: 0; }
 
 /* R4.1: compact discovery and grouped reading, within the shared view step. */
 .ie-talent-directory, .ie-talent-public, .ie-talent-editor {
@@ -7345,8 +7211,6 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
   color: var(--muted-foreground);
 }
 .ie-talent-material svg { width: var(--space-4); height: var(--space-4); flex-shrink: 0; }
-.ie-talent-results .ie-draft-row { padding-block: var(--space-5); }
-.ie-talent-advantage { white-space: pre-wrap; }
 .ie-talent-summary, .ie-talent-reading, .ie-talent-preview {
   display: grid;
   gap: var(--space-3);
@@ -7370,35 +7234,7 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
   .ie-talent-cooperation-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* --- 双创 master-detail 浏览（项目库 / 人才库） ------------------------------
- * Owner 2026-11-30: the two browse lists keep the list mounted on the left
- * and swap the detail on the right. Below 64rem the pair collapses back to
- * a normal single-column page (list -> detail), so the mobile flow is the
- * same one-step navigation as before. */
-.ie-split {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.ie-split__pane {
-  min-width: 0;
-}
-
-.ie-split__empty {
-  display: grid;
-  gap: var(--space-2);
-  place-content: center;
-  min-height: 14rem;
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
-}
-
-.ie-split__empty .section-title,
-.ie-split__empty .field-hint {
-  margin: 0;
-}
-
+/* --- 双创 discovery controls: filter disclosure, breadcrumbs, detail title --- */
 .ie-split__filters > summary {
   padding: 0.35rem 0.1rem;
   color: var(--poster-ink);
@@ -7409,46 +7245,6 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
 
 .ie-split__filters[open] > summary {
   margin-bottom: var(--space-3);
-}
-
-.ie-split__rows {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.ie-split__row {
-  border-bottom-color: rgba(26, 25, 23, 0.08);
-  border-radius: 12px;
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-}
-
-.ie-split__row.is-selected {
-  background: rgba(255, 255, 255, 0.72);
-  border-bottom-color: transparent;
-  box-shadow: inset 3px 0 0 var(--poster-mint-deep);
-}
-
-.ie-split__row-link {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  color: inherit;
-  text-decoration: none;
-}
-
-.ie-split__row-link > p {
-  margin: 0;
-}
-
-.ie-split__row-link:hover .section-title {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.ie-split__row-link:focus-visible {
-  border-radius: 8px;
-  outline: 2px solid var(--poster-ink);
-  outline-offset: 3px;
 }
 
 .ie-split__crumbs {
@@ -7485,76 +7281,6 @@ html:has([data-poster-wait="true"])::-webkit-scrollbar {
   letter-spacing: var(--tracking-tight);
   line-height: 1.3;
   text-wrap: pretty;
-}
-
-@media (min-width: 48rem) {
-  /* The shared talent form turns three-up on wide viewports; inside the
-   * narrow list rail it must stay a single column. */
-  .ie-split__list .ie-talent-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ie-split__list .ie-talent-filter-tags,
-  .ie-split__list .ie-talent-filters > .ie-draft-actions {
-    grid-column: auto;
-  }
-}
-
-@media (min-width: 64rem) {
-  /* The panes grow with their content and never fall short of the viewport
-   * remainder, so a long detail column keeps its full body (and its bottom
-   * edge) instead of being clipped at the fold. When the content is longer
-   * than one screen the page scrolls normally. */
-  .ie-split {
-    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
-    align-items: stretch;
-    height: auto;
-    /* Leave one gutter step below the columns so their bottom edge stays
-     * visible above the fold when the content fits one screen. */
-    min-height: max(22rem, calc(100dvh - var(--ie-split-top, 26rem) - var(--space-4)));
-    margin-bottom: var(--space-4);
-  }
-
-  /* Split pages fill the viewport to the bottom on desktop: drop the
-   * poster's bottom gutter so no cream strip shows beneath the panes. Mobile
-   * keeps the gutter because the split collapses to a normal scrolling
-   * single-column page. */
-  .app-body--wash:has(.home-poster) .app-main:has(.ie-split) {
-    padding-bottom: 0;
-  }
-
-  /* The poster's ambient ::after blob can still bleed past the poster and
-   * add ~26px of page scroll on short split pages. Hide that decoration on
-   * split pages instead of clipping the poster: clipping also cut the
-   * full-bleed hero wash into hard edges. */
-  .home-poster:has(.ie-split)::after {
-    display: none;
-  }
-
-  .ie-split__pane {
-    height: auto;
-    min-width: 0;
-  }
-
-  /* Desktop keeps 返回列表 out of the panel: clearing the selection is the
-   * list's job, and the breadcrumb already offers the same destination. */
-  .ie-split__detail .ie-split__back {
-    display: none;
-  }
-
-  .ie-split__empty {
-    min-height: 100%;
-  }
-}
-
-@media (max-width: 63.99rem) {
-  .ie-split:not([data-has-selection="true"]) .ie-split__detail {
-    display: none;
-  }
-
-  .ie-split[data-has-selection="true"] .ie-split__list {
-    display: none;
-  }
 }
 
 /* --- 导师库卡片流 + 卡片预览（owner 2026-12-06） ----------------------------
