@@ -127,8 +127,8 @@ from app.core.errors import BusinessError
 from app.core.rbac import is_admin
 from app.modules.audit.context import AuditContext
 from app.modules.audit.service import AuditLogWriter
-from app.modules.identity.directory import lock_user_for_update
 from app.modules.identity.events import Actor, DomainEvent, DomainEventPublisher
+from app.modules.submissions.claim_locking import lock_claim_for_submission_update
 from app.modules.submissions.enums import (
     ReviewAction,
     ReviewStatus,
@@ -141,7 +141,6 @@ from app.modules.submissions.models import (
     SubmissionReview,
 )
 from app.modules.submissions.reward_lock_service import SubmissionNotValidatedError
-from app.modules.submissions.validation_service import SubmissionNotFoundError
 from app.modules.tasks.collaborator_service import CollaboratorPermission
 from app.modules.tasks.enums import (
     TERMINAL_CLAIM_STATUSES,
@@ -703,29 +702,11 @@ class ReviewService:
         in the same transaction (§30): before/after carry the
         submission/claim state migration and the lock transition —
         business facts only, no PII (G11)."""
-        # Step 1: lock-free anchor read -> global user -> claim lock order.
-        anchor = (
-            await db.execute(
-                select(Submission.claim_id, AssignmentClaim.user_id)
-                .join(AssignmentClaim, AssignmentClaim.id == Submission.claim_id)
-                .where(Submission.id == submission_id)
-            )
-        ).one_or_none()
-        if anchor is None:
-            raise SubmissionNotFoundError(submission_id)
-        await lock_user_for_update(db, anchor.user_id)
-        claim = await db.scalar(
-            select(AssignmentClaim)
-            .where(AssignmentClaim.id == anchor.claim_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        assert claim is not None  # submissions.claim_id FK
-
-        # Step 2: reviewer permission FIRST (spec §4.2/§4.3, quality-gates §10)
+        # Steps 1-2: anchor read -> global user -> claim lock order, then
+        # reviewer permission FIRST (spec §4.2/§4.3, quality-gates §10)
         # — an unauthorized teacher must learn PERMISSION_DENIED and never
         # probe the claim's completion, terminal, submission, or lock state.
-        await self._require_review_permission(db, claim, actor)
+        claim = await self._lock_claim_for_actor(db, actor, submission_id)
 
         # Step 3: verify the claim is still reviewable (in-transaction
         # recheck — this is the gate the racing loser fails).
@@ -741,12 +722,7 @@ class ReviewService:
 
         # Step 4: the submission belongs (by anchor construction), is
         # machine-VALIDATED, and is the current version.
-        submission = await db.scalar(
-            select(Submission)
-            .where(Submission.id == submission_id)
-            .execution_options(populate_existing=True)
-        )
-        assert submission is not None
+        submission = await self._load_submission_for_review(db, submission_id)
         await self._require_submission_gates(db, claim, submission)
 
         # Step 7 needs real values to confirm: only a PROVISIONAL lock
@@ -1016,6 +992,37 @@ class ReviewService:
 
     # -- shared preamble --------------------------------------------------------------
 
+    async def _lock_claim_for_actor(
+        self, db: AsyncSession, actor: Actor, submission_id: UUID
+    ) -> AssignmentClaim:
+        """Acquire the canonical user -> claim review lock and enforce
+        the task-scoped reviewer permission gate before any state read.
+
+        Shared by every review action: the canonical user -> claim lock
+        preamble serializes against ClaimService's actionable-slot count
+        and all review decisions, then permission runs before the caller
+        inspects claim, submission, or reward-lock state (quality-gates
+        §10)."""
+        claim = await lock_claim_for_submission_update(db, submission_id)
+        # Reviewer permission FIRST (quality-gates §10): never leak
+        # claim/submission status to a teacher outside the task scope.
+        await self._require_review_permission(db, claim, actor)
+        return claim
+
+    async def _load_submission_for_review(
+        self, db: AsyncSession, submission_id: UUID
+    ) -> Submission:
+        """Re-read the submission inside the locked transaction so the
+        review gates judge fresh state (populate_existing overrides any
+        identity-map snapshot taken before the lock)."""
+        submission = await db.scalar(
+            select(Submission)
+            .where(Submission.id == submission_id)
+            .execution_options(populate_existing=True)
+        )
+        assert submission is not None
+        return submission
+
     async def _locked_reviewable(
         self, db: AsyncSession, actor: Actor, submission_id: UUID
     ) -> tuple[Submission, AssignmentClaim, datetime]:
@@ -1023,30 +1030,7 @@ class ReviewService:
         the submission gates and the permission gate; return the pair
         plus the sampled ``now`` (after every lock, before every
         consumer)."""
-        anchor = (
-            await db.execute(
-                select(Submission.claim_id, AssignmentClaim.user_id)
-                .join(AssignmentClaim, AssignmentClaim.id == Submission.claim_id)
-                .where(Submission.id == submission_id)
-            )
-        ).one_or_none()
-        if anchor is None:
-            raise SubmissionNotFoundError(submission_id)
-        # Global user -> claim lock order: returning a claim to
-        # REVISION_REQUIRED consumes one of the student's 3 actionable
-        # claim slots, so serialize with ClaimService on the user row.
-        await lock_user_for_update(db, anchor.user_id)
-        claim = await db.scalar(
-            select(AssignmentClaim)
-            .where(AssignmentClaim.id == anchor.claim_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        assert claim is not None  # submissions.claim_id FK
-
-        # Reviewer permission FIRST (quality-gates §10): never leak
-        # claim/submission status to a teacher outside the task scope.
-        await self._require_review_permission(db, claim, actor)
+        claim = await self._lock_claim_for_actor(db, actor, submission_id)
 
         status = ClaimStatus(claim.status)
         if status in TERMINAL_CLAIM_STATUSES:
@@ -1055,12 +1039,7 @@ class ReviewService:
             await db.rollback()  # release the claim lock, write nothing
             raise ClaimNotReviewableError(observed_claim_id, observed_status)
 
-        submission = await db.scalar(
-            select(Submission)
-            .where(Submission.id == submission_id)
-            .execution_options(populate_existing=True)
-        )
-        assert submission is not None
+        submission = await self._load_submission_for_review(db, submission_id)
         await self._require_submission_gates(db, claim, submission)
         return submission, claim, self._clock.now()
 

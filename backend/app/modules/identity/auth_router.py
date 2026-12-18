@@ -89,7 +89,10 @@ from app.modules.identity.schemas import (
     UserPublic,
 )
 from app.modules.identity.service import IdentityService
-from app.modules.identity.unified_login_service import UnifiedLoginService
+from app.modules.identity.unified_login_service import (
+    UnifiedLoginService,
+    UnifiedOutcome,
+)
 
 router = APIRouter()
 
@@ -252,7 +255,7 @@ async def login(
 
 
 def _unified_outcome_response(
-    response: Response, outcome: object, settings: AppSettings
+    response: Response, outcome: UnifiedOutcome, settings: AppSettings
 ) -> UnifiedAuthOutcome:
     """Shape one facade outcome: tokens ride the refresh-cookie pair
     (the HttpOnly delivery, never the body), a minted device cookie
@@ -260,29 +263,27 @@ def _unified_outcome_response(
     (cq_dev_<handle> — remembering one account never touches another
     account's slot in the jar), and only the union's named members
     reach the body."""
-    tokens = getattr(outcome, "tokens", None)
     pair = None
-    if tokens is not None:
-        pair = _token_pair_response(response, tokens, settings)
-    device_cookie = getattr(outcome, "device_cookie", None)
-    if device_cookie is not None:
-        device_slot = getattr(outcome, "device_slot", None)
+    if outcome.tokens is not None:
+        pair = _token_pair_response(response, outcome.tokens, settings)
+    if outcome.device_cookie is not None:
+        device_slot = outcome.device_slot
         assert device_slot, "a minted device cookie always carries its slot"
         response.set_cookie(
             DEVICE_COOKIE_PREFIX + device_slot,
-            device_cookie,
+            outcome.device_cookie,
             max_age=DEVICE_TTL_DAYS * 24 * 3600,
             secure=True,
             httponly=True,
             samesite="lax",
         )
     return UnifiedAuthOutcome(
-        status=outcome.status,  # type: ignore[attr-defined]
-        role=getattr(outcome, "role", None),
+        status=outcome.status,
+        role=outcome.role,
         tokens=pair,
-        pending_token=getattr(outcome, "pending_token", None),
-        register_token=getattr(outcome, "register_token", None),
-        device_slot=getattr(outcome, "device_slot", None),
+        pending_token=outcome.pending_token,
+        register_token=outcome.register_token,
+        device_slot=outcome.device_slot,
     )
 
 
