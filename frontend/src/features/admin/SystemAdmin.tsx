@@ -22,13 +22,13 @@
  *   an empty effective CIDR list (or emptying it while enabled) is the
  *   typed 422, rendered through `describeAdminMutationError`.
  *
- * Templates gained an admin listing in the contract (T10 gap-fill,
- * `GET /admin/notification-templates` — disabled rows included), but no
- * page consumes it yet: the create/update/enable/disable responses
- * remain this panel's only row source, so it still edits by id (from
- * the create response or the audit trail) until that wiring lands.
+ * Templates read the admin listing `GET /admin/notification-templates`
+ * (disabled rows included, paginated) so operators search/select a
+ * template by event/channel/title instead of typing an id; the
+ * create/update/enable/disable responses still refresh the row from the
+ * server verdict.
  */
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import {
   Dialog,
@@ -51,6 +51,7 @@ import {
   forceFailDelivery,
   getCurrentAcademicTerm,
   listNotificationFailures,
+  listNotificationTemplates,
   listSystemSettings,
   putAbandonDailyLimit,
   putCurrentAcademicTerm,
@@ -78,6 +79,7 @@ import {
   SETTING_KEY_EMOJI_WHITELIST,
   SETTING_KEY_MANAGEMENT_NETWORK_CIDRS,
   SETTING_KEY_MANAGEMENT_NETWORK_ENABLED,
+  SETTING_GROUPS,
   SETTING_KEY_VIEWS,
   settingDiffText,
   settingValueText,
@@ -148,27 +150,46 @@ function SettingsSection() {
       ) : phase.kind === "error" ? (
         <SectionError error={phase.error} onRetry={refresh} retryLabel="重新加载" />
       ) : (
-        <div className="workbench-columns">
-          {SETTING_KEY_VIEWS.map((view) => (
-            <SettingKeyCard
-              key={view.key}
-              view={view}
-              item={
-                phase.items.find((item) => item.key === view.key) ?? {
-                  key: view.key,
-                  value: null,
-                  version: null,
-                  updated_at: null,
-                }
-              }
-              effectiveTerm={
-                view.key === SETTING_KEY_CURRENT_ACADEMIC_TERM
-                  ? phase.effectiveTerm.value
-                  : null
-              }
-              onApplied={refresh}
-            />
-          ))}
+        <div className="setting-groups">
+          {SETTING_GROUPS.map((group) => {
+            const views = SETTING_KEY_VIEWS.filter(
+              (view) => view.group === group.title,
+            );
+            if (views.length === 0) {
+              return null;
+            }
+            return (
+              <section
+                key={group.id}
+                className="setting-group"
+                aria-label={group.title}
+              >
+                <h3 className="section-title">{group.title}</h3>
+                <div className="workbench-columns">
+                  {views.map((view) => (
+                    <SettingKeyCard
+                      key={view.key}
+                      view={view}
+                      item={
+                        phase.items.find((item) => item.key === view.key) ?? {
+                          key: view.key,
+                          value: null,
+                          version: null,
+                          updated_at: null,
+                        }
+                      }
+                      effectiveTerm={
+                        view.key === SETTING_KEY_CURRENT_ACADEMIC_TERM
+                          ? phase.effectiveTerm.value
+                          : null
+                      }
+                      onApplied={refresh}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
     </section>
@@ -181,7 +202,7 @@ function SettingKeyCard({
   effectiveTerm,
   onApplied,
 }: {
-  view: { key: string; title: string; hint: string };
+  view: { key: string; title: string; hint: string; saveLabel: string };
   item: SystemSettingItemDto;
   /** Rendered only for the term key: the provider-resolved effective value. */
   effectiveTerm: string | null;
@@ -227,7 +248,7 @@ function SettingKeyEditor({
   item,
   onApplied,
 }: {
-  view: { key: string; title: string; hint: string };
+  view: { key: string; title: string; hint: string; saveLabel: string };
   item: SystemSettingItemDto;
   onApplied: () => void;
 }) {
@@ -392,7 +413,7 @@ function SettingKeyEditor({
           disabled={next === null || busy}
           onClick={() => setConfirming(true)}
         >
-          保存修改
+          {view.saveLabel}
         </Button>
       </div>
       {confirming && next !== null ? (
@@ -526,10 +547,48 @@ function ConfirmSettingDialog({
   );
 }
 
-// --- notification templates (no read endpoint; edit by id) -------------------------------------
+// --- notification templates (admin listing + search/select) --------------------------------
+
+const TEMPLATE_PAGE_SIZE = 50;
+
+function templateEventLabel(value: string): string {
+  return (
+    TEMPLATE_EVENT_TYPE_OPTIONS.find((option) => option.value === value)?.label ??
+    value
+  );
+}
+
+function templateChannelLabel(value: string): string {
+  return (
+    TEMPLATE_CHANNEL_OPTIONS.find((option) => option.value === value)?.label ??
+    value
+  );
+}
+
+async function loadAllTemplates(): Promise<AdminNotificationTemplateDto[]> {
+  const first = await listNotificationTemplates({
+    limit: TEMPLATE_PAGE_SIZE,
+    offset: 0,
+  });
+  const rows = [...first.items];
+  while (rows.length < first.total) {
+    const page = await listNotificationTemplates({
+      limit: TEMPLATE_PAGE_SIZE,
+      offset: rows.length,
+    });
+    if (page.items.length === 0) {
+      break;
+    }
+    rows.push(...page.items);
+  }
+  return rows;
+}
 
 function TemplatesSection() {
   const [rows, setRows] = useState<AdminNotificationTemplateDto[]>([]);
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [reloadSeed, setReloadSeed] = useState(0);
   const [createError, setCreateError] = useState<unknown>(null);
   const [creating, setCreating] = useState(false);
   const [eventType, setEventType] = useState<TemplateEventTypeDto>(
@@ -538,6 +597,32 @@ function TemplatesSection() {
   const [channel, setChannel] = useState<TemplateChannelDto>("SMS");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "enabled" | "disabled">(
+    "all",
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadAllTemplates().then(
+      (items) => {
+        if (!cancelled) {
+          setRows(items);
+          setPhase("ready");
+        }
+      },
+      (cause: unknown) => {
+        if (!cancelled) {
+          setLoadError(cause);
+          setPhase("error");
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadSeed]);
 
   async function onCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -557,6 +642,7 @@ function TemplatesSection() {
         template_body: body.trim(),
       });
       setRows((previous) => [row, ...previous.filter((item) => item.id !== row.id)]);
+      setSelectedId(row.id);
       setTitle("");
       setBody("");
     } catch (cause) {
@@ -573,6 +659,34 @@ function TemplatesSection() {
     });
   }, []);
 
+  const filteredRows = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (statusFilter === "enabled" && !row.enabled) {
+        return false;
+      }
+      if (statusFilter === "disabled" && row.enabled) {
+        return false;
+      }
+      if (normalized.length === 0) {
+        return true;
+      }
+      const haystack = [
+        row.title,
+        row.template_body,
+        row.event_type,
+        templateEventLabel(row.event_type),
+        row.channel,
+        templateChannelLabel(row.channel),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(normalized);
+    });
+  }, [query, rows, statusFilter]);
+
+  const selected = rows.find((row) => row.id === selectedId) ?? null;
+
   const createErrorView =
     createError !== null
       ? describeAdminMutationError(createError, COPY_GENERIC_FAIL)
@@ -582,9 +696,18 @@ function TemplatesSection() {
     <section className="section" aria-label="通知模板管理">
       <div className="section-head">
         <h2 className="section-title">通知模板</h2>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setPhase("loading");
+            setReloadSeed((seed) => seed + 1);
+          }}
+        >
+          刷新
+        </Button>
       </div>
       <p className="field-hint">
-        新建的模板会直接出现在下方继续编辑；历史模板可在审计日志查到编号后，用「按编号管理」调出。
+        在下方列表中搜索并选择模板后进行编辑、启用或停用；新建模板会直接进入列表并选中。
         保存会整体替换内容并自动升版本；内容不合规时保存会被拒绝并说明原因。
       </p>
       <div className="workbench-columns">
@@ -669,62 +792,153 @@ function TemplatesSection() {
             </Button>
           </div>
         </form>
-        <TemplateByIdPanel onVerdict={upsert} />
+        {selected !== null ? (
+          <TemplateEditorPanel
+            key={`${selected.id}:${selected.version}:${selected.enabled ? "1" : "0"}`}
+            row={selected}
+            onVerdict={upsert}
+          />
+        ) : (
+          <div className="panel moderation-panel">
+            <h4 className="section-title">编辑模板</h4>
+            <p className="field-hint">
+              在上方或下方列表中选择一个模板后，可在此编辑内容或启用/停用。
+            </p>
+          </div>
+        )}
       </div>
-      {rows.length > 0 ? (
-        <div className="table-scroll">
-          <table className="staff-table" aria-label="本次会话管理的模板">
-            <thead>
-              <tr>
-                <th scope="col">模板 ID</th>
-                <th scope="col">事件 / 渠道</th>
-                <th scope="col">标题</th>
-                <th scope="col">版本</th>
-                <th scope="col">状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="mono">{row.id}</td>
-                  <td className="mono">
-                    {row.event_type} / {row.channel}
-                  </td>
-                  <td>{row.title}</td>
-                  <td className="meta-num">v{row.version}</td>
-                  <td>
-                    <span className={`badge badge-${row.enabled ? "success" : "muted"}`}>
-                      {row.enabled ? "启用" : "停用"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+      <div className="panel moderation-panel">
+        <div className="form-grid">
+          <div className="field">
+            <label className="field-label" htmlFor="template-search">
+              搜索模板
+            </label>
+            <input
+              id="template-search"
+              className="input"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="按事件、渠道或标题搜索"
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="template-status-filter">
+              状态筛选
+            </label>
+            <select
+              id="template-status-filter"
+              className="input"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(
+                  event.target.value as "all" | "enabled" | "disabled",
+                )
+              }
+            >
+              <option value="all">全部状态</option>
+              <option value="enabled">已启用</option>
+              <option value="disabled">已停用</option>
+            </select>
+          </div>
         </div>
-      ) : null}
+        {phase === "loading" ? (
+          <SectionSkeleton lines={4} />
+        ) : phase === "error" ? (
+          <SectionError
+            error={loadError}
+            onRetry={() => {
+              setPhase("loading");
+              setReloadSeed((seed) => seed + 1);
+            }}
+            retryLabel="重新加载模板列表"
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title="还没有通知模板"
+            hint="点击上方「创建模板」添加第一个模板"
+          />
+        ) : filteredRows.length === 0 ? (
+          <EmptyState
+            title="没有匹配的模板"
+            hint="调整搜索关键词或状态筛选后重试"
+          />
+        ) : (
+          <>
+            <p className="table-scroll-hint">左右滑动查看完整表格</p>
+            <div className="table-scroll">
+              <table className="staff-table" aria-label="通知模板列表">
+                <thead>
+                  <tr>
+                    <th scope="col">选择</th>
+                    <th scope="col">事件 / 渠道</th>
+                    <th scope="col">标题</th>
+                    <th scope="col">版本</th>
+                    <th scope="col">状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRows.map((row) => {
+                    const active = row.id === selectedId;
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <Button
+                            variant={active ? "primary" : "secondary"}
+                            onClick={() => setSelectedId(row.id)}
+                            aria-pressed={active}
+                          >
+                            {active ? "已选择" : "选择"}
+                          </Button>
+                        </td>
+                        <td>
+                          <span>
+                            {templateEventLabel(row.event_type)} /{" "}
+                            {templateChannelLabel(row.channel)}
+                          </span>
+                          <span
+                            className="mono audit-action-raw"
+                            title={`${row.event_type} / ${row.channel}`}
+                          >
+                            {row.event_type} / {row.channel}
+                          </span>
+                        </td>
+                        <td>{row.title}</td>
+                        <td className="meta-num">v{row.version}</td>
+                        <td>
+                          <span className={`badge badge-${row.enabled ? "success" : "muted"}`}>
+                            {row.enabled ? "启用" : "停用"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
     </section>
   );
 }
 
-function TemplateByIdPanel({
+function TemplateEditorPanel({
+  row,
   onVerdict,
 }: {
+  row: AdminNotificationTemplateDto;
   onVerdict: (row: AdminNotificationTemplateDto) => void;
 }) {
-  const [templateId, setTemplateId] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [title, setTitle] = useState(row.title);
+  const [body, setBody] = useState(row.template_body);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<"update" | "enable" | "disable" | null>(null);
 
   async function run(kind: "update" | "enable" | "disable") {
     if (busy !== null) {
-      return;
-    }
-    if (templateId.trim().length === 0) {
-      setFieldError("请填写模板 ID");
       return;
     }
     if (kind === "update" && (!adminReasonReady(title) || !adminReasonReady(body))) {
@@ -737,15 +951,15 @@ function TemplateByIdPanel({
     try {
       if (kind === "update") {
         onVerdict(
-          await updateNotificationTemplate(templateId.trim(), {
+          await updateNotificationTemplate(row.id, {
             title: title.trim(),
             template_body: body.trim(),
           }),
         );
       } else if (kind === "enable") {
-        onVerdict(await enableNotificationTemplate(templateId.trim()));
+        onVerdict(await enableNotificationTemplate(row.id));
       } else {
-        onVerdict(await disableNotificationTemplate(templateId.trim()));
+        onVerdict(await disableNotificationTemplate(row.id));
       }
     } catch (cause) {
       setError(cause);
@@ -758,41 +972,40 @@ function TemplateByIdPanel({
     error !== null ? describeAdminMutationError(error, COPY_GENERIC_FAIL) : null;
 
   return (
-    <div className="panel moderation-panel">
-      <h4 className="section-title">按 ID 管理</h4>
+    <div className="panel moderation-panel" aria-label="编辑所选模板">
+      <h4 className="section-title">编辑模板</h4>
+      <p className="field-hint">
+        {templateEventLabel(row.event_type)} / {templateChannelLabel(row.channel)} ·
+        当前 v{row.version} · {row.enabled ? "已启用" : "已停用"}
+      </p>
       <div className="field">
-        <label className="field-label" htmlFor="template-by-id">模板 ID</label>
+        <label className="field-label" htmlFor="template-edit-title">标题</label>
         <input
-          id="template-by-id"
-          className="input mono"
-          value={templateId}
+          id="template-edit-title"
+          className="input"
+          value={title}
           onChange={(event) => {
-            setTemplateId(event.target.value);
+            setTitle(event.target.value);
             if (fieldError !== null) {
               setFieldError(null);
             }
           }}
-          placeholder="00000000-0000-0000-0000-000000000000"
-        />
-      </div>
-      <div className="field">
-        <label className="field-label" htmlFor="template-by-id-title">新标题（更新时必填）</label>
-        <input
-          id="template-by-id-title"
-          className="input"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
           disabled={busy !== null}
         />
       </div>
       <div className="field">
-        <label className="field-label" htmlFor="template-by-id-body">新正文（更新时必填）</label>
+        <label className="field-label" htmlFor="template-edit-body">正文</label>
         <textarea
-          id="template-by-id-body"
+          id="template-edit-body"
           className="input"
-          rows={3}
+          rows={4}
           value={body}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={(event) => {
+            setBody(event.target.value);
+            if (fieldError !== null) {
+              setFieldError(null);
+            }
+          }}
           disabled={busy !== null}
         />
       </div>
@@ -821,14 +1034,14 @@ function TemplateByIdPanel({
         <Button
           variant="secondary"
           onClick={() => void run("enable")}
-          disabled={busy !== null}
+          disabled={busy !== null || row.enabled}
         >
           启用
         </Button>
         <Button
           variant="secondary"
           onClick={() => void run("disable")}
-          disabled={busy !== null}
+          disabled={busy !== null || !row.enabled}
         >
           停用
         </Button>
@@ -925,6 +1138,7 @@ function FailuresSection() {
         <EmptyState title="没有失败的投递" hint="失败投递会集中在这里供排查" />
       ) : (
         <>
+          <p className="table-scroll-hint">左右滑动查看完整表格</p>
           <div className="table-scroll">
             <table className="staff-table" aria-label="投递失败列表">
               <thead>
@@ -940,8 +1154,13 @@ function FailuresSection() {
               <tbody>
                 {items.map((row) => (
                   <tr key={row.id}>
-                    <td className="mono">{row.event_key}</td>
-                    <td>{row.channel}</td>
+                    <td>
+                      <span>{templateEventLabel(row.event_key)}</span>
+                      <span className="mono audit-action-raw" title={row.event_key}>
+                        {row.event_key}
+                      </span>
+                    </td>
+                    <td title={row.channel}>{templateChannelLabel(row.channel)}</td>
                     <td className="meta-num">{row.attempts}</td>
                     <td className="mono">{row.last_error ?? "—"}</td>
                     <td>

@@ -15,6 +15,10 @@ const USER_STATUS_VIEWS: Record<string, UserStatusView> = {
   ACTIVE: { label: "正常", tone: "success" },
   SUSPENDED: { label: "已停用", tone: "warning" },
   BANNED: { label: "已封禁", tone: "danger" },
+  // Registration approvals are disabled (new registrations activate
+  // immediately): rows still carrying the old queue status render as an
+  // explicit legacy state, never a stale "pending approval" promise.
+  PENDING_APPROVAL: { label: "待审核（历史状态）", tone: "warning" },
 };
 
 /** Status wording + tone; unknown values (drift) degrade, never throw. */
@@ -30,4 +34,29 @@ const ROLE_LABELS: Record<string, string> = {
 
 export function roleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role;
+}
+
+
+const VALIDATION_STATUS_VIEWS: Record<string, UserStatusView> = {
+  UPLOADED: { label: "已上传", tone: "muted" },
+  VALIDATING: { label: "校验中", tone: "info" },
+  VALIDATED: { label: "校验通过", tone: "success" },
+  VALIDATION_FAILED: { label: "校验未通过", tone: "danger" },
+};
+
+/** Machine-validation wording for admin detail rows (never raw enum). */
+export function validationStatusView(status: string): UserStatusView {
+  return VALIDATION_STATUS_VIEWS[status] ?? { label: "未知状态", tone: "muted" };
+}
+
+const SUBMISSION_REVIEW_STATUS_VIEWS: Record<string, UserStatusView> = {
+  PENDING_REVIEW: { label: "待审核", tone: "info" },
+  UNDER_REVIEW: { label: "审核中", tone: "info" },
+  APPROVED: { label: "已通过", tone: "success" },
+  REVISION_REQUIRED: { label: "待修改", tone: "warning" },
+};
+
+/** Human-review wording for admin detail rows (never raw enum). */
+export function submissionReviewStatusView(status: string): UserStatusView {
+  return SUBMISSION_REVIEW_STATUS_VIEWS[status] ?? { label: "未知状态", tone: "muted" };
 }

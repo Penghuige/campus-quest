@@ -7,13 +7,17 @@ DATABASE_URL pointing at the compose PostgreSQL, REDIS_URL, S3_*, BUSINESS_TIMEZ
 Creates:
 - STUDENTS: student numbers 20250001..20250020 (numeric-only; the login
   form enforces 6-20 digits), password "student-demo-2026", ACTIVE
-- ADMIN: admin@campus.example.edu, password "admin-demo-2026", with a
-  CONFIRMED TOTP credential (fixed demo secret, printed with the
-  otpauth URI and the current code) so management endpoints' 2FA
-  gate can be passed immediately.
-- TEACHER: teacher@campus.example.edu, same shape (staff console demo).
+- ADMIN: admin@campus.example.edu, password "admin-demo-2026", nickname
+  "教务管理员", with a CONFIRMED TOTP credential (fixed demo secret,
+  printed with the otpauth URI and the current code) so management
+  endpoints' 2FA gate can be passed immediately.
+- TEACHER: teacher@campus.example.edu, same shape, nickname "林清老师"
+  (distinct realistic names so the topbar never shows a duplicated
+  role + placeholder label).
 
-Idempotent: skips rows whose username/email already exist.
+Idempotent: skips rows whose username/email already exist; an existing
+staff row carrying one of the old placeholder nicknames ("管理员"/"教师")
+is refreshed to the new label.
 """
 
 import asyncio
@@ -44,9 +48,10 @@ STAFF_PASSWORD = "admin-demo-2026"
 DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
 STAFF_ACCOUNTS = [
-    ("admin@campus.example.edu", Role.ADMIN, "管理员"),
-    ("teacher@campus.example.edu", Role.TEACHER, "教师"),
+    ("admin@campus.example.edu", Role.ADMIN, "教务管理员"),
+    ("teacher@campus.example.edu", Role.TEACHER, "林清老师"),
 ]
+_OLD_PLACEHOLDER_NICKNAMES = {"管理员", "教师"}
 
 
 async def main() -> None:
@@ -76,10 +81,13 @@ async def main() -> None:
                 )
                 created.append(f"student {username} / {STUDENT_PASSWORD}")
         for email, role, label in STAFF_ACCOUNTS:
-            exists = await session.scalar(
-                select(User.id).where(User.email_normalized == email)
+            existing = await session.scalar(
+                select(User).where(User.email_normalized == email)
             )
-            if exists is not None:
+            if existing is not None:
+                if existing.nickname in _OLD_PLACEHOLDER_NICKNAMES:
+                    existing.nickname = label
+                    created.append(f"updated nickname {email} -> {label}")
                 continue
             staff = User(
                 username=email,  # staff username mirrors the email

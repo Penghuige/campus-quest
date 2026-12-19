@@ -16,10 +16,13 @@ refuses out-of-network peers.
 
 - Offset-paginated with the family cap (limit <= 50), newest first
   (``created_at`` DESC, id DESC tiebreak), with equality filters
-  (``action`` / ``actor_user_id`` / ``target_type``) and a HALF-OPEN
-  time range (``created_from`` inclusive, ``created_to`` exclusive —
-  the G14 boundary discipline: the pair composes into contiguous
-  pages without double-counting an instant).
+  (``action`` / ``actor_user_id`` / ``target_type``), an optional
+  case-insensitive substring search ``q`` across action / target_type /
+  target_id / reason / actor_user_id (``ILIKE`` with ``%``/``_``/``\\``
+  escaped so user input is literal), and a HALF-OPEN time range
+  (``created_from`` inclusive, ``created_to`` exclusive — the G14
+  boundary discipline: the pair composes into contiguous pages without
+  double-counting an instant).
 - The DTO returns the stored snapshot columns VERBATIM: redaction is a
   WRITE-side invariant (``AuditLogWriter`` forces every structured
   payload through ``redact``), so what the admin reads is exactly the
@@ -47,7 +50,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
@@ -165,6 +168,13 @@ class ForceFailDeliveryResponse(BaseModel):
 # --- audit search (spec §30; plan T9 step 2) -----------------------------
 
 
+def _escaped_like_pattern(value: str) -> str:
+    """Literal substring ``ILIKE`` pattern (escape ``%``, ``_`` and the
+    escape character itself)."""
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 @router.get("/admin/audit-logs", response_model=AuditLogListResponse)
 async def list_audit_logs(
     request: Request,
@@ -173,14 +183,17 @@ async def list_audit_logs(
     action: Annotated[str | None, Query(max_length=64)] = None,
     actor_user_id: Annotated[UUID | None, Query()] = None,
     target_type: Annotated[str | None, Query(max_length=32)] = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
     created_from: Annotated[datetime | None, Query()] = None,
     created_to: Annotated[datetime | None, Query()] = None,
     limit: PageLimit = DEFAULT_PAGE_LIMIT,
     offset: PageOffset = 0,
 ) -> AuditLogListResponse:
-    """The audit-log page: newest first, equality filters, half-open
-    [created_from, created_to) time range (read-only listing built
-    inline — the community-router listing precedent)."""
+    """The audit-log page: newest first, equality filters, optional fuzzy
+    keyword search ``q`` (literal substring across action/target/reason/
+    actor id), and half-open [created_from, created_to) time range
+    (read-only listing built inline — the community-router listing
+    precedent)."""
     conditions = []
     if action is not None:
         conditions.append(AuditLog.action == action)
@@ -188,6 +201,17 @@ async def list_audit_logs(
         conditions.append(AuditLog.actor_user_id == actor_user_id)
     if target_type is not None:
         conditions.append(AuditLog.target_type == target_type)
+    if q is not None and q.strip():
+        pattern = _escaped_like_pattern(q.strip())
+        conditions.append(
+            or_(
+                AuditLog.action.ilike(pattern, escape="\\"),
+                AuditLog.target_type.ilike(pattern, escape="\\"),
+                AuditLog.target_id.ilike(pattern, escape="\\"),
+                AuditLog.reason.ilike(pattern, escape="\\"),
+                cast(AuditLog.actor_user_id, String).ilike(pattern, escape="\\"),
+            )
+        )
     if created_from is not None:
         conditions.append(AuditLog.created_at >= created_from)
     if created_to is not None:
@@ -215,6 +239,7 @@ async def list_audit_logs(
         details={
             "filter_action": action,
             "filter_target_type": target_type,
+            "filter_q": q,
             "limit": limit,
             "offset": offset,
             "returned": len(items),

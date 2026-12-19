@@ -99,7 +99,8 @@ export function StaffInviteAccept({ token }: StaffInviteAcceptProps) {
         });
         return;
       }
-      // ADMIN: PendingStaffSession, confined to /staff/totp/*.
+      // Legacy branch (TOTP 2FA is disabled — owner decision 2026-12-18):
+      // only an older backend answering totp_required:true lands here.
       setStep({ kind: "totp", accessToken: outcome.pendingToken });
     } catch (error) {
       if (!isApiError(error)) {
@@ -131,7 +132,7 @@ export function StaffInviteAccept({ token }: StaffInviteAcceptProps) {
       <AuthField
         name="password"
         label="设置密码（可选）"
-        hint="10-128 个字符。教师可留空（之后仅用邮箱验证码登录）；管理员必须设置。密码设置后邀请链接即失效。"
+        hint="10-128 个字符。教师可留空（之后仅用邮箱验证码登录）；管理员需设置密码。设置后邀请链接即失效。"
         error={fieldErrors.password}
         inputProps={{
           value: password,

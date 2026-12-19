@@ -65,6 +65,8 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 import { Button } from "@/components/ui/button";
+import { FilePicker } from "@/components/ui/file-picker";
+import { useNow } from "@/lib/useNow";
 
 export function UploadPanel({
   claimId,
@@ -360,17 +362,16 @@ export function UploadPanel({
       </p>
 
       <div className="field">
-        <label className="field-label" htmlFor="submission-file">
-          选择文件
-        </label>
-        <input
+        <span className="field-label">选择文件</span>
+        <FilePicker
           id="submission-file"
-          className="input"
-          type="file"
           accept={acceptAttributeFor(allowedTypes)}
-          value={inputValue}
-          onChange={onFileChange}
           disabled={busy}
+          filename={state.filename}
+          emptyText="未选择文件"
+          buttonText="选择文件"
+          resetKey={inputValue}
+          onChange={onFileChange}
         />
         {preCheckMessage !== null ? (
           <p className="field-error" role="alert">
@@ -388,7 +389,10 @@ export function UploadPanel({
 
       <p className="upload-phase-line" role="status" aria-live="polite">
         {busy ? <span className="spinner" aria-hidden="true" /> : null}
-        {UPLOAD_PHASE_LABELS[state.phase]}
+        {state.phase === "idle" && state.filename !== null
+          ? "文件已选择，确认后点击「开始上传」"
+          : UPLOAD_PHASE_LABELS[state.phase]}
+        {state.phase === "validating" ? <ValidatingElapsed /> : null}
       </p>
 
       {state.phase === "uploading" && state.progress !== null ? (
@@ -437,6 +441,9 @@ export function UploadPanel({
               !
             </span>
             校验还在进行中，暂时获取不到最新状态。
+          </p>
+          <p className="field-hint">
+            通常只需几秒；如果持续超过一分钟仍无结果，可能是后台校验服务尚未启动，请稍后再试或联系管理员。
           </p>
           <p>
             <Button
@@ -498,6 +505,17 @@ export function UploadPanel({
 }
 
 /** Typed failure alert with the phase-appropriate retry action. */
+function ValidatingElapsed() {
+  const now = useNow(1_000);
+  const [startedAt] = useState(() => Date.now());
+  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+  return (
+    <span className="validating-elapsed">
+      {" "}· 已等待 {seconds} 秒（通常只需几秒）
+    </span>
+  );
+}
+
 function FlowErrorAlert({
   error,
   phase,

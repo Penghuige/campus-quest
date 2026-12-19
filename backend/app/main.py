@@ -11,6 +11,10 @@ from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.observability import RequestIDMiddleware
 from app.core.readiness import ReadinessRegistry, get_readiness_registry
+from app.core.worker_health import (
+    WorkerHealthService,
+    get_worker_health_service,
+)
 from app.integrations import rate_limit
 from app.modules.audit import router as audit_router
 from app.modules.community import router as community_router
@@ -173,6 +177,20 @@ def create_app() -> FastAPI:
         return JSONResponse(
             content={"status": report.status, "components": report.components},
             status_code=200 if report.status == "available" else 503,
+        )
+
+    @app.get("/health/workers")
+    async def workers_health(
+        service: Annotated[WorkerHealthService, Depends(get_worker_health_service)],
+    ) -> JSONResponse:
+        """Diagnostic: Celery worker ping + beat heartbeat. Not part of
+        /health/ready's required-component contract (spec §34 stays
+        PostgreSQL + Redis only); 200 when both signals are healthy, 503
+        otherwise, with the per-signal detail in the body."""
+        report = await service.check()
+        return JSONResponse(
+            content=report.as_dict(),
+            status_code=200 if report.status == "ok" else 503,
         )
 
     return app

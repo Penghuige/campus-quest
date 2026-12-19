@@ -72,12 +72,14 @@ export function Leaderboard({ period }: { period: RankingPeriodKey }) {
       </nav>
 
       <BoardSection
+        period={period}
         status={board.state.status}
         error={board.state.status === "error" ? board.state.error : null}
         data={board.state.status === "ready" ? board.state.data : null}
         retry={board.retry}
       />
       <AroundMeSection
+        period={period}
         status={around.state.status}
         error={around.state.status === "error" ? around.state.error : null}
         myRank={board.state.status === "ready" ? board.state.data.my_rank ?? null : null}
@@ -92,17 +94,21 @@ export function Leaderboard({ period }: { period: RankingPeriodKey }) {
 // --- top list ------------------------------------------------------------------------
 
 function BoardSection({
+  period,
   status,
   error,
   data,
   retry,
 }: {
+  period: RankingPeriodKey;
   status: "loading" | "ready" | "error";
   error: unknown;
   data: BoardDto | null;
   retry: () => void;
 }) {
   const view = data === null ? null : boardView(data);
+  const periodLabel =
+    RANKING_PERIODS.find((tab) => tab.key === period)?.label ?? "本期";
   return (
     <section className="section" aria-label="排行榜">
       <SectionHeading title="排行榜" />
@@ -112,7 +118,7 @@ function BoardSection({
         view.status === "empty" ? (
           <EmptyState
             title="本期暂无排名"
-            hint="完成任务获得积分后，榜单和你的名次会在这里出现"
+            hint={`${periodLabel}还没有排名记录；完成项目并通过审核获得积分后会出现在这里，其他周期可在上方切换查看`}
           />
         ) : (
           <div className="panel">
@@ -124,7 +130,12 @@ function BoardSection({
                 ) : null}
               </p>
             ) : (
-              <p className="board-my-standing">暂未上榜，完成任务后即可登上榜单</p>
+              <div className="board-my-standing">
+                <p>本期榜上还没有你</p>
+                <p className="field-hint">
+                  完成项目并通过审核获得积分后即可上榜；如果你已有积分，可能是尚未记入{periodLabel}，可切换上方周期查看。
+                </p>
+              </div>
             )}
             <ol className="board-rows">
               {view.rows.map((row, index) => (
@@ -180,6 +191,7 @@ export function BoardRow({
 // --- around me -----------------------------------------------------------------------
 
 function AroundMeSection({
+  period,
   status,
   error,
   myRank,
@@ -187,6 +199,7 @@ function AroundMeSection({
   entries,
   retry,
 }: {
+  period: RankingPeriodKey;
   status: "loading" | "ready" | "error";
   error: unknown;
   myRank: number | null;
@@ -200,6 +213,8 @@ function AroundMeSection({
   retry: () => void;
 }) {
   const view = entries === null ? null : aroundMeView(entries, myRank);
+  const periodLabel =
+    RANKING_PERIODS.find((tab) => tab.key === period)?.label ?? "本期";
   return (
     <section className="section" aria-label="我的附近">
       <SectionHeading title="我的附近" />
@@ -209,7 +224,7 @@ function AroundMeSection({
         view.status === "empty" ? (
           <EmptyState
             title="暂无附近排名"
-            hint="获得积分后，这里会显示你前后的同学与你自己的位置"
+            hint={`${periodLabel}还没有你的排名记录；完成项目并通过审核获得积分后会显示在这里，其他周期可在上方切换查看`}
           />
         ) : (
           <div className="panel">

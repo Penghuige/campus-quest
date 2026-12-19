@@ -93,7 +93,7 @@ export function SealScene({ active, onEnter }: SealSceneProps) {
         </section>
 
         <div id="hint" className="scroll-prompt" aria-hidden="true">
-          <span className="scroll-prompt-label">SCROLL</span>
+          <span className="scroll-prompt-label">向下滚动</span>
           <span className="scroll-prompt-track">
             <i className="scroll-prompt-bar" />
           </span>
@@ -104,7 +104,7 @@ export function SealScene({ active, onEnter }: SealSceneProps) {
           id="stamp"
           type="button"
           className="stamp"
-          aria-label="进入登录"
+          aria-label="进入平台预览"
           disabled
           hidden
         >
@@ -148,7 +148,7 @@ export function SealScene({ active, onEnter }: SealSceneProps) {
             正在加载…
           </p>
           <p id="water-state" role="status" />
-          <small>滚动聚树成印，触水后自动抬印。点击整枚拓印，演示登录反馈。</small>
+          <small>滚动聚树成印，触水后自动抬印。点击整枚拓印，进入平台预览。</small>
         </details>
       </div>
     </div>

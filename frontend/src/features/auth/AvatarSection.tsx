@@ -18,6 +18,7 @@
  */
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
+import { FilePicker } from "@/components/ui/file-picker";
 import { getAccessToken } from "@/lib/accessToken";
 import { avatarUrl, deleteAvatar, uploadAvatar } from "./api";
 import { SettingsSection } from "./AccountSettings";
@@ -213,16 +214,13 @@ export function AvatarSection() {
           </span>
         )}
         <div className="avatar-actions">
-          <label className="btn btn-secondary">
-            {busy === "upload" ? "上传中…" : "选择图片并更新"}
-            <input
-              className="avatar-file-input"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              disabled={busy !== null}
-              onChange={onPick}
-            />
-          </label>
+          <FilePicker
+            accept="image/png,image/jpeg,image/webp"
+            disabled={busy !== null}
+            buttonText={busy === "upload" ? "上传中…" : "选择图片并更新"}
+            emptyText="未选择图片"
+            onChange={onPick}
+          />
           {me.has_avatar === true ? (
             <Button
               variant="secondary"

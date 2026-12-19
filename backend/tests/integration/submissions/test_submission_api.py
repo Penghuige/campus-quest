@@ -1692,3 +1692,114 @@ def test_job_chains_reward_lock_after_validated_run() -> None:
                 await session.commit()
 
         asyncio.run(_cleanup())
+
+
+# --- claim submission version history (student-owner endpoint) ----------------------
+
+
+_HISTORY_ITEM_FIELDS = {
+    "id",
+    "version",
+    "original_filename",
+    "declared_type",
+    "file_size",
+    "submitted_at",
+    "validation_status",
+    "review_status",
+    "review_note",
+    "reviewed_at",
+    "created_at",
+    "download_url",
+}
+
+
+@pytest.mark.integration
+async def test_claim_submission_history_owner_only_newest_first(
+    db_session: AsyncSession,
+    api_clock: FrozenClock,
+    client: httpx.AsyncClient,
+) -> None:
+    owner, owner_tokens = await _seed_management_teacher(
+        db_session, api_clock, username=_OWNER_EMAIL
+    )
+    student = await _seed_user(db_session, username=_STUDENT_NUMBER, role=Role.STUDENT)
+    student_tokens = await _session_tokens(db_session, api_clock, student)
+    other = await _seed_user(
+        db_session, username=_OTHER_STUDENT_NUMBER, role=Role.STUDENT
+    )
+    other_tokens = await _session_tokens(db_session, api_clock, other)
+    task = _seed_task(owner.id)
+    db_session.add(task)
+    await db_session.flush()
+    assignment = _seed_assignment(task.id, "history-keyword")
+    db_session.add(assignment)
+    await db_session.flush()
+    claim = _seed_claim(task, assignment, student.id)
+    db_session.add(claim)
+    await db_session.flush()
+
+    first = _seed_submission(claim, version=1, submitted_at=_T0 - timedelta(days=2))
+    second = _seed_submission(
+        claim,
+        version=2,
+        submitted_at=_T0 - timedelta(hours=1),
+        validation_status="VALIDATED",
+        review_status="REVISION_REQUIRED",
+    )
+    second.review_note = "请补充标题列并重新提交。"
+    second.reviewed_at = _T0
+    db_session.add_all([first, second])
+    await db_session.flush()
+
+    response = await client.get(
+        f"/api/v1/claims/{claim.id}/submissions",
+        headers=_bearer(student_tokens),
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"items", "total", "limit", "offset"}
+    assert body["total"] == 2
+    assert [item["version"] for item in body["items"]] == [2, 1]
+    newest = body["items"][0]
+    assert set(newest) == _HISTORY_ITEM_FIELDS
+    assert newest["id"] == str(second.id)
+    assert newest["original_filename"] == second.original_filename
+    assert newest["declared_type"] == "CSV"
+    assert newest["file_size"] == second.file_size
+    assert newest["validation_status"] == "VALIDATED"
+    assert newest["review_status"] == "REVISION_REQUIRED"
+    assert newest["review_note"] == "请补充标题列并重新提交。"
+    assert newest["reviewed_at"] is not None
+    assert newest["download_url"] == f"/api/v1/submissions/{second.id}/download"
+    assert "object_key" not in response.text
+    assert second.object_key not in response.text
+
+    paged = await client.get(
+        f"/api/v1/claims/{claim.id}/submissions",
+        params={"limit": 1, "offset": 1},
+        headers=_bearer(student_tokens),
+    )
+    assert paged.status_code == 200
+    assert paged.json()["total"] == 2
+    assert [item["version"] for item in paged.json()["items"]] == [1]
+
+    denied = await client.get(
+        f"/api/v1/claims/{claim.id}/submissions",
+        headers=_bearer(other_tokens),
+    )
+    assert denied.status_code == 403
+    assert _envelope(denied)["code"] == "PERMISSION_DENIED"
+
+    staff_denied = await client.get(
+        f"/api/v1/claims/{claim.id}/submissions",
+        headers=_bearer(owner_tokens),
+    )
+    assert staff_denied.status_code == 403
+    assert _envelope(staff_denied)["code"] == "PERMISSION_DENIED"
+
+    missing = await client.get(
+        f"/api/v1/claims/{uuid4()}/submissions",
+        headers=_bearer(student_tokens),
+    )
+    assert missing.status_code == 404
+    assert _envelope(missing)["code"] == "NOT_FOUND"

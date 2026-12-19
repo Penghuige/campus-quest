@@ -49,9 +49,11 @@ import {
   shouldAutoFillSchema,
   permissionLabels,
   reportStatusView,
+  reviewQueueStatusBadges,
   reviewStatusView,
   reviewTextReady,
   rewardLockView,
+  submissionSchemaSummary,
   taskEditable,
   taskFormFromTask,
   taskFormToBody,
@@ -596,22 +598,51 @@ describe("importPreviewView (spec §7.1 step 4)", () => {
 describe("review-queue copy", () => {
   test("claim/claim-lock wording never renders raw enums (design §9)", () => {
     assert.equal(reviewStatusView("PENDING_REVIEW").label, "待审核");
-    assert.equal(reviewStatusView("REVISION_REQUIRED").label, "已退回");
+    assert.equal(reviewStatusView("REVISION_REQUIRED").label, "待修改");
     assert.equal(reviewStatusView("NOVEL_CODE").label, "待处理");
     assert.equal(rewardLockView("PROVISIONAL").label, "已锁定（待确认）");
     assert.equal(rewardLockView("INVALIDATED").label, "已作废");
   });
 
-  test("locked tier line composes tier + points; nulls read 未锁定", () => {
+  test("locked tier line explains the percentage tier + points; nulls read 未锁定", () => {
     assert.equal(
-      lockedTierText({ reward_tier_locked: 1, locked_reward_points: 160 }),
-      "档位 T1 · 160 积分",
+      lockedTierText({ reward_tier_locked: 100, locked_reward_points: 160 }),
+      "100% 奖励档（原档位 T100） · 160 积分",
     );
     assert.equal(
       lockedTierText({ reward_tier_locked: null, locked_reward_points: null }),
       "未锁定",
     );
     assert.equal(versionText(2), "第 2 版");
+  });
+
+  test("queue status badges dedupe identical claim/review labels", () => {
+    // UNDER_REVIEW claim and PENDING_REVIEW both render 待审核 -> one badge.
+    assert.deepEqual(
+      reviewQueueStatusBadges({
+        claim_status: "UNDER_REVIEW",
+        review_status: "PENDING_REVIEW",
+      }),
+      [{ label: "待审核", tone: "info" }],
+    );
+    // Distinct labels both render.
+    assert.deepEqual(
+      reviewQueueStatusBadges({
+        claim_status: "REVISION_REQUIRED",
+        review_status: "APPROVED",
+      }),
+      [
+        { label: "待修改", tone: "warning" },
+        { label: "已通过", tone: "success" },
+      ],
+    );
+    assert.deepEqual(
+      reviewQueueStatusBadges({
+        claim_status: "REVISION_REQUIRED",
+        review_status: "REVISION_REQUIRED",
+      }),
+      [{ label: "待修改", tone: "warning" }],
+    );
   });
 
   test("the invalidate warning is prominent AND names the consequences", () => {
@@ -920,5 +951,49 @@ describe("the simplification batch (spec 2026-10-23: P1 optional schema + P2 one
     // The gate is the FIRST publish only — PAUSED resumes regardless.
     assert.equal(publishBlockedReason("PAUSED", 0), null);
     assert.equal(publishBlockedReason("PUBLISHED", 0), null);
+  });
+});
+
+
+describe("submission schema summary (readable detail view)", () => {
+  test("summarizes the canonical DSL: columns, selector, row bounds, extra columns", () => {
+    const summary = submissionSchemaSummary(
+      {
+        source_selector: { table_name: "records" },
+        min_rows: 1,
+        max_rows: 50,
+        allow_extra_columns: true,
+        required_columns: [
+          { name: "url", type: "string", unique: true },
+          { name: "title", type: "string" },
+        ],
+        optional_columns: [{ name: "note", type: "string", nullable: true }],
+      },
+      2,
+    );
+    assert.ok(summary !== null);
+    assert.equal(summary.versionText, "版本 v2");
+    assert.deepEqual(summary.required, [
+      { name: "url", type: "string", unique: true, nullable: false },
+      { name: "title", type: "string", unique: false, nullable: false },
+    ]);
+    assert.deepEqual(summary.optional, [
+      { name: "note", type: "string", unique: false, nullable: true },
+    ]);
+    assert.deepEqual(summary.selectors, ["数据表：records"]);
+    assert.equal(summary.rowRange, "1–50 行");
+    assert.equal(summary.allowExtraColumns, true);
+    assert.deepEqual(summary.unknownKeys, []);
+  });
+
+  test("unknown top-level keys (legacy shape) surface as other rules; null schema is null", () => {
+    const summary = submissionSchemaSummary(
+      { columns: ["platform", "keyword"] },
+      1,
+    );
+    assert.ok(summary !== null);
+    assert.equal(summary.versionText, "版本 v1");
+    assert.deepEqual(summary.unknownKeys, ["columns"]);
+    assert.equal(submissionSchemaSummary(null, 1), null);
   });
 });

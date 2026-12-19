@@ -239,6 +239,34 @@ class DownloadUrlResponse(BaseModel):
     expires_at: datetime
 
 
+class ClaimSubmissionResponse(BaseModel):
+    """One claim submission version in the owner's history list. No
+    ``object_key`` (spec §40); ``download_url`` is the authorized API
+    path that mints a short-lived presigned URL on demand."""
+
+    id: UUID
+    version: int
+    original_filename: str
+    declared_type: str
+    file_size: int
+    submitted_at: datetime
+    validation_status: str
+    review_status: str
+    review_note: str | None
+    reviewed_at: datetime | None
+    created_at: datetime
+    download_url: str
+
+
+class ClaimSubmissionListResponse(BaseModel):
+    """Offset-paginated claim submission version history, newest first."""
+
+    items: list[ClaimSubmissionResponse]
+    total: int
+    limit: int
+    offset: int
+
+
 class ReviewQueueItemResponse(BaseModel):
     """One review-queue row (spec §41/§28): the VALIDATED submission
     with the claim/task context the reviewer needs to judge it. The

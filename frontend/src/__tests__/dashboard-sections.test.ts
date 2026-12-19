@@ -190,9 +190,14 @@ describe("claims summary grouping", () => {
     deadline_at: "2026-09-20T20:00:00Z",
     grace_deadline_at: "2026-09-21T20:00:00Z",
     base_reward_points_snapshot: 200,
-    // QA #15/#12 amendments on MyClaimDto.
+    // QA #15/#12 amendments + UX sweep claim projection on MyClaimDto.
     latest_submission_id: null,
     allowed_file_types: ["CSV"],
+    revision_deadline_at: null,
+    reward_lock_status: "NONE",
+    reward_tier_locked: null,
+    locked_reward_points: null,
+    terminal_at: null,
   });
 
   test("active and revision claims split; terminal history drops out", () => {
@@ -261,7 +266,12 @@ describe("monthly rank snapshot", () => {
 });
 
 describe("nextActionView (the hero's 当前最重要; brief §9)", () => {
-  const claim = (status: string, deadline: string, id: string) => ({
+  const claim = (
+    status: string,
+    deadline: string,
+    id: string,
+    revisionDeadline: string | null = null,
+  ) => ({
     claim_id: id,
     task_id: `${id}-task`,
     task_title: `任务${id}`,
@@ -274,18 +284,24 @@ describe("nextActionView (the hero's 当前最重要; brief §9)", () => {
     base_reward_points_snapshot: 200,
     latest_submission_id: null,
     allowed_file_types: ["CSV"],
+    revision_deadline_at: revisionDeadline,
+    reward_lock_status: "NONE",
+    reward_tier_locked: null,
+    locked_reward_points: null,
+    terminal_at: null,
   });
 
   test("a teacher-returned revision outranks everything (someone waits on you)", () => {
     const view = nextActionView([
       claim("CLAIMED", "2026-09-20T18:00:00Z", "a"),
-      claim("REVISION_REQUIRED", "2026-09-21T18:00:00Z", "b"),
+      claim("REVISION_REQUIRED", "2026-09-21T18:00:00Z", "b", "2026-09-24T18:00:00Z"),
     ]);
     assert.equal(view?.kind, "revision");
     assert.equal(view?.claimId, "b");
-    // The revision card carries no countdown — the deadline text below
-    // the hero speaks for it.
+    // The active deadline stays null for a revision; the revision's own
+    // deadline (when served) rides its dedicated field.
     assert.equal(view?.deadlineAt, null);
+    assert.equal(view?.revisionDeadlineAt, "2026-09-24T18:00:00Z");
   });
 
   test("otherwise the EARLIEST ISO deadline among active claims wins", () => {
@@ -318,6 +334,11 @@ describe("withoutClaimedTasks (dashboard discovery dedup)", () => {
     base_reward_points_snapshot: 1,
     latest_submission_id: null,
     allowed_file_types: ["CSV"],
+    revision_deadline_at: null,
+    reward_lock_status: "NONE",
+    reward_tier_locked: null,
+    locked_reward_points: null,
+    terminal_at: null,
   });
 
   test("cards behind an OPEN or REVISION claim hide; terminal claims do not hide", () => {

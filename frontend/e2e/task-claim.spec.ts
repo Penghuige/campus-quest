@@ -64,6 +64,22 @@ test.describe("student task claim", () => {
     await expect(page.locator("input[name='assignment_id']")).toHaveCount(0);
     // The assigned platform/keyword panel is absent pre-allocation.
     await expect(page.locator(".claim-panel")).toHaveCount(0);
+    // Pre-claim submission requirements are visible without claiming.
+    const requirements = page.getByRole("region", { name: "提交要求" });
+    await expect(requirements).toBeVisible();
+    await expect(requirements.getByText("支持格式")).toBeVisible();
+  });
+
+  test("my tasks page lists owned claims and opens claim detail", async ({ page }) => {
+    await page.goto(`${BASE_URL}/claims`);
+    await expect(page.getByRole("heading", { name: "我的任务", exact: true })).toBeVisible();
+    const firstCard = page.locator(".claims-history-card").first();
+    await expect(firstCard).toBeVisible({ timeout: 15_000 });
+    const href = await firstCard.getAttribute("href");
+    expect(href).toMatch(/^\/claims\/[0-9a-f-]{36}$/);
+    await firstCard.click();
+    await page.waitForURL(/\/claims\/[0-9a-f-]{36}$/);
+    await expect(page.locator(".claim-panel")).toBeVisible();
   });
 
   test.describe("mobile 375x812", () => {
@@ -92,10 +108,13 @@ test.describe("student task claim", () => {
     // section must SETTLE first — rows or the honest empty state — or
     // the count races the data load and reads 0.
     await page.goto(`${BASE_URL}/`);
+    const boardCards = page.locator(
+      ".home-board .hero:not(.hero-loading), .home-board .claim-row",
+    );
     await expect(
-      page.locator(".home-board .claim-row").first().or(page.getByText("还没有进行中的项目")),
+      boardCards.first().or(page.getByText("还没有进行中的项目")),
     ).toBeVisible({ timeout: 15_000 });
-    const claimsBefore = await page.locator(".home-board .claim-row").count();
+    const claimsBefore = await boardCards.count();
 
     await page.goto(TASK_URL!);
 
@@ -115,11 +134,11 @@ test.describe("student task claim", () => {
     // grace note), so the pin targets the deadline line itself.
     await expect(panel.locator(".deadline-line")).toBeVisible();
 
-    // The dashboard's 我的任务 list carries EVERY claim — the hero's
-    // repeat included. A lone claim's list used to render the empty
-    // state (owner feedback 2026-10-23: "我领取的任务没显示").
+    // The dashboard board carries every open claim once — the primary
+    // hero plus any remaining claim tiles — so a new claim grows the
+    // board by exactly one card.
     await page.goto(`${BASE_URL}/`);
-    await expect(page.locator(".home-board .claim-row")).toHaveCount(claimsBefore + 1);
+    await expect(boardCards).toHaveCount(claimsBefore + 1);
   });
 
   test("a depleted task's detail says so up front — the CTA is disabled, not pressable-then-rejected (owner defect 2026-10-10)", async ({ page }) => {
@@ -249,7 +268,7 @@ test.describe("task card affordances (defect #5)", () => {
     // meta row keeps its numeric shape — the phrase rides the badge
     // exactly once per card.
     await expect(depleted.locator(".badge", { hasText: "已被领完" })).toBeVisible();
-    await expect(depleted.getByText("可领取 0 个")).toBeVisible();
+    await expect(depleted.getByText("剩余 0 个名额")).toBeVisible();
     // Browsable means the title link still navigates to the detail.
     const href = await depleted.locator(".task-card-title a").getAttribute("href");
     expect(href).toMatch(/^\/tasks\/[0-9a-f-]{36}$/);

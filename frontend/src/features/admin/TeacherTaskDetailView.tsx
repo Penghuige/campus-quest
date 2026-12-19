@@ -20,10 +20,16 @@ import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
 import { isApiError } from "@/lib/errors";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 import { formatFileSize } from "@/lib/api/submissions";
+import { formatDurationShort } from "@/lib/duration";
 import { rarityView } from "@/lib/tasks/display";
 
 import { getTeacherTask, type TaskTransitionDto, type TeacherTaskDto } from "./teacherApi";
-import { publishBlockedReason, taskEditable, taskStatusView } from "./teacherView";
+import {
+  publishBlockedReason,
+  submissionSchemaSummary,
+  taskEditable,
+  taskStatusView,
+} from "./teacherView";
 import { TaskLifecycleActions } from "./TaskLifecycleActions";
 import { EditTaskDialog } from "./EditTaskDialog";
 import { AssignmentImport } from "./AssignmentImport";
@@ -112,7 +118,7 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
         </p>
         <p>
           <Link className="link" href="/teacher/tasks">
-            返回项目管理
+            返回任务管理
           </Link>
         </p>
       </div>
@@ -138,7 +144,7 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head task-detail-head">
         <div>
           <h1 className="page-title">{task.title}</h1>
           <p className="task-detail-badges">
@@ -149,7 +155,7 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
             <span className="page-subtitle">创建于 {formatDeadlineDateTime(createdMs)}</span>
           </p>
         </div>
-        <div className="dialog-actions">
+        <div className="dialog-actions task-detail-actions">
           {taskEditable(task.status) ? (
             <Button
               variant="secondary"
@@ -170,7 +176,14 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
         </div>
       </div>
 
-      <section className="section" aria-label="任务配置">
+      <nav className="task-detail-nav" aria-label="页面分区">
+        <a href="#task-config">任务配置</a>
+        <a href="#task-operations">任务运营</a>
+        <a href="#task-collaborators">协作者管理</a>
+        <a href="#task-community">社区与举报</a>
+      </nav>
+
+      <section id="task-config" className="section" aria-label="任务配置">
         <div className="section-head">
           <h2 className="section-title">任务配置</h2>
         </div>
@@ -184,7 +197,11 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
             <dt className="fact-label">截止模式</dt>
             <dd className="fact-value">
               {task.deadline_mode === "RELATIVE"
-                ? `领取后计时（${task.duration_minutes ?? "—"} 分钟）`
+                ? `领取后计时（${
+                    task.duration_minutes !== null
+                      ? formatDurationMinutesLabel(task.duration_minutes)
+                      : "未设置"
+                  }）`
                 : task.fixed_deadline_at !== null
                   ? formatDeadlineDateTime(parseServerInstant(task.fixed_deadline_at))
                   : "固定截止（未设置）"}
@@ -192,11 +209,19 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
           </div>
           <div className="fact-row">
             <dt className="fact-label">领取截止</dt>
-            <dd className="fact-value">发布后 {task.claim_cutoff_minutes} 分钟</dd>
+            <dd className="fact-value">
+              {task.claim_cutoff_minutes === 0
+                ? "发布后立即截止"
+                : `发布后 ${formatDurationMinutesLabel(task.claim_cutoff_minutes)}`}
+            </dd>
           </div>
           <div className="fact-row">
             <dt className="fact-label">宽限期</dt>
-            <dd className="fact-value">{task.grace_period_minutes} 分钟</dd>
+            <dd className="fact-value">
+              {task.grace_period_minutes === 0
+                ? "无宽限期"
+                : formatDurationMinutesLabel(task.grace_period_minutes)}
+            </dd>
           </div>
           <div className="fact-row">
             <dt className="fact-label">允许文件类型</dt>
@@ -208,10 +233,15 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
           </div>
           <div className="fact-row">
             <dt className="fact-label">提交校验规则</dt>
-            <dd className="fact-value mono">
-              {task.submission_schema !== null
-                ? `v${task.submission_schema_version ?? "—"} ${JSON.stringify(task.submission_schema)}`
-                : "未配置（宽松校验）"}
+            <dd className="fact-value">
+              {task.submission_schema !== null ? (
+                <SubmissionSchemaBlock
+                  schema={task.submission_schema}
+                  version={task.submission_schema_version}
+                />
+              ) : (
+                "未配置（宽松校验）"
+              )}
             </dd>
           </div>
           {task.published_at !== null ? (
@@ -245,15 +275,103 @@ export function TeacherTaskDetailView({ taskId }: { taskId: string }) {
         />
       ) : null}
 
-      <TaskStatisticsPanel
-        taskId={task.id}
-        reloadSeed={statsSeed}
-        onTotalUnits={onTotalUnits}
-      />
-      <AssignmentImport taskId={task.id} onImported={onImported} />
-      <CollaboratorsPanel taskId={task.id} />
-      <CommunityModeration taskId={task.id} />
+      <div id="task-operations" className="task-detail-group">
+        <h2 className="section-title task-detail-group-title">任务运营</h2>
+        <TaskStatisticsPanel
+          taskId={task.id}
+          reloadSeed={statsSeed}
+          onTotalUnits={onTotalUnits}
+        />
+        <AssignmentImport taskId={task.id} onImported={onImported} />
+      </div>
+      <div id="task-collaborators" className="task-detail-group">
+        <CollaboratorsPanel taskId={task.id} />
+      </div>
+      <div id="task-community" className="task-detail-group">
+        <CommunityModeration taskId={task.id} />
+      </div>
     </>
+  );
+}
+
+function formatDurationMinutesLabel(minutes: number): string {
+  const text = formatDurationShort(minutes);
+  return text === "—" ? `${minutes} 分钟` : text;
+}
+
+function formatSchemaColumn(column: {
+  name: string;
+  type: string;
+  unique: boolean;
+  nullable: boolean;
+}): string {
+  const flags = [
+    column.unique ? "唯一约束" : null,
+    column.nullable ? "允许为空" : null,
+  ].filter((flag): flag is string => flag !== null);
+  return `${column.name}（${column.type}${flags.length > 0 ? `，${flags.join("，")}` : ""}）`;
+}
+
+function SubmissionSchemaBlock({
+  schema,
+  version,
+}: {
+  schema: Record<string, unknown>;
+  version: number | null;
+}) {
+  const summary = submissionSchemaSummary(schema, version);
+  if (summary === null) {
+    return null;
+  }
+  const noStructuredRules =
+    summary.required.length === 0 &&
+    summary.optional.length === 0 &&
+    summary.selectors.length === 0 &&
+    summary.rowRange === null &&
+    summary.allowExtraColumns === null &&
+    summary.unknownKeys.length === 0;
+  return (
+    <div className="schema-summary">
+      <p className="schema-summary-version">{summary.versionText}</p>
+      {summary.required.length > 0 ? (
+        <p>
+          <span className="schema-summary-label">必填列：</span>
+          {summary.required.map(formatSchemaColumn).join("、")}
+        </p>
+      ) : null}
+      {summary.optional.length > 0 ? (
+        <p>
+          <span className="schema-summary-label">选填列：</span>
+          {summary.optional.map(formatSchemaColumn).join("、")}
+        </p>
+      ) : null}
+      {summary.selectors.length > 0 ? (
+        <p>
+          <span className="schema-summary-label">来源选择：</span>
+          {summary.selectors.join("、")}
+        </p>
+      ) : null}
+      {summary.rowRange !== null ? (
+        <p>
+          <span className="schema-summary-label">行数限制：</span>
+          {summary.rowRange}
+        </p>
+      ) : null}
+      {summary.allowExtraColumns !== null ? (
+        <p>
+          <span className="schema-summary-label">额外列：</span>
+          {summary.allowExtraColumns ? "允许" : "不允许"}
+        </p>
+      ) : null}
+      {summary.unknownKeys.length > 0 ? (
+        <p>其他规则：{summary.unknownKeys.join("、")}</p>
+      ) : null}
+      {noStructuredRules ? <p>未声明具体列规则</p> : null}
+      <details className="schema-raw">
+        <summary>查看原始规则</summary>
+        <pre className="report-sample">{JSON.stringify(schema, null, 2)}</pre>
+      </details>
+    </div>
   );
 }
 

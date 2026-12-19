@@ -10,6 +10,7 @@
  *   is the sole authority — a claim attempt past the cutoff answers
  *   CLAIM_CUTOFF_REACHED regardless of what the card said.
  */
+import { formatDurationShort } from "@/lib/duration";
 import { countdownFrom, formatDeadlineSummary, parseServerInstant } from "@/lib/time";
 
 // --- rarity (design-system §4: restrained accent + always a text label) -------
@@ -60,7 +61,7 @@ export function ratingText(rating: {
 
 /** Availability COUNT text (§42); zero reads as depleted, never as a list. */
 export function availabilityText(count: number): string {
-  return count > 0 ? `可领取 ${count} 个` : "已被领完";
+  return count > 0 ? `剩余 ${count} 个名额` : "名额已领完";
 }
 
 /**
@@ -71,7 +72,7 @@ export function availabilityText(count: number): string {
  * keeps availabilityText's depleted phrasing.
  */
 export function cardAvailabilityMeta(count: number): string {
-  return `可领取 ${count} 个`;
+  return `剩余 ${count} 个名额`;
 }
 
 // --- deadline (spec §9.1/§9.2 modes; patterns §14 display format) -------------
@@ -110,7 +111,7 @@ export function deadlineView(
       modeLabel: "领取后计时",
       line:
         minutes !== null && minutes > 0
-          ? `领取后 ${minutes} 分钟内提交`
+          ? `领取后 ${formatDurationShort(minutes)}内提交`
           : "领取后限时提交",
       urgency: "none",
     };
@@ -145,7 +146,7 @@ const CLAIM_STATUS_VIEWS: Record<string, ClaimStatusView> = {
   CLAIMED: { label: "待提交", tone: "info" },
   VALIDATING: { label: "校验中", tone: "info" },
   UNDER_REVIEW: { label: "待审核", tone: "info" },
-  REVISION_REQUIRED: { label: "需修改", tone: "warning" },
+  REVISION_REQUIRED: { label: "待修改", tone: "warning" },
   COMPLETED: { label: "已完成", tone: "success" },
   ABANDONED: { label: "已放弃", tone: "muted" },
   EXPIRED: { label: "已过期", tone: "muted" },
@@ -154,6 +155,28 @@ const CLAIM_STATUS_VIEWS: Record<string, ClaimStatusView> = {
 /** Status wording + tone; unknown statuses (drift) degrade to a neutral view. */
 export function claimStatusView(status: string): ClaimStatusView {
   return CLAIM_STATUS_VIEWS[status] ?? { label: "进行中", tone: "info" };
+}
+
+/**
+ * One action label per claim status so hero, board and detail pages
+ * speak the same vocabulary (review finding: UNDER_REVIEW previously
+ * showed "继续提交" and revision used two different labels).
+ */
+export function claimActionLabel(status: string): string {
+  switch (status) {
+    case "CLAIMED":
+      return "继续提交";
+    case "REVISION_REQUIRED":
+      return "去修改提交";
+    case "COMPLETED":
+    case "ABANDONED":
+    case "EXPIRED":
+      return "查看详情";
+    case "VALIDATING":
+    case "UNDER_REVIEW":
+    default:
+      return "查看进度";
+  }
 }
 
 /** Statuses still occupying one active slot (backend active set, §8.2). */

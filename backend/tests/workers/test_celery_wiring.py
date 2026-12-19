@@ -23,8 +23,9 @@ from celery import Celery
 from celery.result import EagerResult
 
 from app.core.config import Settings
+from app.core.worker_health import BEAT_HEARTBEAT_INTERVAL_SECONDS
 from app.workers.celery_app import create_celery_app
-from app.workers.jobs.health import health_job, run_health_check
+from app.workers.jobs.health import beat_heartbeat_job, health_job, run_health_check
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -70,6 +71,27 @@ def celery_app(monkeypatch: pytest.MonkeyPatch) -> Celery:
 def test_worker_health_job_runs_once(celery_app):
     result = health_job.delay("req-123").get(timeout=5)
     assert result == {"ok": True, "request_id": "req-123"}
+
+
+def test_beat_heartbeat_job_records_heartbeat(
+    celery_app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core import worker_health
+
+    captured: dict[str, object] = {}
+
+    def fake_record(*, now, redis_url: str):
+        captured["now"] = now
+        captured["redis_url"] = redis_url
+        return now
+
+    monkeypatch.setattr(worker_health, "record_beat_heartbeat", fake_record)
+    result = beat_heartbeat_job.delay("beat.workers.beat_heartbeat").get(timeout=5)
+    assert result["ok"] is True
+    assert result["request_id"] == "beat.workers.beat_heartbeat"
+    assert result["recorded_at"]
+    assert captured["redis_url"] == worker_health.get_settings().redis_url
+    assert captured["now"] is not None
 
 
 def test_request_id_is_threaded_through_not_rederived(celery_app) -> None:
@@ -163,7 +185,7 @@ def test_worker_cli_style_load_registers_health_job(
     # worker startup.
     assert (
         completed.stdout.strip().splitlines()[-1]
-        == "TASKS=workers.cleanup_expired_files,"
+        == "TASKS=workers.beat_heartbeat,workers.cleanup_expired_files,"
         "workers.dispatch_due_notifications,workers.expire_claim,"
         "workers.expire_claims_scan,workers.health_job,"
         "workers.project_ranking_update,workers.rebuild_all_rankings,"
@@ -187,6 +209,7 @@ def test_beat_schedule_covers_every_planned_scan(
     app = create_celery_app(settings)
     schedule = app.conf.beat_schedule
     expected = {
+        "workers.beat_heartbeat": BEAT_HEARTBEAT_INTERVAL_SECONDS,
         "workers.schedule_recruitments": settings.recruitment_scan_interval_seconds,
         "workers.cleanup_expired_files": settings.file_cleanup_scan_interval_seconds,
         "workers.dispatch_due_notifications": (

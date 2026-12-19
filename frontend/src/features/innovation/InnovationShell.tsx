@@ -20,7 +20,7 @@
  * islands.
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { SectionError } from "@/components/ui/sectionStates";
 import { BottomNav } from "@/components/shell/BottomNav";
@@ -30,29 +30,31 @@ import { ShellBackdrop } from "@/components/shell/ShellBackdrop";
 import { SwitchAccountButton } from "@/components/shell/SwitchAccountButton";
 import { WorkspaceFolderTabs } from "@/components/shell/WorkspaceFolderTabs";
 import { PRIMARY_NAV } from "@/components/shell/primaryNav";
-import { FolderIcon, ReviewIcon, SlotsIcon, TrophyIcon, UserIcon } from "@/components/shell/navIcons";
 import { nicknameInitial } from "@/components/shell/nicknameInitial";
 import { NotificationBell } from "@/components/shell/NotificationBell";
 import { useSession } from "@/lib/session";
 import { getAuthEpoch } from "@/lib/accessToken";
 
-/* The innovation navigation contract: five live destinations (batch 2
- * opened 项目库, batch 3 校内成果, batch 4 正在招募, and the 导师库 demo
- * joins them). */
-const INNOVATION_NAV = [
-  { href: "/innovation/talents", label: "人才库", icon: <SlotsIcon width="20" height="20" strokeWidth="1.8" /> },
-  { href: "/innovation/mentors", label: "导师库", icon: <UserIcon width="20" height="20" strokeWidth="1.8" /> },
-  { href: "/innovation/projects", label: "项目库", icon: <FolderIcon /> },
-  { href: "/innovation/achievements", label: "校内成果", icon: <TrophyIcon /> },
-  { href: "/innovation/recruitments", label: "正在招募", icon: <ReviewIcon /> },
-] as const;
+import { INNOVATION_SECTIONS } from "./InnovationNavigation";
+import { WorkspaceExitLink } from "./WorkspaceExitLink";
+
+/* The innovation navigation contract: the same five destinations the hub
+ * directory exposes, in the same order. */
+const INNOVATION_NAV = INNOVATION_SECTIONS.map(({ href, label, icon }) => ({
+  href,
+  label,
+  icon,
+}));
 
 export function InnovationShell({ children }: { children: ReactNode }) {
   const { state, refresh } = useSession();
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
   // The group rides the homepage poster theme, but `.home-poster` only mounts
   // once the session answers. Flag the pre-resolve frames so they paint the
   // same paper/mint chrome instead of flashing the retired blue tabbar.
   const posterWait = state.status === "loading" || state.status === "error";
+  const activeIdentity =
+    state.status === "authenticated" && state.me.status === "ACTIVE";
 
   return (
     <div className="app-shell" data-shell="campus-innovation">
@@ -82,10 +84,31 @@ export function InnovationShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        {/* Owner 2026-11-28: entering 创新创业 keeps the first-level
-         * strip in place; the four sections are the page's vertical
-         * sub-navigation inside the white area. */}
+        {/* Entering 创新创业 keeps the shared first-level strip in place;
+         * the hub directory and narrow bottom bar list the same five
+         * section destinations. */}
         <WorkspaceFolderTabs items={PRIMARY_NAV} label="主导航" />
+        {/* Narrow band: the top strip is hidden, so keep an explicit
+         * workspace exit beside the five-section bottom bar. Desktop
+         * already has 首页 in the shared strip. */}
+        {state.status === "authenticated" ? (
+          <nav className="innovation-mobile-bar" aria-label="返回工作台">
+            <WorkspaceExitLink className="innovation-mobile-exit" />
+          </nav>
+        ) : null}
+        {activeIdentity && !noticeDismissed ? (
+          <aside className="innovation-demo-notice" aria-label="演示阶段说明">
+            <p>演示阶段：使用预置账号，部分演示资料为模拟内容；学校统一身份认证尚未接入。</p>
+            <button
+              type="button"
+              className="innovation-demo-dismiss"
+              aria-label="关闭演示阶段说明"
+              onClick={() => setNoticeDismissed(true)}
+            >
+              关闭
+            </button>
+          </aside>
+        ) : null}
         <main className="app-main" aria-busy={state.status === "loading" ? "true" : undefined}>
           {state.status === "loading" ? (
             <div role="status" aria-label="正在读取校内身份">
@@ -109,12 +132,12 @@ export function InnovationShell({ children }: { children: ReactNode }) {
         </main>
       </div>
       {/* Narrow band: the folder-tab strip is hidden below 40rem, so the
-       * four section entries ride the shared bottom bar there with the
+       * five section entries ride the shared bottom bar there with the
        * homepage bar's exact chrome (owner 2026-11-27). Desktop keeps
        * the strip; the bar never renders. */}
       <BottomNav
         items={INNOVATION_NAV}
-        label="双创板块"
+        label="双创板块导航"
       />
     </div>
   );

@@ -18,7 +18,7 @@ export default function AdminSystemPage() {
       <div className="page-head">
         <h1 className="page-title">系统设置</h1>
         <p className="page-subtitle">
-          平台设置键（含版本号）、通知模板、投递失败查询与具名状态修复
+          分组设置键（含版本号）、通知模板列表管理、投递失败查询与具名状态修复
         </p>
       </div>
       <SystemAdmin />

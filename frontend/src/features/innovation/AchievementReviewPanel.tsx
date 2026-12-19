@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { FilePicker } from "@/components/ui/file-picker";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
 import { useSection } from "@/lib/useSection";
 import { getAuthEpoch } from "@/lib/accessToken";
@@ -37,6 +38,7 @@ function QualifiedReviewPanel({ projectId, record, dirty, saving, onLocked }: { 
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<Action | null>(null);
   const [uncertain, setUncertain] = useState(false);
+  const [uploadResetKey, setUploadResetKey] = useState(0);
   useLayoutEffect(() => {
     if (!busy && retryOpener.current) {
       restoreReviewFocus(retryOpener.current, retryFocusRef.current ?? focusRef.current, getAuthEpoch());
@@ -85,7 +87,8 @@ function QualifiedReviewPanel({ projectId, record, dirty, saving, onLocked }: { 
     });
   }
   async function pick(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]; event.target.value = "";
+    const file = event.target.files?.[0];
+    setUploadResetKey((key) => key + 1);
     if (!file) return;
     const validation = evidenceFileError(file); if (validation) { setError(validation); return; }
     upload.current = { file, requestId: crypto.randomUUID() }; await sendFile();
@@ -108,7 +111,7 @@ function QualifiedReviewPanel({ projectId, record, dirty, saving, onLocked }: { 
       {state.data.workflow.first_review_state === "APPROVED" ? <><Link className="section-link" href={`/innovation/achievements/${record.id}`}>查看校内公开版本</Link><p className="field-hint">保存草稿不会更新公开版本。更新须重新核实；待审、退回或撤回期间保留旧通过版本，新版通过后才替换。</p></> : <p className="field-hint">提交会冻结已保存的项目概况、成果内容、负责人资料与所选证明。请先补齐资料，核对后再提交。</p>}
       <h4 className="field-label">私密证明材料</h4>
       <p className="field-hint" id="evidence-upload-hint">PDF、PNG 或 JPEG；单份最多 10 MiB，每次提交选择 1～5 份。仅本人及领取该审核单的运营可下载。文件检查通过不代表人工核实通过。</p>
-      {!pendingReview ? <div className="field"><label className="field-label" htmlFor="evidence-file">上传证明材料</label><input className="input" id="evidence-file" type="file" accept="application/pdf,image/png,image/jpeg" aria-describedby="evidence-upload-hint" disabled={disabled || retryUpload} onChange={(event) => void pick(event)} /></div> : <p className="field-hint">待审期间材料不可变更；如需修改，请先撤回。</p>}
+      {!pendingReview ? <div className="field"><FilePicker id="evidence-file" accept="application/pdf,image/png,image/jpeg" disabled={disabled || retryUpload} buttonText="上传证明材料" emptyText="未选择文件" resetKey={uploadResetKey} describedBy="evidence-upload-hint" onChange={(event) => void pick(event)} /></div> : <p className="field-hint">待审期间材料不可变更；如需修改，请先撤回。</p>}
       {retryUpload ? <><div className="ie-draft-actions"><Button variant="secondary" disabled={disabled} onClick={() => void sendFile()}>重试原文件上传与检查</Button><Button variant="ghost" disabled={disabled} onClick={() => { upload.current = null; setRetryUpload(false); setError(""); setMessage("已放弃本次本地重试，可以重新选择文件。这不会删除已有上传记录。"); }}>放弃本次上传重试</Button></div><p className="field-hint">重试沿用原文件。放弃重试后可以重新选择文件；不用的未引用材料请在下方列表中移除。</p></> : null}
       {state.data.evidence.length ? <ul className="ie-draft-list">{state.data.evidence.map((proof, index) => <li className="ie-draft-row" key={proof.id}>
         <div className="ie-draft-copy"><label className="field-label"><input type="checkbox" checked={selected.includes(proof.id)} disabled={disabled || pendingReview || proof.state !== "READY"} onChange={(event) => setSelected(event.target.checked ? [...selected, proof.id] : selected.filter((id) => id !== proof.id))} /> 选择证明 {index + 1}</label><p className="field-hint">{proof.content_type === "application/pdf" ? "PDF" : proof.content_type === "image/png" ? "PNG" : "JPEG"} · {Math.ceil(proof.size / 1024)} KiB · {evidenceStatusText(proof.state)}</p>{proof.failure_code ? <p className="field-error">未获准使用；可移除此意向后上传合规文件，或重试临时失败的检查。</p> : null}</div>

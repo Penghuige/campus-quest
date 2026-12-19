@@ -161,12 +161,10 @@ export interface NextActionView {
   taskTitle: string;
   /** The backend status — feeds the mini progress rail (claimStepView). */
   status: string;
-  /**
-   * The active claim's server deadline (ISO). Revision claims carry no
-   * deadline in the /me/claims DTO yet — null there (the copy explains
-   * the state instead).
-   */
+  /** The active claim's server deadline (ISO); null for revisions. */
   deadlineAt: string | null;
+  /** The teacher-returned claim's revision deadline when the server provides it. */
+  revisionDeadlineAt: string | null;
 }
 
 /**
@@ -186,6 +184,7 @@ export function nextActionView(claims: MyClaimDto[]): NextActionView | null {
       taskTitle: first.task_title,
       status: first.status,
       deadlineAt: null,
+      revisionDeadlineAt: first.revision_deadline_at ?? null,
     };
   }
   const withDeadline = active
@@ -203,6 +202,7 @@ export function nextActionView(claims: MyClaimDto[]): NextActionView | null {
     taskTitle: pick.task_title,
     status: pick.status,
     deadlineAt: pick.deadline_at ?? null,
+    revisionDeadlineAt: null,
   };
 }
 

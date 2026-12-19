@@ -61,7 +61,7 @@ const EVENT_VIEWS: Readonly<Record<string, NotificationEventView>> = {
     category: "deadline",
   },
   REVISION_REQUIRED: {
-    label: "需修改",
+    label: "待修改",
     glyph: "✏️",
     tone: "warning",
     category: "review",
@@ -123,6 +123,40 @@ export function recruitmentNotificationLink(eventType: string, body: string): st
   return /(?:^|\s)(\/profile\/project-drafts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/recruitments)(?=\s|$)/i.exec(body)?.[1] ?? null;
 }
 
+
+/**
+ * Internal validation/status codes occasionally ride notification copy
+ * generated from reports; never show raw enum tokens to students.
+ */
+const NOTIFICATION_CODE_LABELS: Record<string, string> = {
+  DUPLICATE_VALUE: "重复值",
+  MISSING_REQUIRED_COLUMN: "缺少必需列",
+  EXTRA_COLUMN: "多余列",
+  TYPE_ERROR: "列类型不匹配",
+  NULL_VIOLATION: "必填单元格为空",
+  NULL_RATIO_EXCEEDED: "空值比例过高",
+  ROW_SHAPE_MISMATCH: "行结构与表头不一致",
+  NO_DATA_ROWS: "没有数据行",
+  EMPTY_FILE: "文件为空",
+  MALFORMED_CSV: "CSV 格式错误",
+  MALFORMED_XLSX: "Excel 文件无法解析",
+  MALFORMED_SQLITE: "SQLite 文件无法解析",
+  FILE_CORRUPT: "文件完整性未通过",
+  FILE_TYPE_NOT_ALLOWED: "文件类型不允许",
+  VALIDATION_FAILED: "校验未通过",
+  VALIDATED: "校验通过",
+  UNDER_REVIEW: "待审核",
+  REVISION_REQUIRED: "待修改",
+  COMPLETED: "已完成",
+};
+
+export function humanizeNotificationText(text: string): string {
+  return text.replace(/\b[A-Z][A-Z0-9_]{3,}\b/g, (token) => {
+    const label = NOTIFICATION_CODE_LABELS[token];
+    return label ?? token;
+  });
+}
+
 // --- filter tabs (patterns §4: the filter rides the URL) ---------------------------
 
 export type InboxFilterKey = "all" | "unread";
@@ -179,8 +213,8 @@ export function inboxItemView(
     glyph: event.glyph,
     tone: event.tone,
     category: event.category,
-    title: item.title,
-    body: item.body,
+    title: humanizeNotificationText(item.title),
+    body: humanizeNotificationText(item.body),
     isRead: item.read_at !== null,
     createdAtMs: parseInstant(item.created_at),
   };

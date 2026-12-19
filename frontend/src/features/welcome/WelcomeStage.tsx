@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { assetPath } from "@/lib/assetPath";
-import { enterOverview } from "@/lib/pageHandoff";
+import { enterLogin, enterOverview } from "@/lib/pageHandoff";
 
 import { IntroScene } from "./IntroScene";
 import { SealScene } from "./SealScene";
@@ -141,19 +141,25 @@ export function WelcomeStage() {
       }
       setPhase("idle");
       setBusy(false);
-      if (next !== "seal") {
-        document
-          .querySelector<HTMLElement>(next === "hero" ? "#hero .scene-next" : "#paperLayer .scene-next")
-          ?.focus({ preventScroll: true });
-      }
+      document
+        .querySelector<HTMLElement>(
+          next === "hero"
+            ? "#hero .scene-next"
+            : next === "intro"
+              ? "#paperLayer .scene-next"
+              : ".seal-fallback",
+        )
+        ?.focus({ preventScroll: true });
     },
     [reduced, setPhase, show, startSeal, startTrail],
   );
 
-  // The landing now hands over to the poster overview (owner 2026-12-06),
-  // which is where the real login entry lives; the cover keeps the paper
-  // ground across the document swap.
+  // The landing hands over to the poster overview (owner 2026-12-06) for the
+  // preview tour; the cover keeps the paper ground across the document swap.
   const enter = useCallback(() => void enterOverview(), []);
+  // A direct login/register path stays one click away on every scene — the
+  // cinematic journey is optional, never the only route in.
+  const enterLoginNow = useCallback(() => void enterLogin(), []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -174,6 +180,26 @@ export function WelcomeStage() {
 
   return (
     <main className="welcome-landing">
+      <nav className="welcome-quick-nav" aria-label="快捷入口">
+        <button type="button" className="welcome-entry" onClick={enter}>
+          预览平台
+          <svg
+            viewBox="0 0 28 10"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={ARROW_PATH} />
+          </svg>
+        </button>
+        <button type="button" className="welcome-quick-login" onClick={enterLoginNow}>
+          登录 / 注册
+        </button>
+      </nav>
+
       <section
         id="hero"
         className="welcome-stage welcome-hero"
@@ -209,21 +235,6 @@ export function WelcomeStage() {
 
         <h1 className="welcome-title">智汇华师</h1>
 
-        <button type="button" className="welcome-entry" onClick={enter}>
-          直接进入
-          <svg
-            viewBox="0 0 28 10"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d={ARROW_PATH} />
-          </svg>
-        </button>
-
         <button
           type="button"
           className="scene-next"
@@ -246,7 +257,7 @@ export function WelcomeStage() {
         </button>
 
         <p className="welcome-cursor-hint" aria-hidden="true">
-          Move your cursor
+          移动光标，水墨随之流动
         </p>
       </section>
 
@@ -259,6 +270,12 @@ export function WelcomeStage() {
       />
 
       <SealScene active={scene === "seal"} onEnter={enter} />
+
+      {scene === "seal" ? (
+        <button type="button" className="seal-fallback" onClick={enterLoginNow}>
+          直接进入登录
+        </button>
+      ) : null}
 
       <div id="scroll-space" aria-hidden="true" hidden={scene !== "seal"} />
       <div id="scene-shade" ref={shadeRef} aria-hidden="true" />

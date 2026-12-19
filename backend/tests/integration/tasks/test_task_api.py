@@ -157,6 +157,11 @@ _CLAIM_FIELDS = {
     "deadline_at",
     "grace_deadline_at",
     "base_reward_points_snapshot",
+    "revision_deadline_at",
+    "reward_lock_status",
+    "reward_tier_locked",
+    "locked_reward_points",
+    "terminal_at",
 }
 
 
@@ -789,6 +794,11 @@ async def test_teacher_creates_publishes_imports_student_claims_and_abandons(
     assert claim["claimed_at"]
     assert claim["deadline_at"]
     assert claim["grace_deadline_at"]
+    assert claim["revision_deadline_at"] is None
+    assert claim["reward_lock_status"] == "NONE"
+    assert claim["reward_tier_locked"] is None
+    assert claim["locked_reward_points"] is None
+    assert claim["terminal_at"] is None
     others = [keyword for keyword in keywords if keyword != claim["keyword"]]
     for keyword in others:
         assert keyword not in claimed.text
@@ -1584,3 +1594,216 @@ async def test_resume_from_paused_skips_the_unit_gate(
         f"/api/v1/teacher/tasks/{task_id_raw}/resume", headers=_bearer(tokens)
     )
     assert resumed.status_code == 200, resumed.text
+
+
+# --- pre-claim submission requirements + collaborator directory ----------------------
+
+
+@pytest.mark.integration
+async def test_public_task_detail_exposes_safe_submission_requirements(
+    db_session: AsyncSession, client: httpx.AsyncClient, api_clock: FrozenClock
+) -> None:
+    """The public detail carries the upload gate and a safe structured
+    projection of the schema columns (no raw submission_schema JSON).
+    Legacy/malformed and document schemas degrade to empty column lists
+    instead of failing the read."""
+    owner, _ = await _seed_management_teacher(
+        db_session, api_clock, username="schema-owner@pku.edu.cn"
+    )
+    student = await _seed_user(db_session, username="20250091001", role=Role.STUDENT)
+    tokens = await _session_tokens(db_session, api_clock, student)
+    schema = {
+        "required_columns": [
+            {"name": "url", "type": "string", "unique": True},
+            {
+                "name": "title",
+                "type": "string",
+                "nullable": True,
+                "max_null_ratio": 0.1,
+            },
+        ],
+        "optional_columns": [{"name": "publish_time", "type": "datetime"}],
+    }
+    task = _seed_task(
+        owner.id,
+        title="带结构化校验要求的任务",
+        allowed_file_types=["CSV", "XLSX"],
+        max_file_size_bytes=12345,
+        submission_schema=schema,
+        submission_schema_version=3,
+    )
+    db_session.add(task)
+    await db_session.flush()
+    db_session.add(_seed_assignment(task.id, "schema-unit"))
+    await db_session.flush()
+
+    response = await client.get(f"/api/v1/tasks/{task.id}", headers=_bearer(tokens))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["allowed_file_types"] == ["CSV", "XLSX"]
+    assert body["max_file_size_bytes"] == 12345
+    assert body["submission_schema_version"] == 3
+    assert body["required_columns"] == [
+        {
+            "name": "url",
+            "type": "string",
+            "nullable": False,
+            "unique": True,
+            "max_null_ratio": None,
+        },
+        {
+            "name": "title",
+            "type": "string",
+            "nullable": True,
+            "unique": False,
+            "max_null_ratio": 0.1,
+        },
+    ]
+    assert body["optional_columns"] == [
+        {
+            "name": "publish_time",
+            "type": "datetime",
+            "nullable": False,
+            "unique": False,
+            "max_null_ratio": None,
+        }
+    ]
+    assert "submission_schema" not in body
+
+    legacy = _seed_task(
+        owner.id,
+        title="旧格式校验任务",
+        allowed_file_types=["PDF"],
+        max_file_size_bytes=2048,
+        submission_schema={"columns": ["title"]},
+        submission_schema_version=None,
+    )
+    document = _seed_task(
+        owner.id,
+        title="文档任务",
+        allowed_file_types=["DOCX", "PDF"],
+        max_file_size_bytes=4096,
+        submission_schema=None,
+        submission_schema_version=None,
+    )
+    db_session.add_all([legacy, document])
+    await db_session.flush()
+    for row, expected_types in ((legacy, ["PDF"]), (document, ["DOCX", "PDF"])):
+        db_session.add(_seed_assignment(row.id, f"unit-{row.id.hex[:6]}"))
+        await db_session.flush()
+        detail = await client.get(f"/api/v1/tasks/{row.id}", headers=_bearer(tokens))
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["allowed_file_types"] == expected_types
+        assert detail.json()["required_columns"] == []
+        assert detail.json()["optional_columns"] == []
+
+
+@pytest.mark.integration
+async def test_collaborator_candidates_searches_active_teachers_only(
+    db_session: AsyncSession, client: httpx.AsyncClient, api_clock: FrozenClock
+) -> None:
+    """Teachers/Admins can search the bounded active-teacher directory for
+    the collaborator picker; students are refused; suspended accounts and
+    students never appear; LIKE wildcards in q are matched literally; the
+    response carries id/nickname/username only (no email/phone)."""
+    teacher, teacher_tokens = await _seed_management_teacher(
+        db_session, api_clock, username="picker-teacher@pku.edu.cn"
+    )
+    student = await _seed_user(db_session, username="20250092001", role=Role.STUDENT)
+    student_tokens = await _session_tokens(db_session, api_clock, student)
+
+    prefix = "candidatecap"
+    active_one = User(
+        username=f"{prefix}-01",
+        password_hash=hash_password(_PASSWORD),
+        nickname="候选甲老师",
+        email_normalized=f"{prefix}-mail-01@pku.edu.cn",
+        role=Role.TEACHER.value,
+        status=UserStatus.ACTIVE.value,
+    )
+    active_two = User(
+        username=f"{prefix}-02",
+        password_hash=hash_password(_PASSWORD),
+        nickname="候选乙老师",
+        email_normalized=f"{prefix}-mail-02@pku.edu.cn",
+        role=Role.TEACHER.value,
+        status=UserStatus.ACTIVE.value,
+    )
+    suspended = User(
+        username=f"{prefix}-03",
+        password_hash=hash_password(_PASSWORD),
+        nickname="停用老师",
+        role=Role.TEACHER.value,
+        status=UserStatus.SUSPENDED.value,
+    )
+    student_match = User(
+        username=f"{prefix}-student",
+        password_hash=hash_password(_PASSWORD),
+        nickname="候选学生",
+        role=Role.STUDENT.value,
+        status=UserStatus.ACTIVE.value,
+    )
+    db_session.add_all([active_one, active_two, suspended, student_match])
+    await db_session.flush()
+
+    found = await client.get(
+        "/api/v1/teacher/collaborator-candidates",
+        params={"q": f"{prefix}-0"},
+        headers=_bearer(teacher_tokens),
+    )
+    assert found.status_code == 200, found.text
+    items = found.json()["items"]
+    assert {item["username"] for item in items} == {
+        f"{prefix}-01",
+        f"{prefix}-02",
+    }
+    for item in items:
+        assert set(item) == {"id", "nickname", "username"}
+        assert "email" not in item and "phone" not in item
+    assert f"{prefix}-mail" not in found.text
+
+    by_email = await client.get(
+        "/api/v1/teacher/collaborator-candidates",
+        params={"q": f"{prefix}-mail-01"},
+        headers=_bearer(teacher_tokens),
+    )
+    assert by_email.status_code == 200
+    assert [item["username"] for item in by_email.json()["items"]] == [f"{prefix}-01"]
+
+    literal_wildcard = await client.get(
+        "/api/v1/teacher/collaborator-candidates",
+        params={"q": f"{prefix}-%"},
+        headers=_bearer(teacher_tokens),
+    )
+    assert literal_wildcard.status_code == 200
+    assert literal_wildcard.json()["items"] == []
+
+    denied = await client.get(
+        "/api/v1/teacher/collaborator-candidates",
+        headers=_bearer(student_tokens),
+    )
+    assert denied.status_code == 403
+    assert _envelope(denied)["code"] == "PERMISSION_DENIED"
+
+    anonymous = await client.get("/api/v1/teacher/collaborator-candidates")
+    assert anonymous.status_code == 401
+
+    # Bounded to 20 even when more active teachers match.
+    for index in range(4, 26):
+        db_session.add(
+            User(
+                username=f"{prefix}-{index:02d}",
+                password_hash=hash_password(_PASSWORD),
+                nickname=f"候选{index}老师",
+                role=Role.TEACHER.value,
+                status=UserStatus.ACTIVE.value,
+            )
+        )
+    await db_session.flush()
+    capped = await client.get(
+        "/api/v1/teacher/collaborator-candidates",
+        params={"q": prefix},
+        headers=_bearer(teacher_tokens),
+    )
+    assert capped.status_code == 200
+    assert len(capped.json()["items"]) == 20

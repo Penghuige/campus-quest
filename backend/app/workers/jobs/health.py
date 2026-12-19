@@ -56,3 +56,32 @@ def health_job(self: Any, request_id: str) -> dict[str, Any]:
         extra={"request_id": request_id, "job_id": job_id, "ok": result["ok"]},
     )
     return result
+
+
+@shared_task(bind=True, name="workers.beat_heartbeat")
+def beat_heartbeat_job(self: Any, request_id: str) -> dict[str, Any]:
+    """Scheduled heartbeat proving Celery Beat is alive.
+
+    Beat invokes this on the configured cadence; the task writes the
+    current instant to Redis (``app.core.worker_health.BEAT_HEARTBEAT_KEY``)
+    so ``GET /health/workers`` can distinguish "beat never ran / stopped"
+    from "worker responds". Imports stay inside the function (the
+    lazy-construction contract: importing this module requires no env).
+    """
+    from app.core.clock import SystemClock
+    from app.core.config import get_settings
+    from app.core.worker_health import record_beat_heartbeat
+
+    job_id = self.request.id
+    now = SystemClock().now()
+    record_beat_heartbeat(now=now, redis_url=get_settings().redis_url)
+    result: dict[str, Any] = {
+        "ok": True,
+        "request_id": request_id,
+        "recorded_at": now.isoformat(),
+    }
+    logger.info(
+        "beat_heartbeat.end",
+        extra={"request_id": request_id, "job_id": job_id, "ok": True},
+    )
+    return result

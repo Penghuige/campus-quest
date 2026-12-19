@@ -21,8 +21,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { ApiError } from "../lib/errors";
+import { submissionReviewStatusView, validationStatusView } from "../lib/userLabels";
 
-import type { RewardCatalogueDto } from "../lib/api/admin";
+import type { AdminRewardItemDto } from "../lib/api/admin";
 import {
   accountActions,
   adminReasonReady,
@@ -43,6 +44,11 @@ import {
   userStatusView,
   EMPTY_REWARD_FORM,
   rewardFormFromCatalogue,
+  auditActionLabel,
+  auditTargetHref,
+  auditTargetTypeLabel,
+  isReadOnlyAuditAction,
+  SETTING_GROUPS,
   type RewardFormValues,
 } from "../features/admin/adminView";
 
@@ -102,7 +108,11 @@ describe("account directory affordances (spec §5.7)", () => {
     assert.deepEqual(userStatusView("SUSPENDED"), { label: "已停用", tone: "warning" });
     assert.deepEqual(userStatusView("BANNED"), { label: "已封禁", tone: "danger" });
     assert.deepEqual(userStatusView("PENDING_PHONE"), { label: "待验证", tone: "muted" });
+    assert.match(userStatusView("PENDING_APPROVAL").label, /历史/);
     assert.deepEqual(userStatusView("WEIRD"), { label: "未知状态", tone: "muted" });
+    assert.equal(validationStatusView("VALIDATED").label, "校验通过");
+    assert.equal(submissionReviewStatusView("REVISION_REQUIRED").label, "待修改");
+    assert.equal(submissionReviewStatusView("APPROVED").label, "已通过");
   });
 
   test("role labels cover the closed set", () => {
@@ -202,6 +212,16 @@ describe("settings stored-form parsers (backend system/service.py canonical form
     );
   });
 
+  test("each setting carries a known group and a distinct contextual save label", () => {
+    const groupTitles = SETTING_GROUPS.map((group) => group.title);
+    const labels = SETTING_KEY_VIEWS.map((view) => view.saveLabel);
+    for (const view of SETTING_KEY_VIEWS) {
+      assert.ok(groupTitles.includes(view.group), `${view.key} group`);
+      assert.notEqual(view.saveLabel, "保存修改");
+    }
+    assert.equal(new Set(labels).size, labels.length);
+  });
+
   test("the confirm diff shows old -> new", () => {
     assert.equal(settingDiffText("old", "new"), "“old” → “new”");
     assert.match(settingDiffText(null, "new"), /未设置/);
@@ -209,7 +229,7 @@ describe("settings stored-form parsers (backend system/service.py canonical form
 });
 
 describe("reward catalogue form bodies (presence-based edit contract)", () => {
-  const row: RewardCatalogueDto = {
+  const row: AdminRewardItemDto = {
     id: "r1",
     name: "文创礼包",
     description: "含贴纸",
@@ -218,7 +238,9 @@ describe("reward catalogue form bodies (presence-based edit contract)", () => {
     per_user_term_limit: 1,
     available_from: "2026-09-01T00:00:00.000Z",
     available_until: null,
-    window_open: true,
+    enabled: true,
+    requires_manual_review: false,
+    fulfillment_instructions: "到学生中心领取",
   };
 
   function toLocal(ms: number): string {
@@ -237,6 +259,30 @@ describe("reward catalogue form bodies (presence-based edit contract)", () => {
     const result = rewardFormToUpdateBody(base, row);
     assert.equal(result.ok, true);
     assert.deepEqual(result.body, { reason: "调价" });
+    // The admin listing prefills the review flag + fulfillment instructions.
+    assert.equal(base.requiresManualReview, false);
+    assert.equal(base.fulfillmentInstructions, "到学生中心领取");
+  });
+
+  test("review flag and fulfillment instructions diff like every other field", () => {
+    const result = rewardFormToUpdateBody(
+      {
+        ...base,
+        requiresManualReview: true,
+        fulfillmentInstructions: "改为现场领取",
+      },
+      row,
+    );
+    assert.equal(result.ok, true);
+    assert.equal(result.body?.requires_manual_review, true);
+    assert.equal(result.body?.fulfillment_instructions, "改为现场领取");
+
+    const cleared = rewardFormToUpdateBody(
+      { ...base, fulfillmentInstructions: "   " },
+      row,
+    );
+    assert.equal(cleared.ok, true);
+    assert.equal(cleared.body?.fulfillment_instructions, null);
   });
 
   test("changed values ride; a cleared held bound sends explicit null", () => {
@@ -290,5 +336,32 @@ describe("reward catalogue form bodies (presence-based edit contract)", () => {
     const result = rewardFormToCreateBody({ ...base, pointCost: "0" });
     assert.equal(result.ok, false);
     assert.equal(result.errors.pointCost, "兑换积分必须大于 0");
+  });
+});
+
+
+describe("audit log presentation helpers", () => {
+  test("well-known actions map to Chinese labels; unknown actions degrade to raw", () => {
+    assert.equal(auditActionLabel("USER_SUSPENDED"), "停用账号");
+    assert.equal(auditActionLabel("SYSTEM_SETTING_UPDATED"), "修改系统设置");
+    assert.equal(auditActionLabel("AUDIT_LOGS_READ"), "查看审计日志");
+    assert.equal(auditActionLabel("ADMIN_USERS_LIST_READ"), "查看用户列表");
+    assert.equal(auditActionLabel("SOMETHING_NEW"), "SOMETHING_NEW");
+  });
+
+  test("read-only noise predicate keys on the _READ suffix", () => {
+    assert.equal(isReadOnlyAuditAction("AUDIT_LOGS_READ"), true);
+    assert.equal(isReadOnlyAuditAction("ADMIN_USERS_LIST_READ"), true);
+    assert.equal(isReadOnlyAuditAction("USER_SUSPENDED"), false);
+  });
+
+  test("target labels + safe links only for user targets with valid UUIDs", () => {
+    const id = "0f0f0f0f-0000-4000-8000-000000000001";
+    assert.equal(auditTargetTypeLabel("user"), "用户");
+    assert.equal(auditTargetTypeLabel("system_setting"), "系统设置");
+    assert.equal(auditTargetTypeLabel("unknown_type"), "unknown_type");
+    assert.equal(auditTargetHref("user", id), `/admin/users/${id}`);
+    assert.equal(auditTargetHref("task", id), null);
+    assert.equal(auditTargetHref("user", "not-a-uuid"), null);
   });
 });

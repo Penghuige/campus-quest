@@ -29,6 +29,7 @@
 | AP8 | §4.2 | 撤销：DELETE 对未接受的设 revoked_at（0032，状态活过过期窗）；token 立即失效（accept 统一拒绝谓词含 revoked）；ACCEPTED/已撤销 409；未知 404；服务级非 ADMIN actor 403（纵深）；审计 STAFF_INVITATION_REVOKED | 后端：`test_admin_invitations_lifecycle.py::test_revoke_kills_the_token_and_refuses_terminal_states` / `::test_lifecycle_guards_refuse_non_admin_actors_and_unknown_ids`；前端：`frontend/e2e/admin-powers.spec.ts`（创建→撤销→重发链钉） | 已覆盖 |
 | AP9 | §4.2 | 重签：POST resend 对未接受（pending/EXPIRED 救援路径）/已撤销的换发新 token——旧 hash 被替换即旧 token 死、窗口重开、revoked_at 清零复活；新 token 一次性返回（create 契约）；ACCEPTED 409；未知 404；服务级非 ADMIN actor 403 | 后端：`test_admin_invitations_lifecycle.py::test_resend_rotates_the_one_time_token` / `::test_lifecycle_guards_refuse_non_admin_actors_and_unknown_ids`；前端：`frontend/e2e/admin-powers.spec.ts`（重发一次性 {link} 显示钉） | 已覆盖 |
 | AP10 | §4.2 | create 占用预检：邮箱已有账号 → 409 EMAIL_ALREADY_BOUND（前端 2026-10-14 实证缺口）；规范化先行（大小写变体命中）；预检拒后零行落库 | 后端：`tests/integration/admin/test_admin_invitations_lifecycle.py::test_create_refuses_an_email_already_held_by_an_account`；前端：创建表单沿用（identity 面），无新钉 | 已覆盖 |
+| AP11 | UX sweep 2026-12-19（§30 审计检索） | `GET /admin/audit-logs` 支持 `q` 忽略大小写子串搜索（action/target_type/target_id/reason/actor_user_id，转义 ILIKE）并与既有精确过滤/half-open 时间区间 AND 组合 | `tests/integration/admin/test_admin_api.py::test_audit_log_keyword_search_and_half_open_range` + 前端 `frontend/src/__tests__/admin-api.test.ts` | 已覆盖 |
 
 ## 缺口明细
 

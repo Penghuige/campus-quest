@@ -10,7 +10,7 @@ import { getTalentProfile, getTalentTags, getTalentFiles, saveTalentProfile, pub
 import { emptyTalentForm, fieldsToTalentForm, talentFormToFields, validateTalentForm, hasTalentChanges, type TalentForm, type TalentFormErrors } from './talentForm';
 import { getTalentRecovery, reconcileTalentRecovery, talentRecoveryNeedsComparison, putTalentRecovery, settleTalentRecovery, getTalentUploadRecovery, discardTalentUploadRecovery, type TalentRecovery, type TalentPending } from './talentRecovery';
 import { talentError, talentDisplayStatus, talentActionMessage } from './talentPresentation';
-import { TalentFields } from './TalentFields';
+import { TalentFields, TALENT_FORM_SECTIONS } from './TalentFields';
 import { TalentFiles } from './TalentFiles';
 import { TalentPreview, TalentPreviewContent, type TalentConfirmation } from './TalentPreview';
 import { TalentTagSuggestion } from './TalentTagSuggestion';
@@ -85,16 +85,44 @@ function TalentEditor({initial,tags,initialFiles}:{initial:TalentProfileDto|null
   }
   async function readLatest(){if(running.current||pending||!current())return;running.current=true;setBusy(true);try{const own=await getTalentProfile();if(current()){setRemote(own.profile);if(!own.profile)setMessage('当前账号暂无档案；请返回后重新建档。');}}catch(cause){if(current())setError(talentError(cause));}finally{running.current=false;if(current())setBusy(false);}}
   return <section className="section ie-talent-editor" aria-label="本人人才档案编辑器">
-    <h2 className="section-title">本人人才档案</h2><p className="field-hint">{talentDisplayStatus(record)}{record?.has_unpublished_changes?' · 有尚未公开的改动':''}</p>
-    <p className="field-hint">任何正常状态的学生都可建档，无需负责人资格或已有项目。先保存草稿，再预览并确认公开；作品、经历和联系方式均可留空。</p>
-    {dirty?<p className="field-hint">未保存输入仅暂留本标签页内存，站内返回可继续；刷新或退出账号会清除。</p>:null}
+    <div className="ie-talent-editor-head">
+      <h2 className="section-title">本人人才档案</h2>
+      <p className="field-hint">{talentDisplayStatus(record)}{record?.has_unpublished_changes?' · 有尚未公开的改动':''}</p>
+      <p className="field-hint">先保存草稿，再预览并确认公开；除公开必填项外均可留空。</p>
+      <details className="ie-talent-disclosure">
+        <summary>填写与公开说明</summary>
+        <div className="ie-talent-disclosure-body">
+          <p>任何正常状态的学生都可建档，无需负责人资格或已有项目；作品、经历和联系方式均可留空。</p>
+          <p>草稿仅自己可见；公开前会再次预览并确认，可随时关闭展示或撤回授权。</p>
+          <p>未保存输入仅暂留本标签页内存，站内返回可继续；刷新或退出账号会清除。</p>
+        </div>
+      </details>
+      {dirty?<p className="field-hint">有未保存的输入；站内返回可继续，刷新或退出账号会清除。</p>:null}
+    </div>
+    <nav className="ie-talent-section-nav" aria-label="人才档案分区">
+      {TALENT_FORM_SECTIONS.map(section=><a key={section.id} href={`#${section.id}`}>{section.label}</a>)}
+    </nav>
     <form className="panel form ie-draft-form" method="post" noValidate ref={formRef} onSubmit={save}>
       <TalentFields form={form} tags={tags} errors={errors} onChange={change} files={<TalentFiles files={files} selected={form.file_ids} publicIds={record?.public_file_ids??[]} available={!!record} locked={locked} error={errors.file_ids} onFiles={setFiles} onSelection={ids=>change({...latest.current.form,file_ids:ids})} onAction={(kind,id)=>preview(kind,undefined,id)}/>}/>
-      {error?<div className="alert alert-error" role="alert"><p>{error.message}</p>{pending?<Button variant="secondary" disabled={busy} onClick={()=>void run(pending)}>重试原请求</Button>:error.refresh?<Button variant="secondary" disabled={busy} onClick={()=>void readLatest()}>读取最新版本（保留输入）</Button>:null}</div>:pending&&!busy?<div className="alert alert-warning"><p>上次请求结果尚待确认；重试会保留后来输入，使用原请求核对结果。</p><Button variant="secondary" onClick={()=>void run(pending)}>重试原请求</Button></div>:null}
-      <p className={Object.keys(errors).length?'field-error':'field-hint'} role="status" aria-label="人才档案操作结果" tabIndex={-1} ref={resultRef}>{busy?'正在处理，请稍候…':message||(dirty?'有未保存的输入。':record?'草稿已保存。':'可以开始填写，也可以先保存空草稿后上传文件。')}</p>
-      <div className="ie-draft-actions"><Button type="submit" variant={dirty||!record?'primary':'secondary'} disabled={locked||error?.refresh===true}>{busy?'正在处理…':'保存人才草稿'}</Button></div>
-      <div className="ie-draft-actions">{record?.moderation_state==='NORMAL'?<><Button variant={dirty?'secondary':'primary'} disabled={locked||error?.refresh===true} onClick={()=>preview('publish')}>{record.visibility==='VISIBLE'?'预览更新公开档案':'预览开启校内展示'}</Button>{record.visibility==='VISIBLE'?<Button variant="secondary" disabled={locked||error?.refresh===true} onClick={()=>preview('hide')}>关闭校内展示</Button>:null}</>:null}{record?.public_contact_channels.map(channel=><Button variant="secondary" key={channel} disabled={locked||error?.refresh===true} onClick={()=>preview('revoke-contact',channel)}>立即撤回{CONTACT_LABELS[channel]}授权</Button>)}{record?.visibility==='VISIBLE'?<Link href={`/innovation/talents/${record.id}`}>查看校内公开档案</Link>:null}</div>
-      {record?.public_contact_channels.length?<p className="field-hint">取消上方勾选只改变草稿；要立即停止当前公开渠道的读取，请使用“立即撤回”操作。</p>:null}
+      {record&&(record.visibility==='VISIBLE'||record.public_contact_channels.length>0)?<section className="ie-talent-secondary" aria-label="公开与授权操作">
+        <h3 className="section-title">公开与授权</h3>
+        <div className="ie-draft-actions">
+          {record.moderation_state==='NORMAL'&&record.visibility==='VISIBLE'?<Button variant="secondary" disabled={locked||error?.refresh===true} onClick={()=>preview('hide')}>关闭校内展示</Button>:null}
+          {record.public_contact_channels.map(channel=><Button variant="secondary" key={channel} disabled={locked||error?.refresh===true} onClick={()=>preview('revoke-contact',channel)}>立即撤回{CONTACT_LABELS[channel]}授权</Button>)}
+          {record.visibility==='VISIBLE'?<Link href={`/innovation/talents/${record.id}`}>查看校内公开档案</Link>:null}
+        </div>
+        {record.public_contact_channels.length?<p className="field-hint">取消上方勾选只改变草稿；要立即停止当前公开渠道的读取，请使用“立即撤回”。</p>:null}
+      </section>:null}
+      <div className="ie-talent-actionbar">
+        {error?<div className="alert alert-error" role="alert"><p>{error.message}</p>{pending?<Button variant="secondary" disabled={busy} onClick={()=>void run(pending)}>重试原请求</Button>:error.refresh?<Button variant="secondary" disabled={busy} onClick={()=>void readLatest()}>读取最新版本（保留输入）</Button>:null}</div>:pending&&!busy?<div className="alert alert-warning"><p>上次请求结果尚待确认；重试会保留后来输入，使用原请求核对结果。</p><Button variant="secondary" onClick={()=>void run(pending)}>重试原请求</Button></div>:null}
+        <div className="ie-talent-actionbar-row">
+          <p className={Object.keys(errors).length?'field-error':'field-hint'} role="status" aria-label="人才档案操作结果" tabIndex={-1} ref={resultRef}>{busy?'正在处理，请稍候…':message||(dirty?'有未保存的输入。':record?'草稿已保存。':'可以开始填写，也可以先保存空草稿后上传文件。')}</p>
+          <div className="ie-talent-actionbar-actions">
+            <Button type="submit" variant={dirty||!record?'primary':'secondary'} disabled={locked||error?.refresh===true}>{busy?'正在处理…':'保存人才草稿'}</Button>
+            {record?.moderation_state==='NORMAL'?<Button variant={dirty?'secondary':'primary'} disabled={locked||error?.refresh===true} onClick={()=>preview('publish')}>{record.visibility==='VISIBLE'?'预览更新公开档案':'预览开启校内展示'}</Button>:null}
+          </div>
+        </div>
+      </div>
     </form>
     {remote?<section className="panel" aria-label="最新人才版本"><h3 className="section-title">最新已保存版本</h3><p>{talentDisplayStatus(remote)} · {remote.fields.name||'未填写姓名'}</p><p className="field-hint">上方输入仍保留。以最新版本继续保存会用当前输入更新草稿；也可以明确载入服务器内容。</p><TalentPreviewContent form={fieldsToTalentForm(remote.fields)} tags={tags} files={files}/><div className="ie-draft-actions"><Button variant="secondary" onClick={()=>{update({...latest.current,record:remote,pending:null});setRemote(null);setError(null);setMessage('已以最新版本继续，当前输入仍保留，请核对后保存。');}}>以最新版本继续（保留输入）</Button><Button variant="secondary" onClick={()=>{update({...latest.current,record:remote,form:fieldsToTalentForm(remote.fields),pending:null});setRemote(null);setError(null);setErrors({});setMessage('已载入服务器内容。');}}>载入服务器内容（替换输入）</Button></div></section>:null}
     <TalentTagSuggestion/>

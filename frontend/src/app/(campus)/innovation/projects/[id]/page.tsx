@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PublicProjectsView } from "@/features/innovation/PublicProjectsView";
 import { recruitmentQuery } from "@/features/innovation/recruitmentQuery";
 
-export const metadata = { title: "校内项目 · 智汇华师" };
+export const metadata = { title: "项目详情 · 智汇华师" };
 
 export default async function ProjectPage({
   params,

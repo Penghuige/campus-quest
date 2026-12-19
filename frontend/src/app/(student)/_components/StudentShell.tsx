@@ -48,8 +48,8 @@ import { getAuthEpoch } from "@/lib/accessToken";
 /* The desktop navigation contract (owner direction 2026-11-23):
  * primary + secondary destinations in ONE horizontal folder-tab strip
  * below the topbar; the narrow band keeps its fixed 5-slot bottom nav.
- * 我的任务 stays anchored on the dashboard (its only list surface);
- * 社区 stays anchored on task detail — V1 has neither route. */
+ * 我的任务 owns the /claims list surface (also linked from the dashboard);
+ * 社区 stays anchored on task detail — V1 has no community route. */
 const BOTTOM_NAV = [
   { href: "/", label: "首页", icon: <HomeIcon /> },
   { href: "/tasks", label: "协作广场", icon: <PlazaIcon /> },
@@ -65,7 +65,7 @@ const BOTTOM_NAV = [
  *  pre-resolve frame needs them too: `.home-poster` only exists after the
  *  session answers, so without this flag every refresh flashed the old
  *  blue chrome for the resolve window. */
-const POSTER_ROUTES = new Set(["/", "/tasks", "/rankings", "/rewards", "/notifications", "/profile"]);
+const POSTER_ROUTES = new Set(["/", "/tasks", "/claims", "/rankings", "/rewards", "/notifications", "/profile"]);
 
 function isPosterRoute(pathname: string): boolean {
   return (

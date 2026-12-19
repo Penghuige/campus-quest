@@ -908,7 +908,7 @@ function InlineRegister({
     <form className="form" onSubmit={onRegister} noValidate>
       <FormErrorSummary view={summary} />
       <p className="field-hint">
-        该手机号尚未注册。填写学号即可完成注册并直接登录（账号需管理员审核，审核前可浏览）。
+        该手机号尚未注册。填写学号即可完成注册并直接登录。
       </p>
       <AuthField
         name="inline-register-student-number"

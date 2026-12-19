@@ -167,7 +167,7 @@ owner-approved product decision — never "to fit the new DOM".
 | `.metric-row` · `.metric` | teacher task statistics (detail) | the 2026-10-23 总单元 metric joins the row; teacher.spec asserts the minted count here |
 | `.app-shell[data-shell]` | student shell state marker | shell-refresh spec pins the chrome verdict per state (loading/workspace/anonymous/error/gate); the optimistic frame reuses the existing `.app-tabbar`/`.app-bottomnav` (student/teacher) and `.app-sidebar` (admin) structural locators |
 | `.app-tabbar` · `.folder-tab` | student/teacher horizontal folder-tab navigation (2026-11-23) | staff-root-redirect pins the loading frame's tab strip for teacher and student; admin keeps `.app-sidebar` |
-| `.welcome-stage` | anonymous root rewrite landing (`/` renders `/welcome`, URL unchanged) | staff-root-redirect anonymous leg pins the landing and its 直接进入 CTA, never the workspace placeholder |
+| `.welcome-stage` | anonymous root rewrite landing (`/` renders `/welcome`, URL unchanged) | staff-root-redirect anonymous leg pins the landing and its 预览平台 CTA, never the workspace placeholder |
 | `.task-card[data-depleted='true']` | depleted square card marker | same verdict as the 已被领完 badge (defect #20 / batch ④); the recede treatment assertions (dashed border, dimmed content) key on it |
 | `[data-testid='invitation-link']` | admin one-time invitation link box | admin-invitations.spec pins the link text shape (origin + `/staff/invite/<urlsafe-token>`) and follows it to the accept page; CopyButton beside it is label-anchored (A-table) |
 | `.meta-deadline` · `.reward-window` | zero-weight mask anchors | visual-suite mask hooks (shot-surfaces): the task card's clock-derived deadline line and the reward card's window line; the classes carry no styles by design |
@@ -177,7 +177,8 @@ owner-approved product decision — never "to fit the new DOM".
 | `[data-testid='mobile-login-totp-leg']` | staff mobile-code login's ADMIN second leg (item ①) | mirrors `email-login-totp-leg`; the leg's presence/absence is the TEACHER-vs-ADMIN branch pin |
 | `.mentor-card` | innovation talent and recruitment card lists (2026-11-28 redesign) | specs scope a card by its person/role heading, then follow its 查看详情 link; the heading link was replaced by a card-scoped action |
 | `details.ie-split__filters > summary` (高级筛选) | innovation talent/project filter panels | filters sit in a collapsed `<details>`; specs open it before asserting or operating on the form controls, which remain reachable by their A-class labels |
-| `nav[aria-label='双创板块']` | innovation hub vertical section navigation | hub spec pins the four section links (人才库, 项目库, 校内成果, 正在招募) and their hrefs |
+| `nav[aria-label='双创板块']` | innovation hub vertical section navigation | hub spec pins the section links (人才库, 导师库, 项目库, 校内成果, 正在招募) and their hrefs; the narrow bottom-bar landmark is `双创板块导航` |
+| `.claims-history-card` | /claims 我的任务列表（ClaimsHistoryView） | task-claim spec opens the seeded student's first owned claim into `/claims/<id>`; each card is a link to its claim detail |
 
 ## Rules for the visual workstream
 

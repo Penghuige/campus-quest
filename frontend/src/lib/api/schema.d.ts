@@ -1111,6 +1111,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/collaborator-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Collaborator Candidates
+         * @description Directory search for the task collaborator picker: ACTIVE Teacher
+         *     accounts matching ``q`` across username/nickname/email, newest-free
+         *     bounded to 20 rows with id/nickname/username only (no contact PII).
+         *
+         *     Staff management gate (TEACHER/ADMIN + ACTIVE): teachers need this to
+         *     find colleague ids without typing raw UUIDs; students are 403.
+         */
+        get: operations["list_collaborator_candidates_api_v1_teacher_collaborator_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/tasks/{task_id}/statistics": {
         parameters: {
             query?: never;
@@ -1179,6 +1204,32 @@ export interface paths {
          *     refreshed before serialization (the tasks-router create precedent).
          */
         post: operations["complete_upload_api_v1_submissions_upload_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/{claim_id}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Claim Submissions
+         * @description The caller's own claim submission version history, newest first.
+         *
+         *     Owner-only: an unknown claim answers 404 NOT_FOUND; a claim owned by
+         *     another user answers 403 PERMISSION_DENIED (the existing claim
+         *     ownership semantics). Rows are explicit owner-safe fields — the
+         *     object storage key never enters the DTO; ``download_url`` is the
+         *     authorized API path that mints the presigned link on demand.
+         */
+        get: operations["list_claim_submissions_api_v1_claims__claim_id__submissions_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1343,6 +1394,31 @@ export interface paths {
          *     row and the ledger keep the true figure.
          */
         get: operations["my_wallet_api_v1_points_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Redemptions
+         * @description The caller's own redemption history, newest first, offset-paginated.
+         *
+         *     A Student reading surface matching ``GET /points/me``; the service
+         *     scopes the query to ``actor.user_id`` so another user's rows are
+         *     unreachable by construction. Each row carries the reward item name
+         *     plus the request-time snapshot and decision/fulfillment instants.
+         */
+        get: operations["list_my_redemptions_api_v1_me_redemptions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2139,9 +2215,11 @@ export interface paths {
         };
         /**
          * List Audit Logs
-         * @description The audit-log page: newest first, equality filters, half-open
-         *     [created_from, created_to) time range (read-only listing built
-         *     inline — the community-router listing precedent).
+         * @description The audit-log page: newest first, equality filters, optional fuzzy
+         *     keyword search ``q`` (literal substring across action/target/reason/
+         *     actor id), and half-open [created_from, created_to) time range
+         *     (read-only listing built inline — the community-router listing
+         *     precedent).
          */
         get: operations["list_audit_logs_api_v1_admin_audit_logs_get"];
         put?: never;
@@ -3908,6 +3986,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workers Health
+         * @description Diagnostic: Celery worker ping + beat heartbeat. Not part of
+         *     /health/ready's required-component contract (spec §34 stays
+         *     PostgreSQL + Redis only); 200 when both signals are healthy, 503
+         *     otherwise, with the per-signal detail in the body.
+         */
+        get: operations["workers_health_health_workers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4530,6 +4631,71 @@ export interface components {
             grace_deadline_at: string;
             /** Base Reward Points Snapshot */
             base_reward_points_snapshot: number;
+            /** Revision Deadline At */
+            revision_deadline_at: string | null;
+            /** Reward Lock Status */
+            reward_lock_status: string;
+            /** Reward Tier Locked */
+            reward_tier_locked: number | null;
+            /** Locked Reward Points */
+            locked_reward_points: number | null;
+            /** Terminal At */
+            terminal_at: string | null;
+        };
+        /**
+         * ClaimSubmissionListResponse
+         * @description Offset-paginated claim submission version history, newest first.
+         */
+        ClaimSubmissionListResponse: {
+            /** Items */
+            items: components["schemas"]["ClaimSubmissionResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * ClaimSubmissionResponse
+         * @description One claim submission version in the owner's history list. No
+         *     ``object_key`` (spec §40); ``download_url`` is the authorized API
+         *     path that mints a short-lived presigned URL on demand.
+         */
+        ClaimSubmissionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Original Filename */
+            original_filename: string;
+            /** Declared Type */
+            declared_type: string;
+            /** File Size */
+            file_size: number;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Validation Status */
+            validation_status: string;
+            /** Review Status */
+            review_status: string;
+            /** Review Note */
+            review_note: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Download Url */
+            download_url: string;
         };
         /**
          * CollaboratorAddRequest
@@ -4538,6 +4704,29 @@ export interface components {
         CollaboratorAddRequest: {
             /** Permissions */
             permissions: string[];
+        };
+        /**
+         * CollaboratorCandidateResponse
+         * @description One active Teacher account for the collaborator picker.
+         */
+        CollaboratorCandidateResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nickname */
+            nickname: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * CollaboratorCandidatesResponse
+         * @description Bounded collaborator-candidate directory search result.
+         */
+        CollaboratorCandidatesResponse: {
+            /** Items */
+            items: components["schemas"]["CollaboratorCandidateResponse"][];
         };
         /**
          * CollaboratorResponse
@@ -5482,6 +5671,16 @@ export interface components {
             grace_deadline_at: string;
             /** Base Reward Points Snapshot */
             base_reward_points_snapshot: number;
+            /** Revision Deadline At */
+            revision_deadline_at: string | null;
+            /** Reward Lock Status */
+            reward_lock_status: string;
+            /** Reward Tier Locked */
+            reward_tier_locked: number | null;
+            /** Locked Reward Points */
+            locked_reward_points: number | null;
+            /** Terminal At */
+            terminal_at: string | null;
             /** Task Title */
             task_title: string;
             /** Latest Submission Id */
@@ -5496,6 +5695,56 @@ export interface components {
         MyClaimsResponse: {
             /** Items */
             items: components["schemas"]["MyClaimResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * MyRedemptionResponse
+         * @description One row of the student's own redemption history (spec §16.1):
+         *     the request-time snapshot plus the item name and lifecycle
+         *     timestamps. Staff-only fields (``rejection_reason``, requester
+         *     identity) are deliberately absent.
+         */
+        MyRedemptionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Reward Item Id
+             * Format: uuid
+             */
+            reward_item_id: string;
+            /** Item Name */
+            item_name: string;
+            /** Status */
+            status: string;
+            /** Points */
+            points: number;
+            /** Term Key */
+            term_key: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Fulfilled At */
+            fulfilled_at: string | null;
+        };
+        /**
+         * MyRedemptionsResponse
+         * @description Offset-paginated own-redemption history, newest first.
+         */
+        MyRedemptionsResponse: {
+            /** Items */
+            items: components["schemas"]["MyRedemptionResponse"][];
             /** Total */
             total: number;
             /** Limit */
@@ -7418,6 +7667,23 @@ export interface components {
             totp_required: boolean;
         };
         /**
+         * SubmissionColumnResponse
+         * @description One human-renderable submission-schema column requirement
+         *     (spec §12): explicit fields only — never the raw schema JSON.
+         */
+        SubmissionColumnResponse: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Unique */
+            unique: boolean;
+            /** Max Null Ratio */
+            max_null_ratio: number | null;
+        };
+        /**
          * SubmissionPublic
          * @description Privacy-safe Submission read DTO (spec §11, §40).
          *
@@ -7912,7 +8178,9 @@ export interface components {
         };
         /**
          * TaskDetailResponse
-         * @description Public detail of one PUBLISHED task plus the viewer's own claim.
+         * @description Public detail of one PUBLISHED task plus the viewer's own claim
+         *     and the pre-claim submission requirements (upload gate + safe
+         *     schema column projection).
          */
         TaskDetailResponse: {
             /**
@@ -7944,6 +8212,16 @@ export interface components {
             assignments_available: number;
             rating: components["schemas"]["RatingSummaryResponse"] | null;
             my_claim: components["schemas"]["ClaimResponse"] | null;
+            /** Allowed File Types */
+            allowed_file_types: string[];
+            /** Max File Size Bytes */
+            max_file_size_bytes: number;
+            /** Submission Schema Version */
+            submission_schema_version: number | null;
+            /** Required Columns */
+            required_columns: components["schemas"]["SubmissionColumnResponse"][];
+            /** Optional Columns */
+            optional_columns: components["schemas"]["SubmissionColumnResponse"][];
         };
         /**
          * TaskListResponse
@@ -10208,6 +10486,37 @@ export interface operations {
             };
         };
     };
+    list_collaborator_candidates_api_v1_teacher_collaborator_candidates_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaboratorCandidatesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_task_statistics_api_v1_teacher_tasks__task_id__statistics_get: {
         parameters: {
             query?: never;
@@ -10292,6 +10601,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubmissionPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_claim_submissions_api_v1_claims__claim_id__submissions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimSubmissionListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -10516,6 +10859,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletResponse"];
+                };
+            };
+        };
+    };
+    list_my_redemptions_api_v1_me_redemptions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRedemptionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -11673,6 +12048,7 @@ export interface operations {
                 action?: string | null;
                 actor_user_id?: string | null;
                 target_type?: string | null;
+                q?: string | null;
                 created_from?: string | null;
                 created_to?: string | null;
                 limit?: number;
@@ -15205,6 +15581,26 @@ export interface operations {
         };
     };
     ready_health_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    workers_health_health_workers_get: {
         parameters: {
             query?: never;
             header?: never;

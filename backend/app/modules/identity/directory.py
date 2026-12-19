@@ -18,7 +18,7 @@ from datetime import datetime
 from typing import Protocol, runtime_checkable
 from uuid import UUID
 
-from sqlalchemy import String, Uuid, column, select, table
+from sqlalchemy import String, Uuid, column, or_, select, table
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.identity.enums import Role, UserStatus
@@ -31,6 +31,7 @@ __all__ = [
     "NotificationRecipient",
     "NotificationRecipientSnapshot",
     "SqlAlchemyUserDirectory",
+    "TeacherCandidate",
     "UserDirectory",
     "UserSummary",
     "get_notification_recipient",
@@ -69,6 +70,16 @@ class UserSummary:
     username: str
     role: Role
     status: UserStatus
+
+
+@dataclass(frozen=True, slots=True)
+class TeacherCandidate:
+    """Minimal directory entry for the collaborator picker: id plus the
+    display fields a teacher/admin can safely see (no contact PII)."""
+
+    user_id: UUID
+    username: str
+    nickname: str
 
 
 @runtime_checkable
@@ -160,6 +171,10 @@ class UserDirectory(Protocol):
     async def get_display_profile(
         self, session: AsyncSession, user_id: UUID
     ) -> DisplayProfile | None: ...
+
+    async def search_active_teachers(
+        self, session: AsyncSession, *, query: str, limit: int
+    ) -> list[TeacherCandidate]: ...
 
 
 def _summary(user: User) -> UserSummary:
@@ -269,3 +284,40 @@ class SqlAlchemyUserDirectory:
             return None
         title = await self._honor_title(session, user_id)
         return DisplayProfile(nickname=user.nickname, display_honor_title=title)
+
+    async def search_active_teachers(
+        self, session: AsyncSession, *, query: str, limit: int
+    ) -> list[TeacherCandidate]:
+        """Bounded search over ACTIVE TEACHER accounts by username,
+        nickname, or (search-only) email; returns id/nickname/username.
+
+        ``limit`` is clamped to 1..20 so a caller cannot ask for the
+        whole staff directory; ``%``/``_``/``\\`` in the query are
+        escaped so they match literally.
+        """
+        if limit < 1:
+            return []
+        bounded = min(limit, 20)
+        statement = select(User.id, User.username, User.nickname).where(
+            User.role == Role.TEACHER.value,
+            User.status == UserStatus.ACTIVE.value,
+        )
+        term = query.strip() if isinstance(query, str) else ""
+        if term:
+            escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
+            statement = statement.where(
+                or_(
+                    User.username.ilike(pattern, escape="\\"),
+                    User.nickname.ilike(pattern, escape="\\"),
+                    User.email_normalized.ilike(pattern, escape="\\"),
+                )
+            )
+        statement = statement.order_by(User.username, User.id).limit(bounded)
+        rows = (await session.execute(statement)).all()
+        return [
+            TeacherCandidate(
+                user_id=row.id, username=row.username, nickname=row.nickname
+            )
+            for row in rows
+        ]

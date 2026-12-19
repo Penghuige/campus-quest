@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { TaskDiscovery } from "@/features/tasks/TaskDiscovery";
 
@@ -12,8 +13,13 @@ export default function TasksPage() {
   return (
     <div className="home-poster poster-plain">
       <div className="page-head">
-        <h1 className="page-title">协作广场</h1>
-        <p className="page-subtitle">领取项目单元前，可以先看项目卡信息</p>
+        <div className="page-head-copy">
+          <h1 className="page-title">协作广场</h1>
+          <p className="page-subtitle">领取项目单元前，可以先看项目卡信息</p>
+        </div>
+        <Link className="link back-link" href="/claims">
+          我的任务
+        </Link>
       </div>
       <TaskDiscovery />
     </div>

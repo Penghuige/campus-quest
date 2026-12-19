@@ -11,6 +11,7 @@ import {
   InboxIcon,
   PlazaIcon,
   RibbonIcon,
+  TasksIcon,
   SlotsIcon,
   TrophyIcon,
   UserIcon,
@@ -19,6 +20,7 @@ import type { SideNavItem } from "./WorkspaceSidebar";
 
 export const PRIMARY_NAV = [
   { href: "/", label: "首页", icon: <HomeIcon /> },
+  { href: "/claims", label: "我的任务", icon: <TasksIcon /> },
   { href: "/innovation/mentors", label: "导师库", icon: <UserIcon /> },
   {
     href: "/innovation/projects",

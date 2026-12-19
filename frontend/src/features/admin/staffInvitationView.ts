@@ -3,8 +3,8 @@
  * surface) — pure decisions for the /admin/invitations island.
  *
  * - the role select offers exactly the backend's TEACHER/ADMIN
- *   narrowing (students register through the whitelist flow, never
- *   through invitations — staff_service);
+ *   narrowing (students register themselves on the public register
+ *   page, never through invitations — staff_service);
  * - the email gate mirrors the backend's minimal shape check
  *   (`staff_service._normalized_email`) so a client-rejected value
  *   never burns a rate-limit slot on the 20/hour admin bucket;

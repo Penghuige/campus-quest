@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -1534,3 +1534,116 @@ async def _append_audit_row(db: AsyncSession, user: User, action: str) -> None:
         target_id="probe",
     )
     await db.commit()
+
+
+# --- audit fuzzy search + half-open time range ---------------------------------------
+
+
+async def test_audit_log_keyword_search_and_half_open_range(
+    client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    admin_world: dict[str, Any],
+) -> None:
+    """``q`` searches literally across action/target_type/target_id/reason/
+    actor_user_id (escaped ILIKE) and composes with the existing filters;
+    ``[created_from, created_to)`` stays half-open, so an event exactly at
+    ``created_to`` is excluded and one at ``created_from`` is included."""
+    headers = admin_world["admin_headers"]
+    base = datetime(2031, 1, 1, 0, 0, tzinfo=UTC)
+    other_actor = uuid4()
+    row_one = AuditLog(
+        actor_user_id=admin_world["admin"].id,
+        actor_role="ADMIN",
+        action="FuzzyQActionOne",
+        target_type="fuzzyprobe",
+        target_id="target-fuzzy-alpha",
+        reason="普通审计原因",
+        created_at=base,
+    )
+    row_two = AuditLog(
+        actor_user_id=other_actor,
+        actor_role="TEACHER",
+        action="SecondProbeAction",
+        target_type="comment",
+        target_id="target-fuzzy-beta",
+        reason="含 100% 字面量与特殊原因",
+        created_at=base + timedelta(hours=1),
+    )
+    row_three = AuditLog(
+        actor_user_id=admin_world["admin"].id,
+        actor_role="ADMIN",
+        action="ThirdBoundaryAction",
+        target_type="task",
+        target_id="target-fuzzy-gamma",
+        reason=None,
+        created_at=base + timedelta(hours=2),
+    )
+    db_session.add_all([row_one, row_two, row_three])
+    await db_session.flush()
+
+    async def _search(**params: Any) -> httpx.Response:
+        return await client.get(
+            f"{_API}/admin/audit-logs",
+            params={
+                "created_from": base.isoformat(),
+                "created_to": (base + timedelta(hours=2)).isoformat(),
+                **params,
+            },
+            headers=headers,
+        )
+
+    window = await _search()
+    assert window.status_code == 200, window.text
+    window_body = window.json()
+    assert window_body["total"] == 2
+    assert {item["id"] for item in window_body["items"]} == {
+        str(row_one.id),
+        str(row_two.id),
+    }
+
+    # Exact boundary semantics: [base, base+1h) excludes row_two; the
+    # next gap [base+1h, base+2h) includes row_two and excludes row_three.
+    first_slice = await client.get(
+        f"{_API}/admin/audit-logs",
+        params={
+            "created_from": base.isoformat(),
+            "created_to": (base + timedelta(hours=1)).isoformat(),
+        },
+        headers=headers,
+    )
+    assert {item["id"] for item in first_slice.json()["items"]} == {str(row_one.id)}
+    second_slice = await client.get(
+        f"{_API}/admin/audit-logs",
+        params={
+            "created_from": (base + timedelta(hours=1)).isoformat(),
+            "created_to": (base + timedelta(hours=2)).isoformat(),
+        },
+        headers=headers,
+    )
+    assert {item["id"] for item in second_slice.json()["items"]} == {str(row_two.id)}
+
+    # q matches action (case-insensitive), target_id, reason, actor id.
+    for term, expected in (
+        ("fuzzyqaction", str(row_one.id)),
+        ("target-fuzzy-beta", str(row_two.id)),
+        ("特殊原因", str(row_two.id)),
+        (str(other_actor)[:13], str(row_two.id)),
+    ):
+        result = await _search(q=term)
+        assert result.status_code == 200, result.text
+        assert [item["id"] for item in result.json()["items"]] == [expected], term
+
+    # % and _ in q are literal, never wildcards.
+    percent = await _search(q="100%")
+    assert [item["id"] for item in percent.json()["items"]] == [str(row_two.id)]
+    underscore = await _search(q="_")
+    assert underscore.json()["items"] == []
+    assert underscore.json()["total"] == 0
+
+    # q composes with equality filters (AND, not OR).
+    combined = await _search(q="actionone", action="SecondProbeAction")
+    assert combined.json()["items"] == []
+    combined_match = await _search(
+        q="fuzzy", target_type="fuzzyprobe", action="FuzzyQActionOne"
+    )
+    assert [item["id"] for item in combined_match.json()["items"]] == [str(row_one.id)]

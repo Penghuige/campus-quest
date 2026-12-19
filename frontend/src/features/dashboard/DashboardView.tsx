@@ -24,7 +24,7 @@ import { useSection, type SectionState } from "@/lib/useSection";
 import { listRewards, myWallet, type WalletDto } from "@/lib/api/points";
 import { monthlyBoard, type BoardDto } from "@/lib/api/rankings";
 import { listNotifications } from "@/lib/api/notifications";
-import { formatDeadlineSummary, parseServerInstant } from "@/lib/time";
+import { formatDeadlineSummary, formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 import {
   listMyClaims,
   listTasks,
@@ -32,7 +32,13 @@ import {
   type MyClaimsPageDto,
   type TaskCardDto,
 } from "@/lib/api/tasks";
-import { claimStatusView, claimStepView, currentStepLabel } from "@/lib/tasks/display";
+import {
+  claimActionLabel,
+  claimStatusView,
+  claimStepView,
+  currentStepLabel,
+  isRevisionClaim,
+} from "@/lib/tasks/display";
 import { TaskCard } from "@/features/tasks/TaskCard";
 import { useNow } from "@/lib/useNow";
 
@@ -62,29 +68,26 @@ export function DashboardView() {
 
   return (
     <>
-      {/* 海报拼接版 (owner 2026-11-26): the board is ONE 12-col grid — the
-          hero (guidance = full-width banner, active/revision = half poster)
-          plus every claim tile. The summary strip below takes points /
-          rank / notifications as three glass cards; discovery stays last. */}
+      {/* The board is ONE 12-col grid: the next-action hero (or the
+          compact onboarding/explore banner), any remaining open claims,
+          and finished history. Each open claim renders once; the same
+          claim is never repeated as both hero and tile. */}
       <section className="home-board-section" aria-label="我的项目">
         <div className="board-head">
-          <span className="board-eyebrow">FEATURED PROJECTS</span>
+          <span className="board-eyebrow">MY PROJECTS</span>
           <span className="board-dot" aria-hidden="true" />
           <span className="board-count">
             我的项目
             {claims.state.status === "ready"
-              ? ` · 共 ${claims.state.data.items.length} 项待办与引导`
+              ? boardCountText(claims.state.data.items)
               : ""}
           </span>
+          <Link className="board-more-link" href="/claims">
+            全部任务记录
+          </Link>
         </div>
         <div className="home-board" id="home-board">
-          {/* Doc #card-step-1 is ALWAYS on the board (owner 2026-11-26: the
-              领取任务 block must not disappear once claims exist). It is the
-              full-width banner; the next-action hero and every claim tile
-              follow in the same 12-col grid. */}
-          <StepOneBanner />
-          <HeroSection state={claims.state} retry={claims.retry} now={now} />
-          <ClaimsBoard state={claims.state} retry={claims.retry} now={now} />
+          <BoardContent state={claims.state} retry={claims.retry} now={now} />
         </div>
       </section>
       <div className="dash-band home-summary" id="home-summary">
@@ -100,27 +103,122 @@ export function DashboardView() {
   );
 }
 
-// --- STEP 01 banner: the doc's full-width 领取任务 poster -----------------------
+function boardCountText(claims: MyClaimDto[]): string {
+  const { active, revision } = claimsSummaryView(claims);
+  const open = active.length + revision.length;
+  const completed = claims.filter((claim) => claim.status === "COMPLETED").length;
+  const parts = [open > 0 ? `进行中 ${open} 项` : "暂无进行中的项目"];
+  if (completed > 0) {
+    parts.push(`已完成 ${completed} 项`);
+  }
+  return ` · ${parts.join(" · ")}`;
+}
 
-function StepOneBanner() {
+function terminalClaimsView(claims: MyClaimDto[]): MyClaimDto[] {
+  const { active, revision } = claimsSummaryView(claims);
+  const open = new Set([...active, ...revision].map((claim) => claim.claim_id));
+  return claims.filter((claim) => !open.has(claim.claim_id));
+}
+
+/**
+ * The board's single source of layout truth. A student with open work
+ * sees ONE primary hero (next action) plus any remaining open claims;
+ * the same claim is never rendered twice. A student with no open work
+ * gets the compact onboarding poster, and completed/terminal claims
+ * stay visible in a history list so finished work never disappears.
+ */
+function BoardContent({
+  state,
+  retry,
+  now,
+}: {
+  state: SectionState<MyClaimsPageDto>;
+  retry: () => void;
+  now: number;
+}) {
+  if (state.status === "loading") {
+    return (
+      <>
+        <section className="hero hero-loading" id="home-hero" aria-label="当前最重要" aria-busy="true">
+          <span className="skeleton skeleton-line" style={{ width: "30%" }} />
+          <span className="skeleton skeleton-line" style={{ width: "55%" }} />
+          <span className="skeleton skeleton-line" data-width="narrow" />
+        </section>
+      </>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <section className="hero" id="home-hero" aria-label="当前最重要">
+        <SectionError error={state.error} onRetry={retry} />
+      </section>
+    );
+  }
+  const claims = state.data.items;
+  const next = nextActionView(claims);
+  const { active, revision } = claimsSummaryView(claims);
+  const finished = terminalClaimsView(claims);
+  const remaining = [...revision, ...active].filter(
+    (claim) => claim.claim_id !== next?.claimId,
+  );
+
   return (
-    <section className="poster-tile step-one" id="card-step-1" aria-label="启动第一个项目">
+    <>
+      {next === null ? <StepOneBanner mode={claims.length === 0 ? "onboarding" : "next"} /> : null}
+      {next !== null ? <HeroAction next={next} now={now} solo={remaining.length === 0} /> : null}
+      {remaining.length > 0 ? (
+        <div className="claims-remaining">
+          {remaining.map((claim) => (
+            <ClaimRow key={claim.claim_id} claim={claim} now={now} />
+          ))}
+        </div>
+      ) : null}
+      {claims.length === 0 ? (
+        <div className="board-state">
+          <EmptyState title="还没有进行中的项目" hint="去协作广场看看还有什么可领取的">
+            <Link className="link" href="/tasks">
+              浏览项目
+            </Link>
+          </EmptyState>
+        </div>
+      ) : null}
+      {finished.length > 0 ? <FinishedClaims claims={finished} /> : null}
+    </>
+  );
+}
+
+function StepOneBanner({ mode }: { mode: "onboarding" | "next" }) {
+  const onboarding = mode === "onboarding";
+  return (
+    <section className="poster-tile step-one" id="card-step-1" aria-label={onboarding ? "启动第一个项目" : "浏览新项目"}>
       <span className="poster-ribbon" aria-hidden="true">
-        STEP 01 • 启动项目 • STEP 01
+        {onboarding ? "STEP 01 • 启动项目 • STEP 01" : "EXPLORE • 更多项目"}
       </span>
       <span className="poster-watermark" aria-hidden="true">
-        01
+        {onboarding ? "01" : "＋"}
       </span>
       <span className="vertical-label" aria-hidden="true">
-        • GET STARTED
+        {onboarding ? "• GET STARTED" : "• EXPLORE"}
       </span>
       <div className="step-one-inner">
         <div className="step-one-copy">
-          <span className="step-one-badge">① 启动项目</span>
+          <span className="step-one-badge">{onboarding ? "① 启动项目" : "继续探索"}</span>
           <h2 className="step-one-title">
-            启动第一个项目，<em>开始攒积分</em> 
+            {onboarding ? (
+              <>
+                启动第一个项目，<em>开始攒积分</em>
+              </>
+            ) : (
+              <>
+                想继续攒积分？<em>浏览更多项目</em>
+              </>
+            )}
           </h2>
-          <p className="step-one-sub">完成项目获得积分，兑换你想要的奖励</p>
+          <p className="step-one-sub">
+            {onboarding
+              ? "完成项目获得积分，兑换你想要的奖励"
+              : "新的项目不断上线，挑一个感兴趣的再出发"}
+          </p>
         </div>
         <Link className="step-one-cta" href="/tasks">
           浏览项目
@@ -133,43 +231,53 @@ function StepOneBanner() {
   );
 }
 
-// --- hero: the one "当前最重要" next action ---------------------------------------
-
-function HeroSection({
-  state,
-  retry,
-  now,
-}: {
-  state: SectionState<MyClaimsPageDto>;
-  retry: () => void;
-  now: number;
-}) {
-  if (state.status === "loading") {
-    return (
-      <section className="hero hero-loading" id="home-hero" aria-label="当前最重要" aria-busy="true">
-        <span className="skeleton skeleton-line" style={{ width: "30%" }} />
-        <span className="skeleton skeleton-line" style={{ width: "55%" }} />
-        <span className="skeleton skeleton-line" data-width="narrow" />
-      </section>
-    );
-  }
-  if (state.status === "error") {
-    return (
-      <section className="hero" id="home-hero" aria-label="当前最重要">
-        <SectionError error={state.error} onRetry={retry} />
-      </section>
-    );
-  }
-  const next = nextActionView(state.data.items);
-  if (next === null) {
-    // The STEP 01 banner above already carries the 领取任务 guidance, so an
-    // empty next-action no longer needs a second hero of its own.
-    return null;
-  }
-  return <HeroAction next={next} now={now} />;
+function FinishedClaims({ claims }: { claims: MyClaimDto[] }) {
+  return (
+    <section className="finished-claims" aria-label="历史任务">
+      <div className="finished-claims-head">
+        <h3 className="finished-claims-title">历史任务</h3>
+        <Link className="link" href="/claims">
+          查看全部
+        </Link>
+      </div>
+      <ul className="finished-claims-list">
+        {claims.slice(0, 4).map((claim) => {
+          const status = claimStatusView(claim.status);
+          const terminal = claim.terminal_at;
+          return (
+            <li key={claim.claim_id}>
+              <Link className="finished-claim-row" href={`/claims/${claim.claim_id}`}>
+                <span className={`badge badge-${status.tone}`}>{status.label}</span>
+                <span className="finished-claim-title">{claim.task_title}</span>
+                <span className="finished-claim-meta">
+                  {claim.status === "COMPLETED"
+                    ? typeof claim.locked_reward_points === "number"
+                      ? `已获得 ${claim.locked_reward_points} 积分`
+                      : `基础奖励 ${claim.base_reward_points_snapshot} 积分`
+                    : terminal !== null
+                      ? formatDeadlineDateTime(parseServerInstant(terminal))
+                      : "查看详情"}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
-function HeroAction({ next, now }: { next: NextActionView; now: number }) {
+// --- hero: the one "当前最重要" next action ---------------------------------------
+
+function HeroAction({
+  next,
+  now,
+  solo,
+}: {
+  next: NextActionView;
+  now: number;
+  solo: boolean;
+}) {
   // Signature motif 1 (quest/progress): the hero carries the claim's
   // step position as a compact segment rail — the same node+segment
   // grammar as the claim page's strip, miniaturized. The visible
@@ -179,7 +287,7 @@ function HeroAction({ next, now }: { next: NextActionView; now: number }) {
   const revision = next.kind === "revision";
   return (
     <section
-      className="hero poster-tile"
+      className={solo ? "hero poster-tile hero--solo" : "hero poster-tile"}
       id="home-hero"
       data-variant={revision ? "revision" : "active"}
       aria-label="当前最重要"
@@ -194,13 +302,20 @@ function HeroAction({ next, now }: { next: NextActionView; now: number }) {
         {revision ? "REVISE" : "IN PROGRESS"}
       </span>
       <p className="hero-eyebrow">
-        {revision ? "待修改重新提交" : "进行中 · 最早截止"}
+        {revision
+          ? "待修改 · 请在截止前重新提交"
+          : `${claimStatusView(next.status).label} · 最早截止`}
       </p>
       <h2 className="hero-title">{next.taskTitle}</h2>
       <div className="hero-row">
         {next.kind === "active" && next.deadlineAt !== null ? (
           <p className="hero-line" suppressHydrationWarning>
             截止 {formatDeadlineSummary(parseServerInstant(next.deadlineAt), now)}
+          </p>
+        ) : null}
+        {revision && next.revisionDeadlineAt !== null ? (
+          <p className="hero-line" suppressHydrationWarning>
+            修改截止 {formatDeadlineSummary(parseServerInstant(next.revisionDeadlineAt), now)}
           </p>
         ) : null}
         {steps.linear ? (
@@ -218,75 +333,22 @@ function HeroAction({ next, now }: { next: NextActionView; now: number }) {
         className="btn btn-primary hero-cta"
         href={`/claims/${next.claimId}`}
       >
-        {next.kind === "revision" ? "去修改提交" : "继续提交"}
+        {claimActionLabel(next.status)}
       </Link>
     </section>
   );
 }
 
-// --- 进行中 / 待修改 claims（与 hero 同一张海报网格的其余卡片）----------------
-
-function ClaimsBoard({
-  state,
-  retry,
-  now,
-}: {
-  state: SectionState<MyClaimsPageDto>;
-  retry: () => void;
-  now: number;
-}) {
-  if (state.status === "loading") {
-    return (
-      <div className="board-state">
-        <SectionSkeleton lines={3} />
-      </div>
-    );
-  }
-  if (state.status === "error") {
-    return (
-      <div className="board-state">
-        <SectionError error={state.error} onRetry={retry} />
-      </div>
-    );
-  }
-  const claims = state.data.items;
-  // The BOARD carries EVERY claim — the hero merely repeats the most urgent
-  // one. Filtering that claim out of the list left a lone claim's section
-  // permanently empty (owner-reported defect 2026-10-23: "我领取的任务没显示");
-  // the repeat in the hero is the accepted cost, the board is the complete set.
-  if (claims.length === 0) {
-    return (
-      <div className="board-state">
-        <EmptyState title="还没有进行中的项目" hint="去协作广场看看还有什么可领取的">
-          <Link className="link" href="/tasks">
-            浏览项目
-          </Link>
-        </EmptyState>
-      </div>
-    );
-  }
-  const { active, revision } = claimsSummaryView(claims);
-  return (
-    <>
-      {revision.map((claim) => (
-        <ClaimRow key={claim.claim_id} claim={claim} now={now} revision />
-      ))}
-      {active.map((claim) => (
-        <ClaimRow key={claim.claim_id} claim={claim} now={now} />
-      ))}
-    </>
-  );
-}
+// --- claim rows ---------------------------------------------------------------
 
 function ClaimRow({
   claim,
   now,
-  revision = false,
 }: {
   claim: MyClaimDto;
   now: number;
-  revision?: boolean;
 }) {
+  const revision = isRevisionClaim(claim.status);
   const status = claimStatusView(claim.status);
   const steps = claimStepView(claim.status);
   const variant = revision ? "revision" : status.tone === "info" ? "active" : "done";
@@ -317,7 +379,11 @@ function ClaimRow({
             <span className="claim-title">{claim.task_title}</span>
           </div>
           {revision ? (
-            <p className="claim-deadline">需要修改并重新提交，点进查看具体原因</p>
+            <p className="claim-deadline" suppressHydrationWarning>
+              {claim.revision_deadline_at !== null
+                ? `修改截止 ${formatDeadlineSummary(parseServerInstant(claim.revision_deadline_at), now)}`
+                : "需要修改并重新提交，点进查看具体原因"}
+            </p>
           ) : (
             <p className="claim-deadline" suppressHydrationWarning>
               截止 {formatDeadlineSummary(parseServerInstant(claim.deadline_at), now)}
@@ -340,7 +406,7 @@ function ClaimRow({
                 : `预计奖励 +${claim.base_reward_points_snapshot} 积分`}
             </span>
             <span className="claim-cta">
-              {revision ? "去修改提交" : variant === "done" ? "查看详情" : "继续提交"}
+              {claimActionLabel(claim.status)}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>

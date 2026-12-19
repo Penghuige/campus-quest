@@ -11,7 +11,6 @@
  * matter what the server decided internally, and no state ever reveals
  * whether the username exists.
  */
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -194,12 +193,6 @@ export function PasswordResetForm() {
           }}
         />
         <SubmitButton loading={requesting}>获取验证码</SubmitButton>
-        <p className="auth-alt-action">
-          想起密码了？
-          <Link className="link" href="/login">
-            返回登录
-          </Link>
-        </p>
       </form>
     );
   }
@@ -254,12 +247,6 @@ export function PasswordResetForm() {
       >
         {resendButtonLabel(remaining, "重新发送验证码", requesting)}
       </Button>
-      <p className="auth-alt-action">
-        想起密码了？
-        <Link className="link" href="/login">
-          返回登录
-        </Link>
-      </p>
     </form>
   );
 }
