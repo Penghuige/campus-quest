@@ -9,7 +9,7 @@ async function stable(page: Page, modal = false) {
   // Sample the product only after its accessible heading has rendered.
   if (modal) await expect(page.getByRole("dialog", { name: "发布招募", exact: true })).toBeVisible();
   else await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
-  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; } *, *::before, *::after { animation: none !important; transition: none !important; }' });
+  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; --poster-serif: "Noto Serif CJK SC", serif; } *, *::before, *::after { animation: none !important; transition: none !important; }' });
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

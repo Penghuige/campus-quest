@@ -85,7 +85,10 @@ The gate self-bootstraps its test database: the chain's FIRST step
 `campusquest_test` (the TEST_STACK_ENV default), so a brand-new compose
 stack with empty volumes goes straight into `make release-gate` — fresh
 volumes → `up -d` → gate exit 0 is the Task-1 release proof. A
-pre-migrated database makes the step a no-op version check.
+pre-migrated database makes the step a no-op version check. The browser
+legs also self-bootstrap their TLS e2e MinIO (`release-e2e-minio`:
+generates the repo cert, starts the compose `e2e` profile's
+`minio-e2e` on `:9002` + its bucket init, waits for the health endpoint).
 
 The gate is seventeen ordered steps (0–16, Makefile `release-gate`);
 the playwright step additionally asserts zero skipped tests in the

@@ -71,6 +71,19 @@ export function parseSeededAccount(
   };
 }
 
+/** Leave the current workspace through the shared primary navigation
+ * (a real client-side <Link> navigation; the same label exists in the
+ * desktop folder-tab strip and the narrow bottom nav). */
+export async function leaveWorkspaceViaPrimaryNav(page: Page): Promise<void> {
+  const navigation = page
+    .getByRole("navigation", { name: "主导航", exact: true })
+    .filter({ visible: true });
+  await navigation
+    .getByRole("link", { name: "协作广场", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/tasks$/);
+}
+
 /** Poll /health/ready until the backend answers 2xx, else throw. */
 export async function waitForBackend(
   request: APIRequestContext,

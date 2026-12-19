@@ -175,6 +175,9 @@ owner-approved product decision — never "to fit the new DOM".
 | `.switch-menu` · `.switch-scrim` · `.switch-anchor` | the shells' 切换账号 popover (2026-10-23) | the menu's presence/absence is the empty-fallback pin (chains A/B assert count 0); the region carries aria-label 切换账号; a transient floating layer — deliberately outside the pixel baselines |
 | `.switch-menu-fast` | the menu card's 免登录 chip (multi-slot batch, 2026-10-24) | chains C/D assert it on the remembered card; absent on unmatched cards |
 | `[data-testid='mobile-login-totp-leg']` | staff mobile-code login's ADMIN second leg (item ①) | mirrors `email-login-totp-leg`; the leg's presence/absence is the TEACHER-vs-ADMIN branch pin |
+| `.mentor-card` | innovation talent and recruitment card lists (2026-11-28 redesign) | specs scope a card by its person/role heading, then follow its 查看详情 link; the heading link was replaced by a card-scoped action |
+| `details.ie-split__filters > summary` (高级筛选) | innovation talent/project filter panels | filters sit in a collapsed `<details>`; specs open it before asserting or operating on the form controls, which remain reachable by their A-class labels |
+| `nav[aria-label='双创板块']` | innovation hub vertical section navigation | hub spec pins the four section links (人才库, 项目库, 校内成果, 正在招募) and their hrefs |
 
 ## Rules for the visual workstream
 

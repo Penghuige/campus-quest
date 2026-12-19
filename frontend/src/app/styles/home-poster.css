@@ -1236,6 +1236,10 @@ html:has(.home-poster)::-webkit-scrollbar {
   border-color: rgba(26, 25, 23, 0.15);
 }
 
+.app-body--wash:has(.home-poster) .avatar-chip:hover {
+  background: color-mix(in oklab, var(--poster-cyan) 82%, var(--poster-ink));
+}
+
 .app-body--wash:has(.home-poster) .bell-glyph {
   color: var(--poster-ink);
 }

@@ -53,9 +53,7 @@ interface ShellGeometry {
   shellState: string | null;
   mainX: number | null;
   mainWidth: number | null;
-  railWidth: number | null;
-  railAttached: boolean;
-  topNavDisplay: string | null;
+  tabBarDisplay: string | null;
   bottomNavVisible: boolean;
 }
 
@@ -65,18 +63,14 @@ async function shellGeometry(page: Page): Promise<ShellGeometry> {
   return page.evaluate(() => {
     const shell = document.querySelector(".app-shell");
     const main = document.querySelector(".app-main");
-    const rail = document.querySelector(".app-sidebar");
-    const nav = document.querySelector(".app-topbar .app-nav");
+    const tabbar = document.querySelector(".app-tabbar");
     const bottom = document.querySelector(".app-bottomnav");
     const mainRect = main?.getBoundingClientRect();
-    const railRect = rail?.getBoundingClientRect();
     return {
       shellState: shell?.getAttribute("data-shell") ?? null,
       mainX: mainRect ? Math.round(mainRect.x) : null,
       mainWidth: mainRect ? Math.round(mainRect.width) : null,
-      railWidth: railRect ? Math.round(railRect.width) : null,
-      railAttached: rail !== null,
-      topNavDisplay: nav ? getComputedStyle(nav).display : null,
+      tabBarDisplay: tabbar ? getComputedStyle(tabbar).display : null,
       bottomNavVisible:
         bottom !== null && getComputedStyle(bottom).display !== "none",
     };
@@ -123,7 +117,7 @@ test.describe("refresh shell geometry (backlog: 刷新外壳跳变)", () => {
     // shares the context cookies (and bypasses page routes).
     const ssr = await (await page.request.get(`${BASE_URL}/tasks`)).text();
     expect(ssr).toContain('data-shell="loading"');
-    expect(ssr).toContain("app-sidebar-rail");
+    expect(ssr).toContain("app-tabbar");
 
     const gate = await holdFirstMe(page);
     await page.reload();
@@ -139,17 +133,15 @@ test.describe("refresh shell geometry (backlog: 刷新外壳跳变)", () => {
       loading[band] = await shellGeometry(page);
       expect(loading[band].shellState).toBe("loading");
     }
-    // Wide: the rail owns primary navigation; the topbar degrades to
-    // the actions strip (brand + nav hidden by the :has rule).
-    expect(loading.wide.railAttached).toBe(true);
-    expect(loading.wide.railWidth).toBeGreaterThanOrEqual(230);
-    expect(loading.wide.topNavDisplay).toBe("none");
-    // Medium: the horizontal top nav keeps every destination.
-    expect(loading.medium.topNavDisplay).toBe("flex");
-    expect(loading.medium.railWidth).toBe(0);
-    // Narrow: the 5-slot bottom nav; no rail, no top nav.
+    // Wide and medium: the horizontal folder-tab strip is visible; the
+    // narrow bottom nav is hidden.
+    expect(loading.wide.tabBarDisplay).toBe("block");
+    expect(loading.wide.bottomNavVisible).toBe(false);
+    expect(loading.medium.tabBarDisplay).toBe("block");
+    expect(loading.medium.bottomNavVisible).toBe(false);
+    // Narrow: the folder-tab strip hides; the 5-slot bottom nav shows.
+    expect(loading.narrow.tabBarDisplay).toBe("none");
     expect(loading.narrow.bottomNavVisible).toBe(true);
-    expect(loading.narrow.topNavDisplay).toBe("none");
 
     // Session resolves in place: same page, no reload.
     gate.release();
@@ -163,8 +155,7 @@ test.describe("refresh shell geometry (backlog: 刷新外壳跳变)", () => {
       expect(settled.shellState).toBe("workspace");
       expect(settled.mainX).toBe(loading[band].mainX);
       expect(settled.mainWidth).toBe(loading[band].mainWidth);
-      expect(settled.railWidth).toBe(loading[band].railWidth);
-      expect(settled.topNavDisplay).toBe(loading[band].topNavDisplay);
+      expect(settled.tabBarDisplay).toBe(loading[band].tabBarDisplay);
       expect(settled.bottomNavVisible).toBe(loading[band].bottomNavVisible);
     }
   });
@@ -201,8 +192,8 @@ test.describe("refresh shell geometry (backlog: 刷新外壳跳变)", () => {
     const shell = page.locator(SHELL);
     await expect(shell).toHaveAttribute("data-shell", "error");
     // The optimistic verdict holds for errors too (shellChromeFor):
-    // the rail frames the retryable error card.
-    await expect(page.locator(".app-sidebar")).toBeVisible();
+    // the folder-tab strip frames the retryable error card.
+    await expect(page.locator(".app-tabbar")).toBeVisible();
     const retry = page.getByRole("button", { name: "重新加载" });
     await expect(retry).toBeVisible();
 

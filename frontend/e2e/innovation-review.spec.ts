@@ -177,7 +177,10 @@ test("achievement review: private proof and every update reviewed across three a
     await expect(queue).not.toContainText("00998877");
     await page.getByRole("button", { name: "领取并核实", exact: true }).click();
     const detail = page.getByRole("region", { name: "成果核实快照" });
-    await expect(detail).toContainText("00998877");
+    // The operations review snapshot carries the reviewer profile fields
+    // without the student number (owner privacy default 2026-12-19).
+    await expect(detail).toContainText("核实演示负责人");
+    await expect(detail).not.toContainText("00998877");
     const sibling = await page.context().newPage();
     try {
       await loginThroughUi(sibling, parseSeededAccount(process.env.CQ_E2E_AUTHOR_STUDENT, "CQ_E2E_AUTHOR_STUDENT"));
@@ -186,7 +189,8 @@ test("achievement review: private proof and every update reviewed across three a
       await loginThroughUi(sibling, parseSeededAccount(process.env.CQ_E2E_STUDENT, "CQ_E2E_STUDENT"));
       await expect(queue).toContainText("校园回收核实原型");
       await page.getByRole("button", { name: "查看核实快照", exact: true }).click();
-      await expect(detail).toContainText("00998877");
+      await expect(detail).toContainText("核实演示负责人");
+      await expect(detail).not.toContainText("00998877");
     } finally { await sibling.close(); }
     const download = page.waitForEvent("download"); await page.getByRole("button", { name: "下载核实证明 1", exact: true }).click();
     expect((await download).suggestedFilename()).toBe("evidence.pdf");

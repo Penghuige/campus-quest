@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { API_URL, BASE_URL, ensureStudentLogin, expect, mintToken, test, loginThroughUi, parseSeededAccount, staffLogin, persistSharedStudentSession } from "./fixtures";
+import { API_URL, BASE_URL, ensureStudentLogin, expect, leaveWorkspaceViaPrimaryNav, mintToken, test, loginThroughUi, parseSeededAccount, staffLogin, persistSharedStudentSession } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 test.skip(process.env.CQ_E2E !== "1", "CQ_E2E=1 with an owned real browser database");
@@ -9,8 +9,7 @@ test("R3 acceptance: recovery retains unsaved fields across navigation without w
   await editor.getByLabel("岗位名称", { exact: true }).fill("未保存恢复岗位");
   let writes = 0;
   page.on("request", (r) => { if (r.method() !== "GET" && new URL(r.url()).pathname.includes("/recruitments")) writes++; });
-  await page.locator('a[href="/innovation"]:visible').first().click();
-  await expect(page).toHaveURL(/\/innovation$/);
+  await leaveWorkspaceViaPrimaryNav(page);
   await page.goBack();
   await expect(editor.getByLabel("岗位名称", { exact: true })).toHaveValue("未保存恢复岗位");
   await expect(editor.getByLabel("微信", { exact: true })).toHaveValue("demo_partner");
@@ -46,16 +45,14 @@ test("R3 acceptance: delayed original save cannot erase input made after its suc
   try {
     await editor.getByRole("button", { name: "保存招募草稿", exact: true }).click();
     await expect.poll(() => originalReady).toBe(true);
-    await page.locator('a[href="/innovation"]:visible').first().click();
-    await expect(page).toHaveURL(/\/innovation$/); await page.goBack();
+    await leaveWorkspaceViaPrimaryNav(page); await page.goBack();
     await editor.getByRole("button", { name: "重试原请求", exact: true }).click();
     await expect(editor.getByRole("status", { name: "招募操作结果" })).toContainText("已保存");
     expect(bodies).toHaveLength(2); expect(bodies[1]).toBe(bodies[0]);
     await editor.getByLabel("岗位名称", { exact: true }).fill("重试成功后的新输入");
     const delivered = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith(`/project-drafts/${project}/recruitments`));
     release(); await (await delivered).finished();
-    await page.locator('a[href="/innovation"]:visible').first().click();
-    await expect(page).toHaveURL(/\/innovation$/); await page.goBack();
+    await leaveWorkspaceViaPrimaryNav(page); await page.goBack();
     await expect(editor.getByLabel("岗位名称", { exact: true })).toHaveValue("重试成功后的新输入");
     await expect(editor.getByLabel("微信", { exact: true })).toHaveValue("demo_partner");
   } finally { release(); await page.unroute(path); }
@@ -367,18 +364,25 @@ test("R3: independent publication, private saves, deliberate contact grant and l
   } finally { await browsing.close(); }
 });
 
-test("R3: a published role becomes real discovery content on campus and home", async ({ page }) => {
+test("R3: a published role becomes real discovery content on campus", async ({ page }) => {
   await prepare(page);
   await fillRole(page);
   await page.getByRole("button", { name: "保存招募草稿", exact: true }).click();
   await expect(page.getByRole("status", { name: "招募操作结果" })).toContainText("已保存");
   await publish(page);
 
-  for (const path of ["/innovation", "/"]) {
+  for (const path of ["/innovation", "/innovation/recruitments"]) {
     await page.goto(`${BASE_URL}${path}`);
-    await expect(page.getByRole("region", { name: "招募机会", exact: true }).getByRole("link", { name: "研究伙伴", exact: true })).toBeVisible();
-    await expect(page.getByRole("region", { name: "项目发现", exact: true }).getByRole("link", { name: "模拟学习实验", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "校内招募岗位", exact: true })
+        .getByRole("heading", { name: "研究伙伴", exact: true }),
+    ).toBeVisible();
   }
+  await page.goto(`${BASE_URL}/innovation/projects`);
+  await expect(
+    page.getByRole("region", { name: "项目卡片列表", exact: true })
+      .getByRole("heading", { name: "模拟学习实验", exact: true }),
+  ).toBeVisible();
 });
 
 test("R3: campus recruitment entry has accessible empty/mobile content", async ({ page }) => {
@@ -391,6 +395,7 @@ test("R3: campus recruitment entry has accessible empty/mobile content", async (
   await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}" });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto(`${BASE_URL}/innovation/projects`);
+  await page.locator("summary", { hasText: "高级筛选" }).click();
   await expect(page.getByRole("checkbox", { name: "仅看正在招募", exact: true })).toBeVisible();
 });
 
@@ -410,7 +415,9 @@ test("R3: dated publication and maximum unbroken content fit mobile", async ({ p
   const href = await editor.getByRole("link", { name: "查看校内岗位", exact: true }).getAttribute("href");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}${href}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("R".repeat(120));
+  await expect(
+    page.getByRole("article", { name: "校内招募详情" }).getByRole("heading", { name: "R".repeat(120), exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("article", { name: "校内招募详情" }).locator("time")).toHaveAttribute("datetime", "2099-10-11T10:30:00Z");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "P".repeat(120), exact: true }).click();
@@ -435,8 +442,7 @@ test("R3: successful response loss retries the exact command and two tabs reconc
   await expect(editor.getByRole("alert")).toContainText("结果尚未确认");
   await expect(editor.getByLabel("岗位名称", { exact: true })).toBeDisabled();
   await expect(editor.getByRole("button", { name: "返回招募列表", exact: true })).toBeDisabled();
-  await page.locator('a[href="/innovation"]:visible').first().click();
-  await expect(page).toHaveURL(/\/innovation$/);
+  await leaveWorkspaceViaPrimaryNav(page);
   await page.goBack();
   await expect(editor.getByRole("alert")).toContainText("结果尚未确认");
   await expect(editor.getByLabel("微信", { exact: true })).toHaveValue("demo_partner");
@@ -481,8 +487,7 @@ test("R3: unknown OPEN update survives route changes with the same request", asy
   await editor.getByRole("button", { name: "保存招募草稿", exact: true }).click();
   await expect(editor.getByRole("alert")).toContainText("结果尚未确认");
   await expect(editor.getByRole("link", { name: "查看校内岗位", exact: true })).toHaveCount(0);
-  await page.locator('a[href="/innovation"]:visible').first().click();
-  await expect(page).toHaveURL(/\/innovation$/);
+  await leaveWorkspaceViaPrimaryNav(page);
   await page.goBack();
   await expect(editor.getByRole("alert")).toContainText("结果尚未确认");
   await expect(editor.getByLabel("项目介绍", { exact: true })).toHaveValue("PRIVATE_PENDING_UPDATE_SENTINEL");

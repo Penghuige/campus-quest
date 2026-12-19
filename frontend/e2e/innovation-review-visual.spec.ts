@@ -54,17 +54,17 @@ test("achievement review visual: owner proof workspace, operator queue and campu
   const projectId = new URL((await created).url()).pathname.match(/\/project-drafts\/([^/]+)\/achievements$/)![1];
   await expect(page.getByRole("region", { name: "成果核实与证明" })).toContainText("还没有证明材料");
   await page.getByLabel("成果名称", { exact: true }).blur();
-  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; } .mono { font-family: "Liberation Mono", monospace !important; } * { animation: none !important; transition: none !important; }' });
+  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; --poster-serif: "Noto Serif CJK SC", serif; } .mono { font-family: "Liberation Mono", monospace !important; } * { animation: none !important; transition: none !important; }' });
   await expect(page).toHaveScreenshot("achievement-owner-proof-workspace.png", { fullPage: true, maxDiffPixelRatio: 0.01 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto(`${BASE_URL}/innovation/reviews`);
   await expect(page.getByRole("region", { name: "成果核实待办" })).toContainText("暂无可领取的成果");
-  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; } * { animation: none !important; transition: none !important; }' });
+  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; --poster-serif: "Noto Serif CJK SC", serif; } * { animation: none !important; transition: none !important; }' });
   await expect(page).toHaveScreenshot("achievement-operator-empty-queue.png", { fullPage: true, maxDiffPixelRatio: 0.01 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto(`${BASE_URL}/innovation/achievements`);
   await expect(page.getByRole("region", { name: "校内已核实成果" })).toContainText("暂无可浏览的成果");
-  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; } * { animation: none !important; transition: none !important; }' });
+  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; --poster-serif: "Noto Serif CJK SC", serif; } * { animation: none !important; transition: none !important; }' });
   await expect(page).toHaveScreenshot("achievement-campus-empty-list.png", { fullPage: true, maxDiffPixelRatio: 0.01 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -107,7 +107,7 @@ test("achievement review visual: owner proof workspace, operator queue and campu
   await page.getByRole("button", { name: "编辑成果：校园循环利用原型", exact: true }).click();
   const ownerPanel = page.getByRole("region", { name: "成果核实与证明" });
   await expect(ownerPanel).toContainText("等待更新复审");
-  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; } * { animation: none !important; transition: none !important; }' });
+  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; --poster-serif: "Noto Serif CJK SC", serif; } * { animation: none !important; transition: none !important; }' });
   await expect(ownerPanel).toHaveScreenshot("achievement-update-pending.png", { maxDiffPixelRatio: 0.01 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await approve(pending);
@@ -116,7 +116,7 @@ test("achievement review visual: owner proof workspace, operator queue and campu
   await expect(publicDetail).toContainText("当前为更新复审通过的版本。");
   await expect(publicDetail).not.toContainText("00889900");
   await expect(publicDetail.locator("time")).toHaveCount(2);
-  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; } * { animation: none !important; transition: none !important; }' });
+  await page.addStyleTag({ content: ':root { --font-sans: "Noto Sans CJK SC", sans-serif; --poster-serif: "Noto Serif CJK SC", serif; } * { animation: none !important; transition: none !important; }' });
   await expect(publicDetail).toHaveScreenshot("achievement-update-approved.png", { mask: [publicDetail.locator("time")], maxDiffPixelRatio: 0.01 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
