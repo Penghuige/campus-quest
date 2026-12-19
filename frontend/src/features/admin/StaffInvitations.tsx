@@ -19,7 +19,7 @@
  * - the ONE-TIME display contract mirrors the recovery-codes window
  *   (TotpSetup): rendered exactly once, copy affordance beside it,
  *   explicit notices (48h validity; the invitee sets their own
- *   password and binds TOTP themselves);
+ *   password and activates the account — TOTP is disabled);
  * - error copy branches on `error.code` via describeInvitationError
  *   (§29) — the 409 branch rides the accept-side code today and lands
  *   on create with the backend pre-check (reviewer ruling 2026-10-15).
@@ -118,7 +118,7 @@ export function StaffInvitations({
             <strong>邀请链接只显示这一次。</strong>
             请现在复制并发送给受邀人（{issued.email}，角色：
             {issued.role === "ADMIN" ? "管理员" : "教师"}）；链接在{" "}
-            {INVITATION_TTL_HOURS} 小时内有效，受邀人将通过链接自行设置密码并绑定动态口令（TOTP）后启用账号。
+            {INVITATION_TTL_HOURS} 小时内有效，受邀人将通过链接自行设置密码后激活账号。
             离开此页面后将无法再次查看该链接。
           </p>
         </div>
@@ -159,7 +159,7 @@ export function StaffInvitations({
         <h2 className="section-title">新建邀请</h2>
       </div>
       <p className="field-hint">
-        受邀人通过链接自行设置密码并绑定动态口令（TOTP）；每个链接{" "}
+        受邀人通过链接自行设置密码后即可激活账号；每个链接{" "}
         {INVITATION_TTL_HOURS} 小时内有效、仅可使用一次，且创建后只显示这一次。
       </p>
       <form className="panel" onSubmit={onIssue} noValidate>
@@ -212,7 +212,7 @@ export function StaffInvitations({
             ))}
           </select>
           <p className="field-hint">
-            教师发布并管理任务；管理员拥有与您相同的后台权限。学生注册走白名单流程，不通过邀请。
+            教师发布并管理任务；管理员拥有与您相同的后台权限。学生通过注册页自行注册，不通过邀请。
           </p>
         </div>
         <div className="dialog-actions">

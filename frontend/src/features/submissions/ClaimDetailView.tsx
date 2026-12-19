@@ -13,10 +13,10 @@
  *   REFETCHES the claim instead of locally setting EXPIRED;
  * - every status/reward figure renders from server fields verbatim.
  *
- * Contract note: `/me/claims` rows carry no revision deadline, teacher
- * note, or reward-lock projection yet — the revision banner shows the
- * §42/§11.3 copy the DTO can support; those fields render verbatim the
- * day the DTO grows them.
+ * Contract note: `/me/claims` now carries revision deadline, reward-lock
+ * projection and terminal timestamps; the submission-history endpoint
+ * supplies versions, filenames, validation/review outcomes and teacher
+ * notes for both active and completed claims.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -29,7 +29,13 @@ import {
   formatDeadlineSummary,
   parseServerInstant,
 } from "@/lib/time";
-import { abandonClaim, listMyClaims, type MyClaimDto } from "@/lib/api/tasks";
+import {
+  abandonClaim,
+  listClaimSubmissions,
+  listMyClaims,
+  type ClaimSubmissionDto,
+  type MyClaimDto,
+} from "@/lib/api/tasks";
 import {
   claimStatusView,
   isRevisionClaim,
@@ -38,9 +44,14 @@ import {
 import { useNow } from "@/lib/useNow";
 
 import { describeSubmissionError } from "./submissionErrors";
-import { getValidation, type ValidationDto } from "@/lib/api/submissions";
+import {
+  getSubmissionDownloadUrl,
+  getValidation,
+  type ValidationDto,
+} from "@/lib/api/submissions";
 import { ClaimSteps } from "./ClaimSteps";
 import { RewardStatus } from "./RewardStatus";
+import { SubmissionHistory } from "./SubmissionHistory";
 import { UploadPanel } from "./UploadPanel";
 import { ValidationReport } from "./ValidationReport";
 
@@ -281,6 +292,41 @@ function ClaimDetailReady({
   const machineFailed =
     lastValidation?.validation_status === "VALIDATION_FAILED";
 
+  const [submissionState, setSubmissionState] = useState<{
+    status: "loading" | "ready" | "error";
+    items: ClaimSubmissionDto[];
+    error: unknown;
+  }>({ status: "loading", items: [], error: null });
+  const [submissionReload, setSubmissionReload] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    listClaimSubmissions(claim.claim_id, { limit: 50 }).then(
+      (page) => {
+        if (!cancelled) {
+          setSubmissionState({ status: "ready", items: page.items, error: null });
+        }
+      },
+      (cause: unknown) => {
+        if (!cancelled) {
+          setSubmissionState({ status: "error", items: [], error: cause });
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [claim.claim_id, claim.latest_submission_id, claim.status, submissionReload]);
+  const latestSubmission = submissionState.items[0] ?? null;
+
+  async function downloadSubmission(submissionId: string): Promise<void> {
+    const download = await getSubmissionDownloadUrl(submissionId);
+    const anchor = document.createElement("a");
+    anchor.href = download.url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.click();
+  }
+
   return (
     <div className="claim-detail">
       <div className="page-head">
@@ -288,6 +334,9 @@ function ClaimDetailReady({
           <h1 className="task-detail-title page-title">{claim.task_title}</h1>
           <div className="task-detail-badges">
             <span className={`badge badge-${status.tone}`}>{status.label}</span>
+            {machineFailed && !revision ? (
+              <span className="badge badge-danger">上次校验未通过</span>
+            ) : null}
             {urgency === "near" && !revision ? (
               <span className="badge badge-warning">临近截止</span>
             ) : null}
@@ -297,15 +346,27 @@ function ClaimDetailReady({
           </div>
           <ClaimSteps status={claim.status} />
         </div>
-        <Link className="link back-link" href="/tasks">
-          返回协作广场
-        </Link>
+        <div className="claim-head-links">
+          <Link className="link back-link" href="/claims">
+            我的任务
+          </Link>
+          <Link className="link back-link" href="/tasks">
+            返回协作广场
+          </Link>
+        </div>
       </div>
 
       {/* Plan 11 mid-pass review P1: when a revision is required, the
           revision context comes FIRST and owns the visual priority —
           the neutral assignment facts follow, not the reverse. */}
-      {revision ? <RevisionBanner machineFailed={machineFailed} /> : null}
+      {revision ? (
+        <RevisionBanner
+          machineFailed={machineFailed}
+          revisionDeadlineAt={claim.revision_deadline_at}
+          teacherNote={latestSubmission?.review_note ?? null}
+          nowMs={nowMs}
+        />
+      ) : null}
 
       <section className="claim-panel" aria-label="分配给你的任务单元">
         <h2 className="claim-panel-title">分配给你的任务单元</h2>
@@ -335,6 +396,28 @@ function ClaimDetailReady({
 
       <RewardStatus claim={claim} nowMs={nowMs} machineFailed={machineFailed} />
 
+      <SubmissionHistory
+        items={submissionState.items}
+        loading={submissionState.status === "loading" && submissionState.items.length === 0}
+        error={
+          submissionState.status === "error"
+            ? "提交记录加载失败，请稍后重试。"
+            : null
+        }
+        onRetry={() => {
+          setSubmissionState({ status: "loading", items: [], error: null });
+          setSubmissionReload((value) => value + 1);
+        }}
+        onDownload={downloadSubmission}
+      />
+
+      {!isSubmittable(claim.status) && lastValidation?.report != null ? (
+        <section className="section" aria-label="最新提交的校验报告">
+          <h2 className="section-title">最新提交的校验报告</h2>
+          <ValidationReport report={lastValidation.report} />
+        </section>
+      ) : null}
+
       {isSubmittable(claim.status) ? (
         <>
           <UploadPanel
@@ -357,7 +440,7 @@ function ClaimDetailReady({
           ) : null}
         </>
       ) : (
-        <ClosedStateNote status={claim.status} />
+        <ClosedStateNote status={claim.status} terminalAt={claim.terminal_at} />
       )}
 
       {isAbandonable(claim.status) ? (
@@ -373,10 +456,21 @@ function ClaimDetailReady({
  * version uploads through the normal panel. The revision deadline and
  * teacher note are not part of the /me/claims contract yet.
  */
-function RevisionBanner({ machineFailed }: { machineFailed: boolean }) {
+function RevisionBanner({
+  machineFailed,
+  revisionDeadlineAt,
+  teacherNote,
+  nowMs,
+}: {
+  machineFailed: boolean;
+  revisionDeadlineAt: string | null;
+  teacherNote: string | null;
+  nowMs: number;
+}) {
   // The revision's two sources read differently (defect #15): a
   // machine validation failure names the machine (no teacher ever
   // saw it); the teacher return keeps the original wording.
+  const note = teacherNote !== null && teacherNote.trim() !== "" ? teacherNote : null;
   return (
     <div className="alert alert-warning" role="status">
       <p>
@@ -387,21 +481,37 @@ function RevisionBanner({ machineFailed }: { machineFailed: boolean }) {
           ? "上次提交未通过机器校验，请按校验报告修正后重新上传"
           : "老师已退回修改，奖励档位已保留"}
       </p>
-      <p className="field-hint">
-        {machineFailed
-          ? "上传修正后的新版本；旧版本自动作废。"
-          : "请在修改期限内完成修正，逾期不能再上传。"}
+      <p className="field-hint" suppressHydrationWarning>
+        {revisionDeadlineAt !== null
+          ? `请在 ${formatDeadlineSummary(parseServerInstant(revisionDeadlineAt), nowMs)} 前完成修正并重新提交。`
+          : machineFailed
+            ? "上传修正后的新版本；旧版本自动作废。"
+            : "请在修改期限内完成修正，逾期不能再上传。"}
       </p>
+      {!machineFailed && note !== null ? (
+        <div className="submission-review-note">
+          <span className="field-label">老师批注</span>
+          <p>{note}</p>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function ClosedStateNote({ status }: { status: string }) {
+function ClosedStateNote({
+  status,
+  terminalAt,
+}: {
+  status: string;
+  terminalAt: string | null;
+}) {
   if (status === "UNDER_REVIEW" || status === "VALIDATING") {
     return (
       <section className="section" aria-label="提交状态">
         <h2 className="section-title">提交状态</h2>
-        <p className="progress-note">已提交，等待老师审核。审核结果会更新任务状态。</p>
+        <p className="progress-note">
+          已提交，等待老师审核。审核结果会更新任务状态。可在上方「提交记录」查看已上传文件与校验结果。
+        </p>
       </section>
     );
   }
@@ -409,7 +519,13 @@ function ClosedStateNote({ status }: { status: string }) {
     return (
       <section className="section" aria-label="提交状态">
         <h2 className="section-title">提交状态</h2>
-        <p className="progress-note">任务已完成，积分已发放。</p>
+        <p className="progress-note">
+          任务已完成，积分已发放。
+          {terminalAt !== null
+            ? `完成时间：${formatDeadlineDateTime(parseServerInstant(terminalAt))}。`
+            : ""}
+          提交版本与老师批注可在上方「提交记录」查看。
+        </p>
       </section>
     );
   }
@@ -465,7 +581,7 @@ function AbandonControl({
           <p>确认放弃这个任务？放弃会释放任务单元，今天放弃次数有限。</p>
           <p>
             <Button
-              variant="primary"
+              variant="danger"
               onClick={() => void onConfirm()}
               disabled={busy}
               aria-busy={busy}
@@ -484,7 +600,7 @@ function AbandonControl({
         </div>
       ) : (
         <p>
-          <Button variant="secondary" onClick={() => setConfirming(true)}>
+          <Button variant="danger" onClick={() => setConfirming(true)}>
             放弃任务
           </Button>
         </p>

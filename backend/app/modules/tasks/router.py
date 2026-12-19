@@ -60,6 +60,8 @@ POST         ``/teacher/tasks/{task_id}/assignments/import/preview``
 POST         ``/teacher/tasks/{task_id}/assignments/import/confirm``
 PUT          ``/teacher/tasks/{task_id}/collaborators/{teacher_id}``
 DELETE       ``/teacher/tasks/{task_id}/collaborators/{teacher_id}``
+GET          ``/teacher/collaborator-candidates?q=`` — active Teacher
+             directory search for the collaborator picker (bounded 20).
 GET          ``/teacher/tasks/{task_id}/statistics``
 ===========  =========================================================
 
@@ -201,6 +203,8 @@ from app.modules.tasks.transport_schemas import (
     ClaimRequest,
     ClaimResponse,
     CollaboratorAddRequest,
+    CollaboratorCandidateResponse,
+    CollaboratorCandidatesResponse,
     CollaboratorResponse,
     ImportConfirmRequest,
     ImportConfirmResponse,
@@ -363,6 +367,14 @@ def get_collaborator_service() -> TaskCollaboratorService:
     return TaskCollaboratorService(user_directory=SqlAlchemyUserDirectory())
 
 
+def get_user_directory() -> SqlAlchemyUserDirectory:
+    return SqlAlchemyUserDirectory()
+
+
+#: Hard cap on collaborator-candidate results (picker-sized, not a dump).
+COLLABORATOR_CANDIDATE_LIMIT = 20
+
+
 def get_task_query_service() -> TaskQueryService:
     return TaskQueryService()
 
@@ -381,6 +393,7 @@ ImportServiceDep = Annotated[AssignmentImportService, Depends(get_import_service
 CollaboratorServiceDep = Annotated[
     TaskCollaboratorService, Depends(get_collaborator_service)
 ]
+UserDirectoryDep = Annotated[SqlAlchemyUserDirectory, Depends(get_user_directory)]
 QueryServiceDep = Annotated[TaskQueryService, Depends(get_task_query_service)]
 
 PageLimit = Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)]
@@ -887,6 +900,38 @@ async def remove_collaborator(
     collaborators: CollaboratorServiceDep,
 ) -> None:
     await collaborators.remove_collaborator(db, actor, task_id, teacher_id)
+
+
+@router.get(
+    "/teacher/collaborator-candidates",
+    response_model=CollaboratorCandidatesResponse,
+)
+async def list_collaborator_candidates(
+    actor: StaffActor,
+    db: DbSession,
+    directory: UserDirectoryDep,
+    q: Annotated[str, Query(max_length=100)] = "",
+) -> CollaboratorCandidatesResponse:
+    """Directory search for the task collaborator picker: ACTIVE Teacher
+    accounts matching ``q`` across username/nickname/email, newest-free
+    bounded to 20 rows with id/nickname/username only (no contact PII).
+
+    Staff management gate (TEACHER/ADMIN + ACTIVE): teachers need this to
+    find colleague ids without typing raw UUIDs; students are 403.
+    """
+    candidates = await directory.search_active_teachers(
+        db, query=q, limit=COLLABORATOR_CANDIDATE_LIMIT
+    )
+    return CollaboratorCandidatesResponse(
+        items=[
+            CollaboratorCandidateResponse(
+                id=candidate.user_id,
+                nickname=candidate.nickname,
+                username=candidate.username,
+            )
+            for candidate in candidates
+        ]
+    )
 
 
 @router.get(

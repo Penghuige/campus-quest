@@ -21,8 +21,10 @@ export interface RewardClaimFacts {
   grace_deadline_at: string;
   /** True when the latest submission failed automated machine validation. */
   machineFailed?: boolean;
-  /** Server-provided reward lock status when available on the DTO. */
+  /** Server-provided reward lock projection when available on the DTO. */
   reward_lock_status?: string | null;
+  reward_tier_locked?: number | null;
+  locked_reward_points?: number | null;
 }
 
 export interface RewardStatusView {
@@ -60,24 +62,36 @@ export function rewardStatusView(claim: RewardClaimFacts, nowMs: number): Reward
           ],
         };
       }
-      // §11.3: teacher return preserves the PROVISIONAL lock — the snapshot
-      // stays the earnable figure.
+      // §11.3: teacher return preserves the PROVISIONAL lock — prefer the
+      // server-locked figure when present.
+      const preservedPoints =
+        typeof claim.locked_reward_points === "number"
+          ? claim.locked_reward_points
+          : claim.base_reward_points_snapshot;
       return {
         tone: "warning",
         lines: [
           "老师已退回修改，奖励档位已保留",
-          `当前仍可获得 ${claim.base_reward_points_snapshot} 积分`,
+          `当前仍可获得 ${preservedPoints} 积分`,
         ],
       };
     case "UNDER_REVIEW":
       return {
         tone: "info",
-        lines: ["已提交，等待老师审核，积分以审核结果为准"],
+        lines: [
+          typeof claim.locked_reward_points === "number"
+            ? `已提交，等待老师审核；预计可获得 ${claim.locked_reward_points} 积分`
+            : "已提交，等待老师审核，积分以审核结果为准",
+        ],
       };
     case "COMPLETED":
       return {
         tone: "success",
-        lines: ["任务已完成，积分已发放"],
+        lines: [
+          typeof claim.locked_reward_points === "number"
+            ? `任务已完成，已发放 ${claim.locked_reward_points} 积分`
+            : "任务已完成，积分已发放",
+        ],
       };
     case "ABANDONED":
     case "EXPIRED":

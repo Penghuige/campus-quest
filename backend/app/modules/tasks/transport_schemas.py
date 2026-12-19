@@ -31,6 +31,7 @@ from app.modules.tasks.schemas import (
     ClaimView,
     PublishedTaskDetail,
     RatingSummary,
+    SubmissionColumnRequirement,
     TaskCard,
 )
 
@@ -134,6 +135,29 @@ class RatingSummaryResponse(BaseModel):
         return cls(average=summary.average, count=summary.count)
 
 
+class SubmissionColumnResponse(BaseModel):
+    """One human-renderable submission-schema column requirement
+    (spec §12): explicit fields only — never the raw schema JSON."""
+
+    name: str
+    type: str
+    nullable: bool
+    unique: bool
+    max_null_ratio: float | None
+
+    @classmethod
+    def from_domain(
+        cls, column: SubmissionColumnRequirement
+    ) -> SubmissionColumnResponse:
+        return cls(
+            name=column.name,
+            type=column.type,
+            nullable=column.nullable,
+            unique=column.unique,
+            max_null_ratio=column.max_null_ratio,
+        )
+
+
 class TaskCardResponse(BaseModel):
     """The §42 Task Card wire shape."""
 
@@ -188,6 +212,11 @@ class ClaimResponse(BaseModel):
     deadline_at: datetime
     grace_deadline_at: datetime
     base_reward_points_snapshot: int
+    revision_deadline_at: datetime | None
+    reward_lock_status: str
+    reward_tier_locked: int | None
+    locked_reward_points: int | None
+    terminal_at: datetime | None
 
     @classmethod
     def from_view(cls, view: ClaimView) -> ClaimResponse:
@@ -201,6 +230,11 @@ class ClaimResponse(BaseModel):
             deadline_at=view.deadline_at,
             grace_deadline_at=view.grace_deadline_at,
             base_reward_points_snapshot=view.base_reward_points_snapshot,
+            revision_deadline_at=view.revision_deadline_at,
+            reward_lock_status=view.reward_lock_status,
+            reward_tier_locked=view.reward_tier_locked,
+            locked_reward_points=view.locked_reward_points,
+            terminal_at=view.terminal_at,
         )
 
 
@@ -229,6 +263,11 @@ class MyClaimResponse(ClaimResponse):
             base_reward_points_snapshot=view.base_reward_points_snapshot,
             latest_submission_id=view.latest_submission_id,
             allowed_file_types=list(view.allowed_file_types),
+            revision_deadline_at=view.revision_deadline_at,
+            reward_lock_status=view.reward_lock_status,
+            reward_tier_locked=view.reward_tier_locked,
+            locked_reward_points=view.locked_reward_points,
+            terminal_at=view.terminal_at,
         )
 
 
@@ -242,7 +281,9 @@ class MyClaimsResponse(BaseModel):
 
 
 class TaskDetailResponse(BaseModel):
-    """Public detail of one PUBLISHED task plus the viewer's own claim."""
+    """Public detail of one PUBLISHED task plus the viewer's own claim
+    and the pre-claim submission requirements (upload gate + safe
+    schema column projection)."""
 
     id: UUID
     title: str
@@ -258,6 +299,11 @@ class TaskDetailResponse(BaseModel):
     assignments_available: int
     rating: RatingSummaryResponse | None
     my_claim: ClaimResponse | None
+    allowed_file_types: list[str]
+    max_file_size_bytes: int
+    submission_schema_version: int | None
+    required_columns: list[SubmissionColumnResponse]
+    optional_columns: list[SubmissionColumnResponse]
 
     @classmethod
     def from_view(cls, detail: PublishedTaskDetail) -> TaskDetailResponse:
@@ -284,6 +330,17 @@ class TaskDetailResponse(BaseModel):
                 if detail.my_claim is not None
                 else None
             ),
+            allowed_file_types=list(detail.allowed_file_types),
+            max_file_size_bytes=detail.max_file_size_bytes,
+            submission_schema_version=detail.submission_schema_version,
+            required_columns=[
+                SubmissionColumnResponse.from_domain(column)
+                for column in detail.required_columns
+            ],
+            optional_columns=[
+                SubmissionColumnResponse.from_domain(column)
+                for column in detail.optional_columns
+            ],
         )
 
 
@@ -467,6 +524,20 @@ class CollaboratorResponse(BaseModel):
     task_id: UUID
     teacher_id: UUID
     permissions: list[str]
+
+
+class CollaboratorCandidateResponse(BaseModel):
+    """One active Teacher account for the collaborator picker."""
+
+    id: UUID
+    nickname: str
+    username: str
+
+
+class CollaboratorCandidatesResponse(BaseModel):
+    """Bounded collaborator-candidate directory search result."""
+
+    items: list[CollaboratorCandidateResponse]
 
 
 class TaskStatisticsResponse(BaseModel):

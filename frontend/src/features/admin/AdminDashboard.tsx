@@ -15,6 +15,8 @@ import { useCallback, useEffect, useState } from "react";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
 import { Button } from "@/components/ui/button";
 
+import { roleLabel, userStatusView } from "@/lib/userLabels";
+import { taskStatusView } from "./teacherView";
 import {
   fetchAdminOverview,
   fetchInnovationOverview,
@@ -22,34 +24,15 @@ import {
   type InnovationOverviewDto,
 } from "./adminPowersApi";
 
-const ROLE_LABELS: Record<string, string> = {
-  STUDENT: "学生",
-  TEACHER: "教师",
-  ADMIN: "管理员",
-};
-
-const USER_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: "正常",
-  PENDING_APPROVAL: "待审核",
-  SUSPENDED: "已停用",
-  BANNED: "已封禁",
-};
-
-const TASK_STATUS_LABELS: Record<string, string> = {
-  DRAFT: "草稿",
-  PUBLISHED: "已发布",
-  PAUSED: "已暂停",
-  CLOSED: "已关闭",
-  ARCHIVED: "已归档",
-};
-
 type Phase = "loading" | "ready" | "error";
 
+/* Accessible, non-alarm palette drawn from shared tokens: blue, green,
+ * violet and amber — no category (e.g. 导师) uses a danger/alarm red. */
 const CATALOGUE_ITEMS = [
-  { key: "projects", label: "项目", color: "var(--catalogue-accent-1)" },
-  { key: "mentors", label: "导师", color: "var(--catalogue-accent-2)" },
-  { key: "talents", label: "人才", color: "var(--catalogue-accent-3)" },
-  { key: "achievements", label: "校内成果", color: "var(--catalogue-accent-4)" },
+  { key: "projects", label: "项目", color: "var(--primary)" },
+  { key: "mentors", label: "导师", color: "var(--success)" },
+  { key: "talents", label: "人才", color: "var(--rarity-epic)" },
+  { key: "achievements", label: "校内成果", color: "var(--warning)" },
 ] as const;
 
 type CatalogueKey = (typeof CATALOGUE_ITEMS)[number]["key"];
@@ -273,77 +256,94 @@ export function AdminDashboard() {
   }, [cataloguePhase]);
 
   return (
-    <section className="section" aria-label="管理台概览">
-      <div className="section-head">
-        <h2 className="section-title">今日运营</h2>
-        <Button variant="ghost" onClick={load} disabled={phase === "loading"}>
-          刷新
-        </Button>
-      </div>
-      {phase === "loading" ? (
-        <SectionSkeleton lines={4} />
-      ) : phase === "error" ? (
-        <SectionError
-          error={error}
-          onRetry={load}
-          retryLabel="重新加载概览"
-        />
-      ) : data === null ? null : (
-        <>
-          <div className="metric-row">
-            <Metric label="今日新增用户" value={data.today.new_users} />
-            <Metric label="今日活跃用户" value={data.today.active_users} />
-            <Metric
-              label="待审提交"
-              value={data.pending_submissions}
-            />
-            <Metric
-              label="待审兑换"
-              value={data.pending_redemptions}
-            />
-          </div>
-
-          <h3 className="section-title">用户</h3>
-          <div className="metric-row">
-            <Metric label="用户总数" value={data.users.total} />
-            {Object.entries(data.users.by_role).map(([role, count]) => (
-              <Metric key={role} label={ROLE_LABELS[role] ?? role} value={count} />
-            ))}
-          </div>
-          <dl className="fact-rows">
-            {Object.entries(data.users.by_status).map(([status, count]) => (
-              <FactLine
-                key={status}
-                label={USER_STATUS_LABELS[status] ?? status}
-                value={count}
+    <>
+      <section className="section" aria-label="管理台概览">
+        <div className="section-head">
+          <h2 className="section-title">今日运营</h2>
+          <Button variant="ghost" onClick={load} disabled={phase === "loading"}>
+            刷新
+          </Button>
+        </div>
+        {phase === "loading" ? (
+          <SectionSkeleton lines={4} />
+        ) : phase === "error" ? (
+          <SectionError
+            error={error}
+            onRetry={load}
+            retryLabel="重新加载概览"
+          />
+        ) : data === null ? null : (
+          <>
+            <div className="metric-row">
+              <Metric label="今日新增用户" value={data.today.new_users} />
+              <Metric label="今日活跃用户" value={data.today.active_users} />
+              <Metric
+                label="待审提交"
+                value={data.pending_submissions}
               />
-            ))}
-          </dl>
-
-          <h3 className="section-title">任务状态分布</h3>
-          <dl className="fact-rows">
-            {Object.entries(data.tasks.by_status).map(([status, count]) => (
-              <FactLine
-                key={status}
-                label={TASK_STATUS_LABELS[status] ?? status}
-                value={count}
+              <Metric
+                label="待审兑换"
+                value={data.pending_redemptions}
               />
-            ))}
-          </dl>
+            </div>
 
-          {cataloguePhase === "loading" ? (
-            <SectionSkeleton lines={2} />
-          ) : cataloguePhase === "error" ? (
-            <SectionError
-              error={catalogueError}
-              onRetry={() => setCataloguePhase("loading")}
-              retryLabel="重新加载目录统计"
-            />
-          ) : catalogue === null ? null : (
-            <CatalogueDonut data={catalogue} />
-          )}
-        </>
-      )}
-    </section>
+            <h3 className="section-title">用户</h3>
+            <div className="metric-row">
+              <Metric label="用户总数" value={data.users.total} />
+              {Object.entries(data.users.by_role).map(([role, count]) => (
+                <Metric key={role} label={roleLabel(role)} value={count} />
+              ))}
+            </div>
+            <dl className="fact-rows">
+              {Object.entries(data.users.by_status).map(([status, count]) => (
+                <FactLine
+                  key={status}
+                  label={userStatusView(status).label}
+                  value={count}
+                />
+              ))}
+            </dl>
+
+            <h3 className="section-title">任务状态分布</h3>
+            <dl className="fact-rows">
+              {Object.entries(data.tasks.by_status).map(([status, count]) => (
+                <FactLine
+                  key={status}
+                  label={taskStatusView(status).label}
+                  value={count}
+                />
+              ))}
+            </dl>
+          </>
+        )}
+      </section>
+
+      <section className="section" aria-label="双创目录统计">
+        <div className="section-head">
+          <h3 className="section-title">双创目录统计</h3>
+          <Button
+            variant="ghost"
+            onClick={() => setCataloguePhase("loading")}
+            disabled={cataloguePhase === "loading"}
+          >
+            刷新
+          </Button>
+        </div>
+        <p className="field-hint">
+          项目、导师、人才与校内成果的目录数量对比（与上方用户/任务运营统计分开统计）。
+        </p>
+        {cataloguePhase === "loading" ? (
+          <SectionSkeleton lines={2} />
+        ) : cataloguePhase === "error" ? (
+          <SectionError
+            error={catalogueError}
+            onRetry={() => setCataloguePhase("loading")}
+            retryLabel="重新加载目录统计"
+          />
+        ) : catalogue === null ? null : (
+          <CatalogueDonut data={catalogue} />
+        )}
+      </section>
+    </>
   );
 }

@@ -24,6 +24,8 @@ POST         ``/submissions/upload-complete`` — the §10 steps 5-7
              finalize: intent id in the BODY, the created (or
              replayed, spec §32) Submission out, and the async
              validation job enqueued through the injected dispatcher.
+GET          ``/claims/{claim_id}/submissions`` — the owner's claim
+             submission version history (newest first; no object keys).
 GET          ``/submissions/{submission_id}/validation`` — the owner's
              §12.4 report view (no object key, no parser internals).
 GET          ``/submissions/{submission_id}/download`` — a short-lived
@@ -147,6 +149,8 @@ from app.modules.submissions.query_service import (
 from app.modules.submissions.review_service import PointsRewardPort, ReviewService
 from app.modules.submissions.schemas import (
     ApproveResponse,
+    ClaimSubmissionListResponse,
+    ClaimSubmissionResponse,
     DownloadUrlResponse,
     InvalidateRewardLockRequest,
     ReviewQueueItemResponse,
@@ -436,6 +440,53 @@ async def complete_upload(
     )
     await db.refresh(submission)
     return SubmissionPublic.from_domain(submission)
+
+
+@router.get(
+    "/claims/{claim_id}/submissions",
+    response_model=ClaimSubmissionListResponse,
+)
+async def list_claim_submissions(
+    claim_id: uuid.UUID,
+    actor: StudentActor,
+    db: DbSession,
+    queries: QueryServiceDep,
+    limit: PageLimit = DEFAULT_PAGE_LIMIT,
+    offset: PageOffset = 0,
+) -> ClaimSubmissionListResponse:
+    """The caller's own claim submission version history, newest first.
+
+    Owner-only: an unknown claim answers 404 NOT_FOUND; a claim owned by
+    another user answers 403 PERMISSION_DENIED (the existing claim
+    ownership semantics). Rows are explicit owner-safe fields — the
+    object storage key never enters the DTO; ``download_url`` is the
+    authorized API path that mints the presigned link on demand.
+    """
+    items, total = await queries.list_claim_submissions(
+        db, actor, claim_id, limit=limit, offset=offset
+    )
+    return ClaimSubmissionListResponse(
+        items=[
+            ClaimSubmissionResponse(
+                id=item.submission_id,
+                version=item.version,
+                original_filename=item.original_filename,
+                declared_type=item.declared_type,
+                file_size=item.file_size,
+                submitted_at=item.submitted_at,
+                validation_status=item.validation_status,
+                review_status=item.review_status,
+                review_note=item.review_note,
+                reviewed_at=item.reviewed_at,
+                created_at=item.created_at,
+                download_url=f"/api/v1/submissions/{item.submission_id}/download",
+            )
+            for item in items
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(

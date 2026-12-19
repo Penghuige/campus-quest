@@ -78,18 +78,28 @@
 # 1. 基础设施（PostgreSQL / Redis / MinIO）
 cd infra && docker compose up -d
 
-# 2. 后端
+# 2. 后端：迁移 + 演示数据 + API
 cd backend && uv sync
 cp .env.example .env
 uv run alembic upgrade head
 uv run python scripts/seed_demo_accounts.py
 uv run python scripts/seed_demo_content.py
+uv run python scripts/seed_demo_mentors.py
+uv run python scripts/seed_demo_innovation.py
 uv run uvicorn app.main:create_app --factory --port 8100
 
-# 3. 前端
+# 3. 另开终端：Celery worker（异步文件校验 + 通知发送）
+cd backend && uv run celery -A app.workers.celery_app:celery_app worker --loglevel=INFO
+
+# 4. 再开终端：Celery beat（定时扫描：DDL 提醒、超期释放、清理、招募调度）
+cd backend && uv run celery -A app.workers.celery_app:celery_app beat --loglevel=INFO
+
+# 5. 前端（另一终端）
 cd frontend && npm ci
 CQ_DEV_API_PROXY=http://localhost:8100 npm run dev
 ```
+
+上面各进程也可分别用 `make dev-backend`、`make dev-worker`、`make dev-beat`、`make dev-frontend` 启动；`make seed-demo` 会依次写入全套演示数据（账号、任务/积分/社区、导师、创新板块）。提交物的机器校验与通知发送是**异步**的：由 Celery worker 执行，未启动 worker 时提交会停在 `UPLOADED`/`VALIDATING`，站内通知也不会在收件箱出现；截止提醒、超期释放与清理依赖 Celery beat 周期调度。`GET /health/workers` 可检查 worker ping 与 beat 心跳。
 
 打开 http://localhost:3000，用演示账号登录：
 

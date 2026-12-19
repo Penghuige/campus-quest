@@ -59,7 +59,7 @@ function TalentsWorkspace({ query, basePath }: { query: string; basePath: string
         <div className="mentor-head__copy">
           <h1 className="page-title">人才库</h1>
           <p className="page-subtitle">按能力与合作意向寻找同学</p>
-          <p className="field-hint">演示资料为模拟内容；仅展示同学本人确认公开的档案。</p>
+          <p className="field-hint">仅展示同学本人确认公开的档案，资料为本人自述。</p>
         </div>
         <div className="mentor-search">
           <label className="field-label" htmlFor="talent-head-search">搜索</label>
@@ -240,8 +240,7 @@ function TalentDetail({ id, query, panel = false }: { id: string; query: string;
       <p className="page-subtitle">{content.faculty} · {content.grade}</p>
       <TalentTags tags={content.tags} />
       <TalentMaterialFlag present={item.files.length > 0} describedBy="talent-detail-material-notice" />
-      <p className="field-hint">同学本人填写并确认公开，未经成果核实。</p>
-      <p className="field-hint" id="talent-detail-material-notice">{TALENT_MATERIAL_NOTICE}</p>
+      <p className="field-hint" id="talent-detail-material-notice">同学本人填写并确认公开，未经成果核实。{TALENT_MATERIAL_NOTICE}</p>
     </header>
     <TalentReadingSections content={content} />
     <section className="section" aria-label="公开作品链接"><h2 className="section-title">作品链接</h2>{content.links.length ? <ul>{content.links.map((link, index) => <li key={index}><a href={link.url} target="_blank" rel="noopener noreferrer">{link.title}（新窗口）</a></li>)}</ul> : <p className="field-hint">暂无作品链接。</p>}</section>

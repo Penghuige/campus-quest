@@ -6,7 +6,12 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { getTask, listMyClaims, listTasks } from "../lib/api/tasks";
+import {
+  getTask,
+  listClaimSubmissions,
+  listMyClaims,
+  listTasks,
+} from "../lib/api/tasks";
 
 type RecordedRequest = { url: string; method: string };
 
@@ -140,5 +145,44 @@ describe("GET /api/v1/me/claims", () => {
     assert.equal(page.items[0].task_title, "图书馆书影采集");
     assert.equal(page.items[0].status, "REVISION_REQUIRED");
     assert.equal(page.items[0].platform, "小红书");
+  });
+});
+
+
+describe("GET /api/v1/claims/{claim_id}/submissions", () => {
+  test("encodes the claim id, forwards pagination and decodes history", async () => {
+    stubFetch(
+      JSON.stringify({
+        items: [
+          {
+            id: "44444444-4444-4444-8444-444444444444",
+            version: 2,
+            original_filename: "data-v2.csv",
+            declared_type: "CSV",
+            file_size: 2048,
+            submitted_at: "2026-09-21T08:00:00Z",
+            validation_status: "VALIDATED",
+            review_status: "REVISION_REQUIRED",
+            review_note: "请补全 title 列",
+            reviewed_at: "2026-09-21T09:00:00Z",
+            created_at: "2026-09-21T08:00:00Z",
+            download_url: "/api/v1/submissions/44444444-4444-4444-8444-444444444444/download",
+          },
+        ],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      }),
+    );
+    const page = await listClaimSubmissions(
+      "33333333-3333-4333-8333-333333333333",
+      { limit: 20, offset: 0 },
+    );
+    assert.equal(
+      recorded?.url,
+      "/api/v1/claims/33333333-3333-4333-8333-333333333333/submissions?limit=20&offset=0",
+    );
+    assert.equal(page.items[0].version, 2);
+    assert.equal(page.items[0].review_note, "请补全 title 列");
   });
 });

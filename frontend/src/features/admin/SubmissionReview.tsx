@@ -51,7 +51,7 @@ import {
   fileFactsText,
   INVALIDATE_WARNING_TEXT,
   lockedTierText,
-  reviewStatusView,
+  reviewQueueStatusBadges,
   reviewTextReady,
   rewardLockView,
   versionText,
@@ -231,9 +231,8 @@ function QueueRow({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const claim = claimStatusView(item.claim_status);
   const platformNames = usePlatformNames();
-  const review = reviewStatusView(item.review_status);
+  const statusBadges = reviewQueueStatusBadges(item);
   const validation = validationSummary(item.validation);
   return (
     <button
@@ -250,10 +249,11 @@ function QueueRow({
         </span>
       </span>
       <span className="review-item-meta">
-        <span className={`badge badge-${claim.tone === "muted" ? "info" : claim.tone}`}>
-          {claim.label}
-        </span>
-        <span className={`badge badge-${review.tone}`}>{review.label}</span>
+        {statusBadges.map((badge) => (
+          <span key={badge.label} className={`badge badge-${badge.tone}`}>
+            {badge.label}
+          </span>
+        ))}
         <span className="badge badge-info">{versionText(item.version)}</span>
         <span className={`badge badge-${validation.tone}`}>{validation.label}</span>
         <span className="meta-num review-tier">{lockedTierText(item)}</span>

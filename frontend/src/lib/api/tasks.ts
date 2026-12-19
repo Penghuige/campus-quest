@@ -33,6 +33,12 @@ export type MyClaimDto = Schemas["MyClaimResponse"];
 /** `MyClaimsResponse` — one offset page of own-claim history. */
 export type MyClaimsPageDto = Schemas["MyClaimsResponse"];
 
+/** `ClaimSubmissionResponse` — one submission version under a claim. */
+export type ClaimSubmissionDto = Schemas["ClaimSubmissionResponse"];
+
+/** `ClaimSubmissionListResponse` — offset page of submission versions. */
+export type ClaimSubmissionsPageDto = Schemas["ClaimSubmissionListResponse"];
+
 /** Shared offset-pagination options (backend: limit 1..50, offset >= 0). */
 export interface PageQuery {
   limit?: number;
@@ -86,6 +92,17 @@ export function listMyClaims(query: PageQuery = {}): Promise<MyClaimsPageDto> {
   return apiRequest<MyClaimsPageDto>(`/api/v1/me/claims${pagination(query)}`, {
     signal: query.signal,
   });
+}
+
+/** One claim's submission versions, newest first (owner-only). */
+export function listClaimSubmissions(
+  claimId: string,
+  query: PageQuery = {},
+): Promise<ClaimSubmissionsPageDto> {
+  return apiRequest<ClaimSubmissionsPageDto>(
+    `/api/v1/claims/${encodeURIComponent(claimId)}/submissions${pagination(query)}`,
+    { signal: query.signal },
+  );
 }
 
 /**

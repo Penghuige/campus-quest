@@ -237,7 +237,7 @@ export function RegisterForm() {
       <AuthField
         name="student_number"
         label="学号"
-        hint="注册后账号需管理员审核，审核期间可浏览。"
+        hint="6-20 位数字；注册成功后自动登录。"
         error={fieldErrors.student_number}
         inputProps={{
           value: values.student_number,

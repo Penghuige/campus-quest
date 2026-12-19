@@ -52,6 +52,7 @@
 | C30 | §38.2 | RELATIVE 不因全局时间接近某日期错误拒绝 | 行为级：五十人竞速即 RELATIVE 任务在冻结时钟成功领取（`tests/integration/tasks/test_claim_concurrency.py::test_fifty_students_race_ten_available_assignments`，§9.2 claimed_at 锚定注释）；`tests/unit/tasks/test_deadlines.py::test_relative_mode_uses_claimed_at_plus_duration`（口径单元）。无专门的"近日期误拒"边界用例（**行为级覆盖注记**） | 已覆盖（行为级） |
 | C31 | §32 Worker 行 | Claim 超时 Worker 幂等：重复扫描/重投不双计 | `tests/workers/test_expire_claims.py::test_eager_scan_expires_due_claims_end_to_end`（second scan discovers nothing + redelivered per-ID job 幂等）+ `tests/integration/tasks/test_submit_expire_race.py`（提交×过期竞态）+ `tests/integration/submissions/test_reward_lock.py::test_race_expiry_first_then_reward_lock_noops_idempotently` | 已覆盖 |
 | C32 | G13/G15（quality-gates） | 元规则：语义变更先修 spec；并发不变量真 PG——本矩阵即机制 | ——（流程行） | 流程行 |
+| C33 | UX sweep 2026-12-19（§11 提交历史） | 学生可查看自己 claim 的提交版本历史（按版本倒序、含文件名/校验/审核状态/老师批注/审核时间）；他人或 staff 403、未知 claim 404；响应不含对象存储 key；/claims 我的任务列表可进入 claim 详情 | `tests/integration/submissions/test_submission_api.py::test_claim_submission_history_owner_only_newest_first` + 前端 `frontend/src/__tests__/tasks-api.test.ts` + e2e `frontend/e2e/task-claim.spec.ts::my tasks page lists owned claims and opens claim detail` | 已覆盖 |
 
 ## 缺口明细（列出不补）
 

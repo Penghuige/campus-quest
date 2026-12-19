@@ -221,11 +221,16 @@ export function NotificationInbox({ filter }: NotificationInboxProps) {
     <section className="section notifications-view" aria-label="通知收件箱">
       <div className="section-head">
         <h2 className="section-title">消息</h2>
-        {unreadTotal !== null && unreadTotal > 0 ? (
-          <span className="badge badge-info">
-            未读 <span className="meta-num">{unreadTotal}</span> 条
-          </span>
-        ) : null}
+        <div className="row-actions">
+          {unreadTotal !== null && unreadTotal > 0 ? (
+            <span className="badge badge-info">
+              未读 <span className="meta-num">{unreadTotal}</span> 条
+            </span>
+          ) : null}
+          <Button variant="ghost" onClick={retry} disabled={phase === "loading"}>
+            刷新
+          </Button>
+        </div>
       </div>
 
       <nav className="tab-bar segmented-tabs" aria-label="通知筛选">

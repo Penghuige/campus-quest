@@ -13,7 +13,7 @@ export default function RegisterPage() {
     <>
       <div className="auth-head">
         <h1 className="auth-title">注册学生账号</h1>
-        <p className="auth-subtitle">使用学号与手机验证码注册；注册后待管理员审核</p>
+        <p className="auth-subtitle">使用学号与手机验证码注册，注册成功后直接登录</p>
       </div>
       <RegisterForm />
       <p className="auth-alt-action">

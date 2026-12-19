@@ -67,16 +67,16 @@ describe("rating and availability text", () => {
   });
 
   test("availability is a COUNT, zero reads as depleted — never a list", () => {
-    assert.equal(availabilityText(7), "可领取 7 个");
-    assert.equal(availabilityText(0), "已被领完");
+    assert.equal(availabilityText(7), "剩余 7 个名额");
+    assert.equal(availabilityText(0), "名额已领完");
   });
 
   test("the CARD meta row stays numeric at zero — the depleted MARK is the badge (defect #20)", () => {
     // The card's informational row keeps the count shape so the
     // column reads uniformly; 已被领完 rides a card-level badge, not a
     // second copy of the phrase in the meta row.
-    assert.equal(cardAvailabilityMeta(7), "可领取 7 个");
-    assert.equal(cardAvailabilityMeta(0), "可领取 0 个");
+    assert.equal(cardAvailabilityMeta(7), "剩余 7 个名额");
+    assert.equal(cardAvailabilityMeta(0), "剩余 0 个名额");
   });
 });
 
@@ -138,7 +138,7 @@ describe("deadline view (display-only, §42)", () => {
       NOW,
     );
     assert.equal(view.modeLabel, "领取后计时");
-    assert.equal(view.line, "领取后 240 分钟内提交");
+    assert.equal(view.line, "领取后 4 小时内提交");
     assert.equal(view.urgency, "none");
   });
 
@@ -158,7 +158,7 @@ describe("claim status wording (design §9: product words, no raw enums)", () =>
       CLAIMED: ["待提交", "info"],
       VALIDATING: ["校验中", "info"],
       UNDER_REVIEW: ["待审核", "info"],
-      REVISION_REQUIRED: ["需修改", "warning"],
+      REVISION_REQUIRED: ["待修改", "warning"],
       COMPLETED: ["已完成", "success"],
       ABANDONED: ["已放弃", "muted"],
       EXPIRED: ["已过期", "muted"],

@@ -34,6 +34,7 @@
 | N14 | §27 + G8 | 清理幂等；404 reconcile；四不误删 | `tests/workers/test_file_cleanup.py::test_retention_matrix_deletes_only_expired_unprotected_objects`（四不误删矩阵）/ `test_missing_object_with_present_state_reconciles_with_warning` / `test_missing_object_already_marked_deleted_is_idempotent_success` / `test_second_run_makes_no_additional_delete_calls` | 已覆盖 |
 | N15 | G9 | 元规则：不可恢复事件 durable handoff | ——（流程行：N6/N7 的 UNIQUE+幂等族即其执法面） | 流程行 |
 | N16 | §25.4 SMS 部署开关与超时口径（owner 2026-12-19） | 通知类 SMS 默认关闭并策略跳过（不调用供应商、不产生 FAILED）；开启受模板映射约束（生产启动拒绝无映射）；超时重试为至少一次、可能重复（文档口径接受） | `tests/unit/core/test_config.py::test_sms_notifications_are_disabled_by_default` + `::test_production_enabling_sms_notifications_requires_template_mapping` + `tests/workers/test_notification_delivery.py::test_disabled_sms_notifications_policy_skips_without_provider_call` + `::test_disabled_sms_notifications_does_not_skip_email` + `::test_build_delivery_service_wires_sms_notifications_enabled_setting`（超时同键重试机制见 N8；重复风险无去重测试，为明文接受口径） | 已覆盖（策略跳过+配置门；重复风险为已接受文档口径） |
+| N17 | UX sweep 2026-12-19（§25 站内即时可见） | due-now 关键事件写入的 IN_APP 投递在调度前即可在收件箱列出（无需等 beat 周期）；被跳过/失败的投递不列出；演示 seed 生成 IN_APP SENT 投递，站内通知可见 | `tests/integration/notifications/test_inbox_visibility.py::test_due_now_critical_in_app_pending_lists_before_dispatch` + `tests/integration/test_seed_demo_innovation.py::test_seed_demo_content_notify_creates_in_app_delivery_visible_in_inbox` + 前端 `frontend/src/__tests__/ux-helpers.test.ts` | 已覆盖 |
 
 ## 缺口明细
 

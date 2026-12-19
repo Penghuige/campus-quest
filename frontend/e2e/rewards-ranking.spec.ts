@@ -200,21 +200,17 @@ test.describe("insufficient spendable (a dedicated wallet)", () => {
     await expect(page).not.toHaveURL(/\/login/);
     await page.goto(`${BASE_URL}/rewards`);
 
-    // Plan-13 T1 (owner P2 ruling): the tile CTA carries the state — the
-    // wallet's OWN server-verbatim spendable figure disables 兑换 and the
-    // quiet 还差 N 积分 reason replaces the attempt. Equal-strength
-    // replacement for the old "open dialog -> typed INSUFFICIENT_POINTS"
-    // assertion, which the disabled CTA makes unreachable on this seeded
-    // path; the typed-conflict mapping stays pinned by redeem-view unit
-    // tests and still answers any stale-wallet attempt (the button is
-    // enabled while the wallet is unknown).
+    // Plan-13 T1 (owner P2 ruling) + review sweep: the tile CTA carries
+    // the state — the wallet's OWN server-verbatim spendable figure
+    // disables the button and it now reads 积分不足 (instead of a greyed
+    // 兑换), with the quiet 还差 N 积分 reason below it.
     const card = page
       .locator(".reward-card", {
-        has: page.getByRole("button", { name: "兑换", exact: true }),
+        has: page.getByRole("button", { name: "积分不足", exact: true }),
       })
       .first();
     await expect(
-      card.getByRole("button", { name: "兑换", exact: true }),
+      card.getByRole("button", { name: "积分不足", exact: true }),
     ).toBeDisabled();
     await expect(card.locator(".reward-cta-note")).toContainText("还差");
     await expect(card.locator(".reward-cta-note")).toContainText("积分");

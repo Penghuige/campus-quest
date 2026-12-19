@@ -1,0 +1,262 @@
+/* ==== unified poster theme ================================================
+ *
+ * Imported LAST from globals.css. Consumes the global `--poster-*` palette
+ * declared in home-poster.css :root (cream paper, deep mint, ochre, ink) so
+ * the auth/404/dialog surfaces share the same visual language as the student
+ * and staff poster boards without changing the student poster rules.
+ *
+ * Scope: auth shells + cards, 404, shared action buttons (dialogs included),
+ * `.cq-dialog*`, and form controls inside those surfaces. Semantic states
+ * keep their dedicated tokens; no colour alone carries meaning.
+ */
+
+/* --- auth shell, cards, typography, links -------------------------------- */
+
+.auth-shell {
+  color: var(--poster-ink);
+}
+
+.auth-card {
+  background: color-mix(in oklab, var(--surface-1) 82%, var(--poster-paper));
+  border: 1.5px solid var(--poster-ink);
+  border-radius: 1.25rem;
+  color: var(--poster-ink);
+  box-shadow: 6px 6px 0 var(--poster-ink);
+}
+
+.auth-card .auth-title {
+  color: var(--poster-ink);
+  font-family: var(--poster-serif);
+  font-size: var(--text-xl);
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+}
+
+.auth-card .auth-subtitle,
+.auth-card .auth-alt-action {
+  color: var(--poster-ink-muted);
+}
+
+.auth-card .link {
+  color: var(--poster-mint-deep);
+  font-weight: 700;
+}
+
+.auth-card .link:hover {
+  color: var(--poster-ink);
+}
+
+.auth-card button.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* --- forms (auth + dialogs) ---------------------------------------------- */
+
+.auth-shell .input,
+.auth-card .input,
+.cq-dialog-content .input {
+  background: var(--surface-1);
+  border: 1.5px solid color-mix(in oklab, var(--poster-ink) 30%, transparent);
+  border-radius: 0.875rem;
+  color: var(--poster-ink);
+}
+
+.auth-shell .input::placeholder,
+.auth-card .input::placeholder,
+.cq-dialog-content .input::placeholder {
+  color: var(--poster-ink-muted);
+}
+
+.auth-shell .input[aria-invalid="true"],
+.auth-card .input[aria-invalid="true"],
+.cq-dialog-content .input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.auth-shell .input:disabled,
+.auth-card .input:disabled,
+.cq-dialog-content .input:disabled {
+  background: var(--surface-2);
+  color: var(--poster-ink-muted);
+}
+
+.auth-shell .field-label,
+.auth-card .field-label,
+.cq-dialog-content .field-label {
+  color: var(--poster-ink);
+}
+
+.auth-shell .field-hint,
+.auth-card .field-hint,
+.cq-dialog-content .field-hint {
+  color: var(--poster-ink-muted);
+}
+
+.auth-shell input[type="checkbox"],
+.auth-card input[type="checkbox"],
+.cq-dialog-content input[type="checkbox"] {
+  accent-color: var(--poster-mint-deep);
+}
+
+.auth-shell :focus-visible,
+.auth-card :focus-visible,
+.cq-dialog-content :focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+/* --- shared action grammar (poster ochre/ink + hard offset shadow) --------
+ * `.poster-plain .btn-primary` already carries this recipe and keeps its
+ * own more-specific rules; the global rules below bring dialogs and other
+ * surfaces outside `.poster-plain` into the same family. */
+
+.btn:focus-visible {
+  outline: 2px solid var(--poster-ink);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--poster-ochre-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 1px 1px 0 var(--poster-ink);
+}
+
+.btn-secondary {
+  border: 1.5px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--poster-ink);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--poster-ink) 22%, transparent);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--poster-mint) 65%, var(--surface-1));
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 color-mix(in oklab, var(--poster-ink) 22%, transparent);
+}
+
+.btn-danger {
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--danger-foreground);
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--danger) 88%, black);
+}
+
+.btn-danger:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 1px 1px 0 var(--poster-ink);
+}
+
+/* Admin workstation: mint context for the primary action (still poster
+ * grammar: ink keyline + hard offset shadow). Dialogs render in a portal,
+ * so `body:has(.app-shell--admin)` carries the context into them. */
+.app-shell--admin .btn-primary {
+  background: var(--poster-mint-deep);
+  color: var(--surface-1);
+}
+
+.app-shell--admin .btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--poster-mint-deep) 88%, var(--poster-ink));
+}
+
+body:has(.app-shell--admin) .cq-dialog-content .btn-primary {
+  background: var(--poster-mint-deep);
+  color: var(--surface-1);
+}
+
+body:has(.app-shell--admin) .cq-dialog-content .btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--poster-mint-deep) 88%, var(--poster-ink));
+}
+
+/* --- dialogs / modal sheets ---------------------------------------------- */
+
+.cq-dialog-overlay {
+  background: color-mix(in oklab, var(--poster-ink) 58%, transparent);
+}
+
+.cq-dialog-content {
+  background: var(--poster-paper);
+  border: 1.5px solid var(--poster-ink);
+  border-radius: 1.25rem;
+  color: var(--poster-ink);
+  box-shadow: 6px 6px 0 var(--poster-ink);
+}
+
+.cq-dialog-title {
+  color: var(--poster-ink);
+  font-family: var(--poster-serif);
+  font-weight: 900;
+}
+
+.cq-dialog-description {
+  color: var(--poster-ink-muted);
+}
+
+.app-menusheet {
+  background: var(--poster-paper);
+  border: 1.5px solid var(--poster-ink);
+  color: var(--poster-ink);
+}
+
+/* --- 404 ---------------------------------------------------------------- */
+
+.not-found-shell {
+  place-items: center;
+}
+
+.not-found-card {
+  max-width: 26rem;
+}
+
+.not-found-mark {
+  display: inline-flex;
+  justify-self: start;
+  padding: 0.2rem 0.7rem;
+  border: 1.5px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-family: var(--poster-serif);
+  font-size: var(--text-2xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.not-found-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-danger:active:not(:disabled) {
+    transform: none;
+  }
+}

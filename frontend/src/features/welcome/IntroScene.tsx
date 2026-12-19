@@ -45,7 +45,7 @@ export function IntroScene({ sectionRef, active, reduced, busy, onNext }: IntroS
       ref={sectionRef}
       id="paperLayer"
       className="intro-section"
-      aria-label="华师令介绍"
+      aria-label="平台介绍"
       hidden={!active}
       inert={!active}
       aria-hidden={!active}

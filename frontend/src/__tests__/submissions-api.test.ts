@@ -17,6 +17,7 @@ import {
   deriveDeclaredType,
   FILE_PICKER_ACCEPT,
   formatFileSize,
+  getSubmissionDownloadUrl,
   getValidation,
   putFileToPresignedUrl,
   PinnedLengthMismatchError,
@@ -280,5 +281,26 @@ describe("size policy display", () => {
   test("the default cap mirrors the backend 200 MB setting", () => {
     assert.equal(DEFAULT_MAX_UPLOAD_BYTES, 200 * 1024 * 1024);
     assert.equal(formatFileSize(DEFAULT_MAX_UPLOAD_BYTES), "200 MB");
+  });
+});
+
+
+describe("submission download grant wire", () => {
+  test("requests the authorized download endpoint and returns the signed url", async () => {
+    stubFetch(
+      JSON.stringify({
+        url: "https://storage.example/download?signature=x",
+        expires_at: "2026-09-21T09:10:00Z",
+      }),
+    );
+    const grant = await getSubmissionDownloadUrl(
+      "33333333-3333-4333-8333-333333333333",
+    );
+    assert.equal(
+      recorded?.url,
+      "/api/v1/submissions/33333333-3333-4333-8333-333333333333/download",
+    );
+    assert.equal(recorded?.method, "GET");
+    assert.match(grant.url, /signature=x/);
   });
 });

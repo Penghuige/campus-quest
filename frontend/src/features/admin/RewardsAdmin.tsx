@@ -5,18 +5,15 @@
  * cost/stock/term-limit/time-window / disable) plus the REWARD_REVIEW
  * grant lifecycle (W3's scoped delegation, reason mandatory both ways).
  *
- * Frozen-contract read surface (see adminApi's module note): the
- * catalogue LISTING is the student `GET /rewards` — ENABLED items only.
- * A just-disabled row is therefore held from its admin verdict and keeps
- * rendering (with 已下架 state) until the next reload; on reload it is
- * gone from the listing. There is no admin catalogue view endpoint.
+ * Read surface: the admin listing `GET /admin/rewards` returns the FULL
+ * catalogue (disabled rows included) with every admin field —
+ * requires_manual_review and fulfillment_instructions included — so
+ * disabled rows stay visible after reload and edit prefills every
+ * managed field. Pages are fetched until the server total is covered
+ * (50-row pages).
  *
  * Edit discipline (the backend's presence semantics): absent field =
- * unchanged, explicit null clears a nullable bound. The edit dialog
- * manages ONLY the fields the student listing carries — prefilling
- * fulfillment_instructions / requires_manual_review is impossible, so
- * they stay ABSENT on edit (never blindly clobbered); they are
- * settable at create.
+ * unchanged, explicit null clears a nullable bound.
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -32,17 +29,20 @@ import {
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
+import { COPY_GENERIC_FAIL } from "@/lib/errors";
 import { toDatetimeLocalValue } from "./teacherView";
+import { Button } from "@/components/ui/button";
 
 import {
   createRewardItem,
   disableRewardItem,
   grantRewardReview,
-  listRewardCatalogue,
+  listAdminRewardItems,
+  listRewardReviewGrants,
   revokeRewardReview,
   updateRewardItem,
   type AdminRewardItemDto,
-  type RewardCatalogueDto,
+  type RewardReviewGrantDto,
 } from "@/lib/api/admin";
 import {
   adminReasonReady,
@@ -56,6 +56,12 @@ import {
   type RewardFormErrors,
   type RewardFormValues,
 } from "./adminView";
+import {
+  TeacherDirectoryStatus,
+  TeacherPicker,
+  teacherDisplayName,
+  useAdminTeachers,
+} from "./TeacherPicker";
 
 export function RewardsAdmin() {
   return (
@@ -68,18 +74,30 @@ export function RewardsAdmin() {
 
 // --- catalogue -----------------------------------------------------------------------------
 
-type Row =
-  | { source: "catalogue"; row: RewardCatalogueDto }
-  | { source: "verdict"; row: AdminRewardItemDto };
+const CATALOGUE_PAGE_SIZE = 50;
 
-function rowId(row: Row): string {
-  return row.row.id;
+/** Fetch the full admin catalogue across offset pages (disabled rows included). */
+async function loadAdminCatalogue(): Promise<AdminRewardItemDto[]> {
+  const first = await listAdminRewardItems({
+    limit: CATALOGUE_PAGE_SIZE,
+    offset: 0,
+  });
+  const rows = [...first.items];
+  while (rows.length < first.total) {
+    const page = await listAdminRewardItems({
+      limit: CATALOGUE_PAGE_SIZE,
+      offset: rows.length,
+    });
+    if (page.items.length === 0) {
+      break;
+    }
+    rows.push(...page.items);
+  }
+  return rows;
 }
-import { Button } from "@/components/ui/button";
-import { COPY_GENERIC_FAIL } from "@/lib/errors";
 
 function RewardCatalogue() {
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<AdminRewardItemDto[]>([]);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<unknown>(null);
   const [reloadSeed, setReloadSeed] = useState(0);
@@ -89,10 +107,10 @@ function RewardCatalogue() {
 
   useEffect(() => {
     let cancelled = false;
-    listRewardCatalogue().then(
-      (page) => {
+    loadAdminCatalogue().then(
+      (items) => {
         if (!cancelled) {
-          setRows(page.items.map((row) => ({ source: "catalogue", row }) as Row));
+          setRows(items);
           setPhase("ready");
         }
       },
@@ -111,13 +129,16 @@ function RewardCatalogue() {
   /** Replace a row with its admin VERDICT (patterns §3 — server state at boundaries). */
   const onVerdict = useCallback((verdict: AdminRewardItemDto) => {
     setRows((previous) =>
-      previous.map((entry) => (rowId(entry) === verdict.id ? { source: "verdict", row: verdict } : entry)),
+      previous.map((entry) => (entry.id === verdict.id ? verdict : entry)),
     );
   }, []);
 
   const onCreated = useCallback((verdict: AdminRewardItemDto) => {
     setCreating(false);
-    setRows((previous) => [...previous, { source: "verdict", row: verdict }]);
+    setRows((previous) => [
+      ...previous.filter((entry) => entry.id !== verdict.id),
+      verdict,
+    ]);
   }, []);
 
   return (
@@ -143,8 +164,8 @@ function RewardCatalogue() {
         </div>
       </div>
       <p className="field-hint">
-        目录读取使用学生端列表（仅显示上架项目）；下架后的项目不再出现在列表中，直至重新上架。
-        积分/库存/限购/时间窗的调整只影响之后的兑换请求，已创建的兑换保持原快照。
+        目录包含全部奖励（含已下架项目）。积分/库存/限购/时间窗的调整只影响之后的兑换请求，
+        已创建的兑换保持原快照。
       </p>
       {phase === "loading" ? (
         <SectionSkeleton lines={6} />
@@ -160,37 +181,40 @@ function RewardCatalogue() {
       ) : rows.length === 0 ? (
         <EmptyState title="目录为空" hint="点击「新建奖励」创建第一个兑换奖励" />
       ) : (
-        <div className="table-scroll">
-          <table className="staff-table" aria-label="奖励目录列表">
-            <thead>
-              <tr>
-                <th scope="col">名称</th>
-                <th scope="col">积分</th>
-                <th scope="col">库存</th>
-                <th scope="col">学期限购</th>
-                <th scope="col">可用时间窗</th>
-                <th scope="col">状态</th>
-                <th scope="col">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((entry) => (
-                <CatalogueRow
-                  key={rowId(entry)}
-                  entry={entry}
-                  windowText={rewardWindowText(
-                    entry.row,
-                    (iso) => formatDeadlineDateTime(parseServerInstant(iso)),
-                  )}
-                  onEdit={() => setEditing(entry.row)}
-                  onDisable={() =>
-                    setDisabling({ id: entry.row.id, name: entry.row.name })
-                  }
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <p className="table-scroll-hint">左右滑动查看完整表格</p>
+          <div className="table-scroll">
+            <table className="staff-table" aria-label="奖励目录列表">
+              <thead>
+                <tr>
+                  <th scope="col">名称</th>
+                  <th scope="col">积分</th>
+                  <th scope="col">库存</th>
+                  <th scope="col">学期限购</th>
+                  <th scope="col">可用时间窗</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <CatalogueRow
+                    key={row.id}
+                    row={row}
+                    windowText={rewardWindowText(
+                      row,
+                      (iso) => formatDeadlineDateTime(parseServerInstant(iso)),
+                    )}
+                    onEdit={() => setEditing(row)}
+                    onDisable={() =>
+                      setDisabling({ id: row.id, name: row.name })
+                    }
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {creating ? (
@@ -198,7 +222,6 @@ function RewardCatalogue() {
           title="新建奖励"
           submitLabel="创建奖励"
           initial={EMPTY_REWARD_FORM}
-          showCreateFields={true}
           onDone={onCreated}
           onCancel={() => setCreating(false)}
         />
@@ -206,14 +229,14 @@ function RewardCatalogue() {
       {editing !== null ? (
         <RewardFormDialog
           title={`编辑奖励：${editing.name}`}
-          submitLabel="保存修改"
+          submitLabel="保存奖励设置"
           initial={rewardFormFromCatalogue(editing, toDatetimeLocalValue)}
-          showCreateFields={false}
           row={editing}
           onDone={onVerdict}
           onCancel={() => setEditing(null)}
         />
-      ) : null}      {disabling !== null ? (
+      ) : null}
+      {disabling !== null ? (
         <DisableRewardDialog
           target={disabling}
           onDone={onVerdict}
@@ -225,20 +248,17 @@ function RewardCatalogue() {
 }
 
 function CatalogueRow({
-  entry,
+  row,
   windowText,
   onEdit,
   onDisable,
 }: {
-  entry: Row;
+  row: AdminRewardItemDto;
   windowText: string;
   onEdit: () => void;
   onDisable: () => void;
 }) {
-  const row = entry.row;
-  // The student listing carries enabled items only; the verdict row
-  // carries the server's own enabled flag (kept visible after 下架).
-  const enabled = entry.source === "verdict" ? entry.row.enabled : true;
+  const enabled = row.enabled;
   const stock = row.stock === null ? "不限" : String(row.stock);
   const limit = row.per_user_term_limit === null ? "不限" : String(row.per_user_term_limit);
   return (
@@ -249,9 +269,14 @@ function CatalogueRow({
       <td className="meta-num">{limit}</td>
       <td>{windowText}</td>
       <td>
-        <span className={`badge badge-${enabled ? "success" : "muted"}`}>
-          {enabled ? "上架" : "已下架"}
-        </span>
+        <div className="row-actions">
+          <span className={`badge badge-${enabled ? "success" : "muted"}`}>
+            {enabled ? "上架" : "已下架"}
+          </span>
+          {row.requires_manual_review ? (
+            <span className="badge badge-info">人工审核</span>
+          ) : null}
+        </div>
       </td>
       <td>
         <div className="row-actions">
@@ -269,12 +294,11 @@ function CatalogueRow({
   );
 }
 
-/** Shared create/edit dialog (field set differs; reason mandatory both ways). */
+/** Shared create/edit dialog (every managed field prefilled from the admin row; reason mandatory). */
 function RewardFormDialog({
   title,
   submitLabel,
   initial,
-  showCreateFields,
   row,
   onDone,
   onCancel,
@@ -282,8 +306,6 @@ function RewardFormDialog({
   title: string;
   submitLabel: string;
   initial: RewardFormValues;
-  /** Create manages description-bounds + instructions + review flag; edit does not. */
-  showCreateFields: boolean;
   row?: RewardEditSource;
   onDone: (verdict: AdminRewardItemDto) => void;
   onCancel: () => void;
@@ -450,49 +472,41 @@ function RewardFormDialog({
             </div>
           </div>
           {errors.window !== undefined ? <p className="field-error">{errors.window}</p> : null}
-          {showCreateFields ? (
-            <>
-              <div className="field">
-                <label className="field-label" htmlFor="reward-description">描述（选填）</label>
-                <textarea
-                  id="reward-description"
-                  className="input"
-                  rows={2}
-                  value={values.description}
-                  onChange={(event) => set("description", event.target.value)}
-                  disabled={busy}
-                />
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="reward-instructions">
-                  发放说明（选填，学生兑换后可见）
-                </label>
-                <textarea
-                  id="reward-instructions"
-                  className="input"
-                  rows={2}
-                  value={values.fulfillmentInstructions}
-                  onChange={(event) => set("fulfillmentInstructions", event.target.value)}
-                  disabled={busy}
-                />
-              </div>
-              <div className="field">
-                <label className="field-hint">
-                  <input
-                    type="checkbox"
-                    checked={values.requiresManualReview}
-                    onChange={(event) => set("requiresManualReview", event.target.checked)}
-                    disabled={busy}
-                  />{" "}
-                  需要人工审核兑换
-                </label>
-              </div>
-            </>
-          ) : (
-            <p className="field-hint">
-              编辑仅管理目录读取到的字段（名称/积分/库存/限购/时间窗/描述）；发放说明与审核标记在创建时设置，编辑不会改动。
-            </p>
-          )}
+          <div className="field">
+            <label className="field-label" htmlFor="reward-description">描述（选填）</label>
+            <textarea
+              id="reward-description"
+              className="input"
+              rows={2}
+              value={values.description}
+              onChange={(event) => set("description", event.target.value)}
+              disabled={busy}
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="reward-instructions">
+              发放说明（选填，学生兑换后可见）
+            </label>
+            <textarea
+              id="reward-instructions"
+              className="input"
+              rows={2}
+              value={values.fulfillmentInstructions}
+              onChange={(event) => set("fulfillmentInstructions", event.target.value)}
+              disabled={busy}
+            />
+          </div>
+          <div className="field">
+            <label className="field-hint">
+              <input
+                type="checkbox"
+                checked={values.requiresManualReview}
+                onChange={(event) => set("requiresManualReview", event.target.checked)}
+                disabled={busy}
+              />{" "}
+              需要人工审核兑换
+            </label>
+          </div>
           <div className="field">
             <label className="field-label" htmlFor="reward-reason">操作原因</label>
             <textarea
@@ -646,39 +660,81 @@ function DisableRewardDialog({
 
 // --- review grants (W3 scoped delegation) --------------------------------------------------
 
-function ReviewGrants() {
-  return (
-    <section className="section" aria-label="审阅授权管理">
-      <div className="section-head">
-        <h2 className="section-title">兑换审阅授权</h2>
-      </div>
-      <p className="field-hint">
-        将全局兑换审阅权限授予教师（被授权教师可处理兑换审核队列）；撤销立即生效。
-        教师的用户 ID 可在「用户与账户」页查询；授权与撤销的记录见审计日志。
-      </p>
-      <div className="workbench-columns">
-        <GrantForm mode="grant" />
-        <GrantForm mode="revoke" />
-      </div>
-    </section>
-  );
+const GRANTS_PAGE_SIZE = 50;
+
+async function loadAllGrants(): Promise<RewardReviewGrantDto[]> {
+  const first = await listRewardReviewGrants({ limit: GRANTS_PAGE_SIZE, offset: 0 });
+  const rows = [...first.items];
+  while (rows.length < first.total && rows.length < 500) {
+    const page = await listRewardReviewGrants({
+      limit: GRANTS_PAGE_SIZE,
+      offset: rows.length,
+    });
+    if (page.items.length === 0) {
+      break;
+    }
+    rows.push(...page.items);
+  }
+  return rows;
 }
 
-function GrantForm({ mode }: { mode: "grant" | "revoke" }) {
-  const [teacherId, setTeacherId] = useState("");
+function ReviewGrants() {
+  const directory = useAdminTeachers();
+  const [grants, setGrants] = useState<RewardReviewGrantDto[]>([]);
+  const [grantsPhase, setGrantsPhase] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+  const [grantsError, setGrantsError] = useState<unknown>(null);
+  const [grantsSeed, setGrantsSeed] = useState(0);
+  const [selectedTeacherId, setSelectedTeacherId] = useState("");
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [done, setDone] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [revoking, setRevoking] = useState<RewardReviewGrantDto | null>(null);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    let cancelled = false;
+    loadAllGrants().then(
+      (rows) => {
+        if (!cancelled) {
+          setGrants(rows);
+          setGrantsPhase("ready");
+        }
+      },
+      (cause: unknown) => {
+        if (!cancelled) {
+          setGrantsError(cause);
+          setGrantsPhase("error");
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [grantsSeed]);
+
+  const refreshGrants = useCallback(() => {
+    setGrantsPhase("loading");
+    setGrantsSeed((seed) => seed + 1);
+  }, []);
+
+  const teachers =
+    directory.state.phase === "ready" ? directory.state.teachers : [];
+  const selectedTeacher =
+    teachers.find((teacher) => teacher.id === selectedTeacherId) ?? null;
+  const alreadyGranted =
+    selectedTeacherId !== "" &&
+    grants.some((grant) => grant.teacher_id === selectedTeacherId);
+
+  async function onGrant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) {
       return;
     }
-    if (teacherId.trim().length === 0) {
-      setFieldError("请填写教师的用户 ID");
+    if (selectedTeacherId.length === 0) {
+      setFieldError("请选择要授权的教师");
       return;
     }
     if (!adminReasonReady(reason)) {
@@ -688,13 +744,13 @@ function GrantForm({ mode }: { mode: "grant" | "revoke" }) {
     setFieldError(null);
     setBusy(true);
     setError(null);
+    setNote(null);
     try {
-      if (mode === "grant") {
-        await grantRewardReview(teacherId.trim(), reason.trim());
-      } else {
-        await revokeRewardReview(teacherId.trim(), reason.trim());
-      }
-      setDone(true);
+      await grantRewardReview(selectedTeacherId, reason.trim());
+      setNote("已授予审阅权限，当前授权列表已刷新。");
+      setReason("");
+      setSelectedTeacherId("");
+      refreshGrants();
     } catch (cause) {
       setError(cause);
     } finally {
@@ -704,98 +760,283 @@ function GrantForm({ mode }: { mode: "grant" | "revoke" }) {
 
   const errorView =
     error !== null
-      ? describeAdminMutationError(
-          error,
-          mode === "grant" ? COPY_GENERIC_FAIL : COPY_GENERIC_FAIL,
-        )
+      ? describeAdminMutationError(error, COPY_GENERIC_FAIL)
       : null;
 
   return (
-    <form className="panel moderation-panel" onSubmit={onSubmit} noValidate>
-      <h4 className="section-title">{mode === "grant" ? "授予审阅权限" : "撤销审阅权限"}</h4>
-      <div className="field">
-        <label className="field-label" htmlFor={`grant-teacher-${mode}`}>
-          教师用户 ID
-        </label>
-        <input
-          id={`grant-teacher-${mode}`}
-          className="input mono"
-          value={teacherId}
-          onChange={(event) => {
-            setTeacherId(event.target.value);
-            if (fieldError !== null) {
-              setFieldError(null);
-            }
-          }}
-          aria-invalid={fieldError !== null}
-          disabled={busy || done}
-          placeholder="00000000-0000-0000-0000-000000000000"
-          required
-        />
-      </div>
-      <div className="field">
-        <label className="field-label" htmlFor={`grant-reason-${mode}`}>
-          操作原因
-        </label>
-        <textarea
-          id={`grant-reason-${mode}`}
-          className="input"
-          rows={2}
-          value={reason}
-          onChange={(event) => {
-            setReason(event.target.value);
-            if (fieldError !== null) {
-              setFieldError(null);
-            }
-          }}
-          aria-invalid={fieldError !== null}
-          disabled={busy || done}
-          required
-        />
-        {fieldError !== null ? <p className="field-error">{fieldError}</p> : null}
-      </div>
-      {done ? (
-        <div className="alert alert-success" role="status">
-          <p>
-            {mode === "grant" ? "已授予审阅权限" : "已撤销审阅权限"}
-            （授权状态无查询接口；可在审计日志中核对操作记录）
-          </p>
-        </div>
-      ) : null}
-      {errorView !== null ? (
-        <div className="alert alert-error" role="alert">
-          <p>
-            <span className="alert-marker" aria-hidden="true">!</span>
-            {errorView.message}
-          </p>
-          {errorView.requestId !== null ? (
-            <p className="req-id">请求 ID：{errorView.requestId}</p>
-          ) : null}
-        </div>
-      ) : null}
-      <div className="dialog-actions">
-        <Button
-          type="submit"
-          variant={mode === "grant" ? "primary" : "danger"}
-          disabled={busy || done}
-          aria-busy={busy}
-        >
-          {busy ? <span className="spinner" aria-hidden="true" /> : null}
-          <span>{mode === "grant" ? "确认授予" : "确认撤销"}</span>
+    <section className="section" aria-label="审阅授权管理">
+      <div className="section-head">
+        <h2 className="section-title">兑换审阅授权</h2>
+        <Button variant="ghost" onClick={refreshGrants}>
+          刷新
         </Button>
-        {done ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setTeacherId("");
-              setReason("");
-              setDone(false);
-            }}
-          >
-            再操作一次
-          </Button>
-        ) : null}
       </div>
-    </form>
+      <p className="field-hint">
+        将全局兑换审阅权限授予教师（被授权教师可处理兑换审核队列）；撤销立即生效。
+        授权与撤销的记录见审计日志。
+      </p>
+
+      <div className="workbench-columns">
+        <form className="panel moderation-panel" onSubmit={onGrant} noValidate>
+          <h4 className="section-title">授予审阅权限</h4>
+          <TeacherDirectoryStatus state={directory.state} retry={directory.retry}>
+            {(teacherRows, truncated) => (
+              <TeacherPicker
+                id="grant-teacher"
+                label="选择教师"
+                teachers={teacherRows}
+                value={selectedTeacherId}
+                onChange={(teacherId) => {
+                  setSelectedTeacherId(teacherId);
+                  if (fieldError !== null) {
+                    setFieldError(null);
+                  }
+                }}
+                disabled={busy}
+                hint={
+                  truncated
+                    ? "教师账号较多，已加载前 500 位；可用搜索定位目标教师。"
+                    : "按昵称或账号搜索教师，无需手动填写用户 ID。"
+                }
+              />
+            )}
+          </TeacherDirectoryStatus>
+          {alreadyGranted && selectedTeacher !== null ? (
+            <p className="field-hint">
+              {teacherDisplayName(selectedTeacher)} 已获得审阅权限，可在下方「当前已授权」中撤销。
+            </p>
+          ) : null}
+          <div className="field">
+            <label className="field-label" htmlFor="grant-reason">
+              操作原因
+            </label>
+            <textarea
+              id="grant-reason"
+              className="input"
+              rows={2}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+                if (fieldError !== null) {
+                  setFieldError(null);
+                }
+              }}
+              aria-invalid={fieldError !== null}
+              disabled={busy}
+              required
+            />
+            {fieldError !== null ? <p className="field-error">{fieldError}</p> : null}
+          </div>
+          {note !== null ? (
+            <div className="alert alert-success" role="status">
+              <p>{note}</p>
+            </div>
+          ) : null}
+          {errorView !== null ? (
+            <div className="alert alert-error" role="alert">
+              <p>
+                <span className="alert-marker" aria-hidden="true">!</span>
+                {errorView.message}
+              </p>
+              {errorView.requestId !== null ? (
+                <p className="req-id">请求 ID：{errorView.requestId}</p>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="dialog-actions">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={busy || selectedTeacherId === "" || alreadyGranted}
+              aria-busy={busy}
+            >
+              {busy ? <span className="spinner" aria-hidden="true" /> : null}
+              <span>确认授予</span>
+            </Button>
+          </div>
+        </form>
+
+        <div className="panel moderation-panel">
+          <h4 className="section-title">当前已授权</h4>
+          {grantsPhase === "loading" ? (
+            <SectionSkeleton lines={3} />
+          ) : grantsPhase === "error" ? (
+            <SectionError
+              error={grantsError}
+              onRetry={refreshGrants}
+              retryLabel="重新加载授权列表"
+            />
+          ) : grants.length === 0 ? (
+            <p className="field-hint">当前没有教师拥有兑换审阅权限。</p>
+          ) : (
+            <ul className="grant-list" aria-label="当前已授权教师">
+              {grants.map((grant) => {
+                const directoryRow =
+                  teachers.find((teacher) => teacher.id === grant.teacher_id) ?? null;
+                const name =
+                  grant.nickname ??
+                  (directoryRow !== null
+                    ? teacherDisplayName(directoryRow)
+                    : "教师");
+                const username = directoryRow?.username ?? null;
+                return (
+                  <li key={grant.teacher_id} className="grant-row">
+                    <span className="grant-name">
+                      {name}
+                      {username !== null && username !== name ? (
+                        <span className="picker-selected-meta">（{username}）</span>
+                      ) : null}
+                    </span>
+                    <span className="field-hint">
+                      授权于{" "}
+                      {formatDeadlineDateTime(parseServerInstant(grant.granted_at))}
+                    </span>
+                    <Button
+                      variant="danger"
+                      onClick={() => setRevoking(grant)}
+                      disabled={busy}
+                    >
+                      撤销
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {revoking !== null ? (
+        <RevokeGrantDialog
+          grant={revoking}
+          displayName={
+            revoking.nickname ??
+            (teachers.find((teacher) => teacher.id === revoking.teacher_id)
+              ? teacherDisplayName(
+                  teachers.find((teacher) => teacher.id === revoking.teacher_id)!,
+                )
+              : "该教师")
+          }
+          onDone={() => {
+            setRevoking(null);
+            setNote("已撤销审阅权限，当前授权列表已刷新。");
+            refreshGrants();
+          }}
+          onCancel={() => setRevoking(null)}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function RevokeGrantDialog({
+  grant,
+  displayName,
+  onDone,
+  onCancel,
+}: {
+  grant: RewardReviewGrantDto;
+  displayName: string;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) {
+      return;
+    }
+    if (!adminReasonReady(reason)) {
+      setFieldError("撤销原因必填（将记入审计日志）");
+      return;
+    }
+    setFieldError(null);
+    setBusy(true);
+    setError(null);
+    try {
+      await revokeRewardReview(grant.teacher_id, reason.trim());
+      onDone();
+    } catch (cause) {
+      setError(cause);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const errorView =
+    error !== null
+      ? describeAdminMutationError(error, COPY_GENERIC_FAIL)
+      : null;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next && !busy) {
+          onCancel();
+        }
+      }}
+    >
+      <DialogContent
+        asChild
+        aria-labelledby="revoke-grant-title"
+        onPointerDownOutside={(event) => {
+          // Deliberate: no backdrop-click close.
+          event.preventDefault();
+        }}
+      >
+        <form onSubmit={onSubmit} noValidate>
+          <DialogTitle id="revoke-grant-title">撤销审阅权限</DialogTitle>
+          <p className="report-target">
+            撤销后 {displayName} 将不能再处理兑换审核队列；撤销立即生效并记入审计日志。
+          </p>
+          <div className="field">
+            <label className="field-label" htmlFor="revoke-grant-reason">
+              撤销原因
+            </label>
+            <textarea
+              id="revoke-grant-reason"
+              className="input"
+              rows={3}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+                if (fieldError !== null) {
+                  setFieldError(null);
+                }
+              }}
+              aria-invalid={fieldError !== null}
+              disabled={busy}
+              required
+            />
+            {fieldError !== null ? <p className="field-error">{fieldError}</p> : null}
+          </div>
+          {errorView !== null ? (
+            <div className="alert alert-error" role="alert">
+              <p>
+                <span className="alert-marker" aria-hidden="true">!</span>
+                {errorView.message}
+              </p>
+              {errorView.requestId !== null ? (
+                <p className="req-id">请求 ID：{errorView.requestId}</p>
+              ) : null}
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button type="submit" variant="danger" disabled={busy} aria-busy={busy}>
+              {busy ? <span className="spinner" aria-hidden="true" /> : null}
+              <span>确认撤销</span>
+            </Button>
+            <Button variant="secondary" onClick={onCancel} disabled={busy}>
+              取消
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

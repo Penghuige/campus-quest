@@ -19,8 +19,9 @@
  * No optimistic anything: the confirm button reflects `canConfirm` from
  * the pure preview view and stays disabled until the server answers.
  */
-import { useRef, useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 
+import { FilePicker } from "@/components/ui/file-picker";
 import { SectionError } from "@/components/ui/sectionStates";
 import { formatFileSize } from "@/lib/api/submissions";
 
@@ -64,7 +65,6 @@ type ImportPhase =
   | { kind: "done"; fileName: string; inserted: number };
 
 export function AssignmentImport({ taskId, onImported }: AssignmentImportProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<ImportPhase>({ kind: "idle" });
   const [error, setError] = useState<unknown>(null);
   // Client-side pre-check notices (oversize): local text, NOT a server
@@ -145,14 +145,13 @@ export function AssignmentImport({ taskId, onImported }: AssignmentImportProps) 
 
       {phase.kind === "idle" || phase.kind === "uploading" ? (
         <div className="upload-block">
-          <input
-            ref={inputRef}
+          <FilePicker
             id="assignment-import-file"
-            className="input"
-            type="file"
             accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={(event) => void onFileChosen(event)}
             disabled={phase.kind === "uploading"}
+            buttonText="选择导入文件"
+            emptyText="未选择导入文件"
+            onChange={(event) => void onFileChosen(event)}
           />
           {phase.kind === "uploading" ? (
             <p className="upload-phase-line" aria-live="polite">

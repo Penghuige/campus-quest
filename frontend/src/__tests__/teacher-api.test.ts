@@ -25,6 +25,7 @@ import {
   getTaskStatistics,
   getTeacherTask,
   invalidateRewardLock,
+  listCollaboratorCandidates,
   listModerationComments,
   listReviewQueue,
   listTaskReports,
@@ -163,6 +164,35 @@ describe("teacher task endpoints", () => {
     stubFetch("", 204);
     await removeCollaborator("t1", "t2");
     assert.equal(recorded?.method, "DELETE");
+  });
+
+  test("collaborator candidates query by keyword and normalize the page", async () => {
+    stubFetch(
+      JSON.stringify({
+        items: [
+          { id: "t2", nickname: "王老师", username: "t2026002", role: "TEACHER" },
+          { id: "" },
+          { id: "t3", nickname: null, username: "t2026003" },
+        ],
+      }),
+    );
+    const page = await listCollaboratorCandidates({ q: "  王老师  " });
+    assert.equal(
+      recorded?.url,
+      `/api/v1/teacher/collaborator-candidates?q=${encodeURIComponent("王老师")}`,
+    );
+    assert.equal(recorded?.method, "GET");
+    assert.deepEqual(page.items, [
+      { id: "t2", nickname: "王老师", username: "t2026002" },
+      { id: "t3", nickname: "", username: "t2026003" },
+    ]);
+
+    stubFetch(JSON.stringify({ items: [] }));
+    await listCollaboratorCandidates();
+    assert.equal(
+      recorded?.url,
+      "/api/v1/teacher/collaborator-candidates",
+    );
   });
 
   test("update PATCHes a DIFF-ONLY partial body verbatim", async () => {

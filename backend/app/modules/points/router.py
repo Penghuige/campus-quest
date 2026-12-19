@@ -19,6 +19,9 @@ Method path  Purpose
 ===========  =========================================================
 GET          ``/points/me`` — the wallet display strip: available /
              earned / spendable (available minus ACTIVE freezes).
+GET          ``/me/redemptions`` — the caller's own redemption
+             history, newest first, offset-paginated, enriched with
+             the reward item name.
 GET          ``/rewards`` — the enabled reward catalogue with the
              redemption window's open/closed verdict computed
              SERVER-SIDE at the business clock (never trusted from
@@ -209,6 +212,36 @@ class RedemptionResponse(BaseModel):
     points: int
     term_key: str
     created_at: datetime
+
+
+class MyRedemptionResponse(BaseModel):
+    """One row of the student's own redemption history (spec §16.1):
+    the request-time snapshot plus the item name and lifecycle
+    timestamps. Staff-only fields (``rejection_reason``, requester
+    identity) are deliberately absent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    reward_item_id: UUID
+    item_name: str
+    status: str
+    points: int
+    term_key: str
+    created_at: datetime
+    decided_at: datetime | None
+    fulfilled_at: datetime | None
+
+
+class MyRedemptionsResponse(BaseModel):
+    """Offset-paginated own-redemption history, newest first."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[MyRedemptionResponse]
+    total: int
+    limit: int
+    offset: int
 
 
 class RedemptionReviewResponse(RedemptionResponse):
@@ -416,6 +449,45 @@ def _wallet_response(summary: WalletSummary) -> WalletResponse:
         net_earned_points=summary.net_earned_points,
         spendable_points=max(summary.spendable_points, 0),
         point_debt=max(-summary.available_points, 0),
+    )
+
+
+@router.get("/me/redemptions", response_model=MyRedemptionsResponse)
+async def list_my_redemptions(
+    actor: ActiveStudentActor,
+    db: DbSession,
+    redemptions: RedemptionServiceDep,
+    limit: PageLimit = DEFAULT_PAGE_LIMIT,
+    offset: PageOffset = 0,
+) -> MyRedemptionsResponse:
+    """The caller's own redemption history, newest first, offset-paginated.
+
+    A Student reading surface matching ``GET /points/me``; the service
+    scopes the query to ``actor.user_id`` so another user's rows are
+    unreachable by construction. Each row carries the reward item name
+    plus the request-time snapshot and decision/fulfillment instants.
+    """
+    rows, total = await redemptions.list_my_redemptions(
+        db, user_id=actor.user_id, limit=limit, offset=offset
+    )
+    return MyRedemptionsResponse(
+        items=[
+            MyRedemptionResponse(
+                id=redemption.id,
+                reward_item_id=redemption.reward_item_id,
+                item_name=item_name,
+                status=redemption.status,
+                points=redemption.points,
+                term_key=redemption.term_key,
+                created_at=redemption.created_at,
+                decided_at=redemption.decided_at,
+                fulfilled_at=redemption.fulfilled_at,
+            )
+            for redemption, item_name in rows
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
     )
 
 

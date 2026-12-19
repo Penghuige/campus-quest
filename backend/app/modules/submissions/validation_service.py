@@ -535,10 +535,12 @@ class ValidationService:
         task = await db.scalar(select(Task).where(Task.id == claim.task_id))
         assert task is not None  # claims.task_id FK
         error_count = len(report.errors)
+        # User-facing notification copy: lead with the human-readable
+        # validator message only — never the internal enum code token
+        # (e.g. DUPLICATE_VALUE) that the persisted report carries for
+        # machine consumers.
         summary = f"共 {error_count} 个校验错误" + (
-            f"：{report.errors[0].code.value} {report.errors[0].message}"
-            if error_count
-            else ""
+            f"：{report.errors[0].message}" if error_count else ""
         )
         await self._notification_recorder.record_event(
             db,

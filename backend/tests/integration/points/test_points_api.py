@@ -937,3 +937,83 @@ async def test_reward_item_advisory_fields_round_trip(
     admin_row = next(item for item in listed.json()["items"] if item["name"] == name)
     assert admin_row["description"] == description
     assert admin_row["fulfillment_instructions"] == instructions
+
+
+# --- GET /me/redemptions (student own history) --------------------------------------
+
+
+_MY_REDEMPTION_FIELDS = {
+    "id",
+    "reward_item_id",
+    "item_name",
+    "status",
+    "points",
+    "term_key",
+    "created_at",
+    "decided_at",
+    "fulfilled_at",
+}
+
+
+async def test_my_redemptions_lists_own_history_newest_first(
+    client: httpx.AsyncClient, db_session: AsyncSession, points_world: dict[str, Any]
+) -> None:
+    world = points_world
+    older = await _frozen_redemption(
+        db_session, user=world["student"], item=world["open_item"], points=400
+    )
+    newer = await _frozen_redemption(
+        db_session, user=world["student"], item=world["future_item"], points=1200
+    )
+    older.created_at = _T0 - timedelta(days=2)
+    newer.created_at = _T0 - timedelta(hours=1)
+    newer.status = RedemptionStatus.REJECTED.value
+    newer.decided_at = _T0 - timedelta(minutes=30)
+    newer.rejection_reason = "库存不足（内部原因，仅员工可见）"
+    foreign = await _frozen_redemption(
+        db_session, user=world["newcomer"], item=world["open_item"], points=100
+    )
+    await db_session.flush()
+
+    response = await client.get(
+        "/api/v1/me/redemptions", headers=world["student_headers"]
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"items", "total", "limit", "offset"}
+    assert body["total"] == 2
+    assert [item["id"] for item in body["items"]] == [str(newer.id), str(older.id)]
+    first = body["items"][0]
+    assert set(first) == _MY_REDEMPTION_FIELDS
+    assert first["item_name"] == world["future_item"].name
+    assert first["status"] == "REJECTED"
+    assert first["points"] == 1200
+    assert first["decided_at"] is not None
+    assert first["fulfilled_at"] is None
+    # Student DTO never carries the staff-only rejection reason or the
+    # requester identity; another user's redemption is absent.
+    assert "rejection_reason" not in body
+    assert "库存不足" not in response.text
+    assert str(foreign.id) not in response.text
+
+    paged = await client.get(
+        "/api/v1/me/redemptions",
+        params={"limit": 1, "offset": 1},
+        headers=world["student_headers"],
+    )
+    assert paged.status_code == 200
+    assert paged.json()["total"] == 2
+    assert [item["id"] for item in paged.json()["items"]] == [str(older.id)]
+
+    empty = await client.get(
+        "/api/v1/me/redemptions", headers=world["newcomer_headers"]
+    )
+    assert empty.status_code == 200
+    assert empty.json()["total"] == 1
+    assert empty.json()["items"][0]["id"] == str(foreign.id)
+
+    staff_denied = await client.get(
+        "/api/v1/me/redemptions", headers=world["teacher_headers"]
+    )
+    assert staff_denied.status_code == 403
+    assert staff_denied.json()["error"]["code"] == "PERMISSION_DENIED"

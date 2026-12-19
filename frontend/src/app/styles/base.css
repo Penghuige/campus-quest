@@ -81,22 +81,29 @@ body {
 
 /* --- auth page shell (§2: authentication stays visually serious) ---------- */
 
+/* Auth pages share the poster paper ground (cream paper + quiet dot grid);
+ * the card keeps its own opaque surface so forms stay readable. The old
+ * login-background.png illustration is retired from the auth shell. */
 .auth-shell {
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: var(--space-5);
-  background: var(--background);
+  background-color: var(--poster-paper);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--poster-ink) 5%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 16px 16px;
 }
 
-/* Auth pages share one background illustration; the card keeps its own
- * opaque surface so forms stay readable over the busy artwork. */
 .auth-shell--image {
-  background-image: url("/auth/login-background.png");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-color: var(--poster-paper);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--poster-ink) 5%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 16px 16px;
 }
 
 /* --- 登录成功后的撕纸转场（业主 2026-11-22 / 撕口对齐 2026-11-23） --------
@@ -117,11 +124,12 @@ body {
 .login-reveal__half {
   position: absolute;
   inset: 0;
-  background-color: var(--surface-1);
-  background-image: url("/auth/login-background.png");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-color: var(--poster-paper);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--poster-ink) 5%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 16px 16px;
   will-change: transform;
   filter: drop-shadow(0 0 1.5rem var(--overlay-scrim));
 }
@@ -154,17 +162,6 @@ body {
 @keyframes cq-fade-out {
   to {
     opacity: 0;
-  }
-}
-
-/* Portrait screens crop the wide artwork to the blue half when centered,
- * so anchor left to keep the paper side (and the school mark) in view —
- * the reveal halves follow the same anchor, or the cover would visibly
- * differ from the page it is replacing. */
-@media (orientation: portrait) {
-  .auth-shell--image,
-  .login-reveal__half {
-    background-position: left center;
   }
 }
 

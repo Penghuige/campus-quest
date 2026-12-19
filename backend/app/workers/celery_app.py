@@ -75,7 +75,14 @@ def _beat_schedule(settings: Settings) -> dict[str, Any]:
     beat schedule as the correlation source; the per-run identity is
     the Celery task id the jobs already log.
     """
+    from app.core.worker_health import BEAT_HEARTBEAT_INTERVAL_SECONDS
+
     return {
+        "workers.beat_heartbeat": {
+            "task": "workers.beat_heartbeat",
+            "schedule": float(BEAT_HEARTBEAT_INTERVAL_SECONDS),
+            "args": ("beat.workers.beat_heartbeat",),
+        },
         "workers.schedule_recruitments": {
             "task": "workers.schedule_recruitments",
             "schedule": float(settings.recruitment_scan_interval_seconds),

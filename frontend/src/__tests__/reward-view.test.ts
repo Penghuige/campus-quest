@@ -143,6 +143,32 @@ describe("state-specific copy", () => {
     assert.equal(view.tone, "success");
   });
 
+  test("server lock projection overrides the base snapshot when present", () => {
+    const completed = rewardStatusView(
+      claim({ status: "COMPLETED", locked_reward_points: 128 }),
+      NOW,
+    );
+    assert.deepEqual(completed.lines, ["任务已完成，已发放 128 积分"]);
+
+    const underReview = rewardStatusView(
+      claim({ status: "UNDER_REVIEW", locked_reward_points: 128 }),
+      NOW,
+    );
+    assert.deepEqual(underReview.lines, [
+      "已提交，等待老师审核；预计可获得 128 积分",
+    ]);
+
+    const revision = rewardStatusView(
+      claim({
+        status: "REVISION_REQUIRED",
+        reward_lock_status: "PROVISIONAL",
+        locked_reward_points: 128,
+      }),
+      NOW,
+    );
+    assert.equal(revision.lines[1], "当前仍可获得 128 积分");
+  });
+
   test("ABANDONED / EXPIRED are quiet", () => {
     assert.deepEqual(rewardStatusView(claim({ status: "ABANDONED" }), NOW).lines, [
       "任务未完成，未获得积分",
