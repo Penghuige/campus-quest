@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { API_URL, BASE_URL, expect, test, mintToken, loginThroughUi, parseSeededAccount, staffLogin } from './fixtures';
+import { API_URL, BASE_URL, expect, test, mintToken, loginThroughUi, leaveWorkspaceViaPrimaryNav, parseSeededAccount, staffLogin } from './fixtures';
 import { TALENT_OWN, editor, result, prepareTalent, fillTalent, saveTalent, publishTalent, uploadTalent, ownRecord, PNG, ownerHeaders } from './talent-helpers';
 
 test.skip(process.env.CQ_E2E!=='1','CQ_E2E=1 with an owned real database');
@@ -17,9 +17,10 @@ test('R4.1: public materials filter follows publication and withdrawal without c
   const privateList=await page.request.get(`${API_URL}/ie/talents?q=模拟材料同学&has_public_materials=true`,{headers:publicHeaders});
   expect(privateList.status()).toBe(200);expect((await privateList.json()).total).toBe(0);
   await page.goto(`${BASE_URL}/innovation/talents?q=模拟材料同学&has_public_materials=false`);
+  await page.locator('summary',{hasText:'高级筛选'}).click();
   const filters=page.getByRole('form',{name:'人才筛选'});
   await expect(filters.getByLabel('作品/证明材料筛选',{exact:true})).toHaveValue('false');
-  await expect(page.getByRole('link',{name:'模拟材料同学',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'模拟材料同学',exact:true})).toBeVisible();
   await expect(page.getByRole('region',{name:'校内人才库'})).not.toContainText('含作品/证明材料');
   await filters.getByLabel('作品/证明材料筛选',{exact:true}).selectOption('true');
   await filters.getByRole('button',{name:'查找人才',exact:true}).click();await expect(page).toHaveURL(/has_public_materials=true/);
@@ -29,39 +30,44 @@ test('R4.1: public materials filter follows publication and withdrawal without c
   await page.goto(`${BASE_URL}/innovation/talents?q=模拟材料同学&has_public_materials=true`);
   await expect(page.getByRole('region',{name:'校内人才库'})).toContainText('含作品/证明材料');
   await expect(page.getByRole('region',{name:'校内人才库'})).toContainText('文件安全检查不代表内容真实性或能力已核实');
-  await page.getByRole('link',{name:'模拟材料同学',exact:true}).click();
+  const materialCard=page.locator('.mentor-card',{hasText:'模拟材料同学'});
+  await expect(materialCard.getByRole('heading',{name:'模拟材料同学',exact:true})).toBeVisible();
+  await materialCard.getByRole('link',{name:'查看详情',exact:true}).click();
   await expect(page.getByRole('article')).toContainText('含作品/证明材料');
   await expect(page.getByRole('button',{name:'下载 模拟材料标志.png',exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'返回人才列表',exact:true}).click();await expect(page).toHaveURL(/has_public_materials=true/);
+  await page.getByRole('link',{name:/返回人才/}).click();await expect(page).toHaveURL(/has_public_materials=true/);
   await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator('summary',{hasText:'高级筛选'}).click();
   const materialSelect=page.getByLabel('作品/证明材料筛选',{exact:true});await materialSelect.focus();await expect(materialSelect).toBeFocused();await page.keyboard.press('Tab');await expect(page.getByRole('checkbox').first()).toBeFocused();
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   const latest=(await ownRecord(page))!;
   const revoked=await page.request.post(`${API_URL}${TALENT_OWN}/files/${record.fields.file_ids[0]}/revoke`,{headers:ownerHeaders(),data:{request_id:crypto.randomUUID(),version:latest.version}});
   expect(revoked.status()).toBe(200);await page.reload();await expect(page.getByRole('region',{name:'校内人才库'})).toContainText('暂无符合条件的人才');
-  await page.getByLabel('作品/证明材料筛选',{exact:true}).selectOption('false');await page.getByRole('button',{name:'查找人才',exact:true}).click();await expect(page.getByRole('link',{name:'模拟材料同学',exact:true})).toBeVisible();
+  await page.locator('summary',{hasText:'高级筛选'}).click();
+  await page.getByLabel('作品/证明材料筛选',{exact:true}).selectOption('false');await page.getByRole('button',{name:'查找人才',exact:true}).click();await expect(page.getByRole('heading',{name:'模拟材料同学',exact:true})).toBeVisible();
+  await page.locator('summary',{hasText:'高级筛选'}).click();
   await page.getByRole('link',{name:'清除筛选',exact:true}).click();await expect(page).toHaveURL(`${BASE_URL}/innovation/talents`);await expect(page.getByLabel('作品/证明材料筛选',{exact:true})).toHaveValue('');
 });
 
 test('R4 review: returning reconciles current visibility and clean fields while preserving edits',async({page})=>{
   await prepareTalent(page);await fillTalent(page);await saveTalent(page);
   await editor(page).getByLabel('我的优势',{exact:true}).fill('本窗口尚未保存的优势');
-  await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);
+  await leaveWorkspaceViaPrimaryNav(page);
   let row=(await ownRecord(page))!;
   const published=await page.request.post(`${API_URL}${TALENT_OWN}/publish`,{headers:ownerHeaders(),data:{request_id:crypto.randomUUID(),version:row.version}});expect(published.status()).toBe(200);row=(await published.json()).current;
   await page.goBack();await expect(editor(page)).toContainText('校内展示中');await expect(editor(page).getByRole('button',{name:'关闭校内展示',exact:true})).toBeVisible();await expect(editor(page).getByLabel('我的优势',{exact:true})).toHaveValue('本窗口尚未保存的优势');
-  await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);
+  await leaveWorkspaceViaPrimaryNav(page);
   const hidden=await page.request.post(`${API_URL}${TALENT_OWN}/hide`,{headers:ownerHeaders(),data:{request_id:crypto.randomUUID(),version:row.version}});expect(hidden.status()).toBe(200);
   await page.goBack();await expect(editor(page)).toContainText('仅自己可见');await expect(editor(page).getByRole('button',{name:'关闭校内展示',exact:true})).toHaveCount(0);await expect(editor(page).getByLabel('我的优势',{exact:true})).toHaveValue('本窗口尚未保存的优势');await saveTalent(page);
-  await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);row=(await ownRecord(page))!;
+  await leaveWorkspaceViaPrimaryNav(page);row=(await ownRecord(page))!;
   const remote=await page.request.put(`${API_URL}${TALENT_OWN}`,{headers:ownerHeaders(),data:{request_id:crypto.randomUUID(),version:row.version,fields:{...row.fields,introduction:'另一窗口已保存的新介绍'}}});expect(remote.status()).toBe(200);
   await page.goBack();await expect(editor(page).getByLabel('自我介绍',{exact:true})).toHaveValue('另一窗口已保存的新介绍');
-  await editor(page).getByLabel('我的优势',{exact:true}).fill('本窗口第二次未保存优势');await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);row=(await ownRecord(page))!;
+  await editor(page).getByLabel('我的优势',{exact:true}).fill('本窗口第二次未保存优势');await leaveWorkspaceViaPrimaryNav(page);row=(await ownRecord(page))!;
   const changed=await page.request.put(`${API_URL}${TALENT_OWN}`,{headers:ownerHeaders(),data:{request_id:crypto.randomUUID(),version:row.version,fields:{...row.fields,introduction:'需要明确比较的服务器介绍'}}});expect(changed.status()).toBe(200);
   await page.goBack();await expect(page.getByRole('region',{name:'最新人才版本'})).toContainText('需要明确比较的服务器介绍');await expect(editor(page).getByLabel('我的优势',{exact:true})).toHaveValue('本窗口第二次未保存优势');await expect(editor(page).getByRole('button',{name:'保存人才草稿',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'以最新版本继续（保留输入）',exact:true}).click();await expect(editor(page).getByLabel('我的优势',{exact:true})).toHaveValue('本窗口第二次未保存优势');await expect(editor(page).getByRole('button',{name:'保存人才草稿',exact:true})).toBeEnabled();
   await saveTalent(page);const selected=await uploadTalent(page,'模拟会被移除.png');await selected.check();await saveTalent(page);await editor(page).getByLabel('我的优势',{exact:true}).fill('清除失效选择时保留此输入');
-  await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);row=(await ownRecord(page))!;const fileId=row.fields.file_ids[0];
+  await leaveWorkspaceViaPrimaryNav(page);row=(await ownRecord(page))!;const fileId=row.fields.file_ids[0];
   const removed=await page.request.post(`${API_URL}${TALENT_OWN}/files/${fileId}/remove`,{headers:ownerHeaders(),data:{request_id:crypto.randomUUID(),version:row.version}});expect(removed.status()).toBe(200);
   await page.goBack();await editor(page).getByRole('button',{name:'清除已移除的文件选择',exact:true}).click();await page.getByRole('button',{name:'以最新版本继续（保留输入）',exact:true}).click();await expect(editor(page).getByLabel('我的优势',{exact:true})).toHaveValue('清除失效选择时保留此输入');await saveTalent(page);
 });
@@ -121,7 +127,9 @@ test('R4: selected_ready_file_and_contact_are_visible_only_after_confirmation',a
     await loginThroughUi(viewer,parseSeededAccount(process.env.CQ_E2E_AUTHOR_STUDENT,'CQ_E2E_AUTHOR_STUDENT'));
     let contacts=0;let downloads=0;viewer.on('request',r=>{const path=new URL(r.url()).pathname;if(path.endsWith('/contacts'))contacts++;if(path.endsWith('/content'))downloads++;});
     await viewer.goto(`${BASE_URL}/innovation/talents?q=模拟新同学&tag_ids=00000000-0000-4000-8000-000000000003`);
-    await viewer.getByRole('link',{name:'模拟新同学',exact:true}).click();
+    const viewerCard=viewer.locator('.mentor-card',{hasText:'模拟新同学'});
+    await expect(viewerCard.getByRole('heading',{name:'模拟新同学',exact:true})).toBeVisible();
+    await viewerCard.getByRole('link',{name:'查看详情',exact:true}).click();
     await expect(viewer.getByRole('article',{name:'校内人才详情'})).toBeVisible();expect(contacts).toBe(0);expect(downloads).toBe(0);
     await expect(viewer.getByRole('main')).not.toContainText('demo_r4_talent');
     await viewer.getByRole('button',{name:'查看授权联系方式',exact:true}).click();
@@ -129,7 +137,7 @@ test('R4: selected_ready_file_and_contact_are_visible_only_after_confirmation',a
     await expect(viewer.getByRole('status',{name:'人才联系读取结果'})).not.toContainText('demo_r4_talent');
     const download=viewer.waitForEvent('download');await viewer.getByRole('button',{name:'下载 模拟作品.png',exact:true}).click();
     const file=await download;expect(file.suggestedFilename()).toBe('模拟作品.png');const stream=await file.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream!)chunks.push(Buffer.from(chunk));expect(Buffer.concat(chunks)).toEqual(PNG);
-    await viewer.getByRole('link',{name:'返回人才列表',exact:true}).click();await expect(viewer).toHaveURL(/q=.*&tag_ids=/);
+    await viewer.getByRole('link',{name:/返回人才/}).click();await expect(viewer).toHaveURL(/q=.*&tag_ids=/);
     await editor(page).getByLabel('自我介绍',{exact:true}).fill('PRIVATE_R4_DRAFT');await saveTalent(page);await viewer.goto(`${BASE_URL}/innovation/talents/${record.id}`);await expect(viewer.getByRole('main')).not.toContainText('PRIVATE_R4_DRAFT');
     await editor(page).getByRole('button',{name:'立即撤回微信授权',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'确认撤回授权',exact:true}).click();await expect(result(page)).toContainText('授权已撤回');
     await viewer.reload();await expect(viewer.getByRole('region',{name:'人才授权联系'})).toContainText('暂未授权');await expect(viewer.getByRole('article')).not.toContainText('PRIVATE_R4_DRAFT');
@@ -152,7 +160,7 @@ test('R4: close_denies_old_profile_contact_and_file_links',async({page})=>{
 
 test('R4: draft_recovery_does_not_cross_accounts',async({page})=>{
   await prepareTalent(page);await fillTalent(page);await editor(page).getByLabel('自我介绍',{exact:true}).fill('R4_ACCOUNT_PRIVATE_SENTINEL');
-  await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);await page.goBack();await expect(editor(page).getByLabel('自我介绍',{exact:true})).toHaveValue('R4_ACCOUNT_PRIVATE_SENTINEL');
+  await leaveWorkspaceViaPrimaryNav(page);await page.goBack();await expect(editor(page).getByLabel('自我介绍',{exact:true})).toHaveValue('R4_ACCOUNT_PRIVATE_SENTINEL');
   // Main has no /logout route (that page is the upstream R1 navigation
   // deliverable); the profile's 个人信息 tab carries the real LogoutSection.
   await page.goto(`${BASE_URL}/profile?tab=info`);await page.getByRole('button',{name:'退出登录',exact:true}).click();await expect(page).toHaveURL(/\/login/);
@@ -164,9 +172,9 @@ test('R4: late_save_preserves_newer_edit',async({page})=>{
   const path='**/api/v1/ie/me/talent-profile';await page.route(path,async route=>{if(route.request().method()!=='PUT')return route.continue();bodies.push(route.request().postData()!);const original=bodies.length===1;const response=await route.fetch();expect(response.status()).toBe(200);if(original){acknowledged=true;await held;}await route.fulfill({response});});
   try{
     await editor(page).getByRole('button',{name:'保存人才草稿',exact:true}).click();await expect.poll(()=>acknowledged).toBe(true);
-    await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);await page.goBack();
+    await leaveWorkspaceViaPrimaryNav(page);await page.goBack();
     await editor(page).getByLabel('自我介绍',{exact:true}).fill('迟到回执不能覆盖的新输入');await editor(page).getByRole('button',{name:'重试原请求',exact:true}).click();await expect(result(page)).toContainText('原请求已处理');expect(bodies).toHaveLength(2);expect(bodies[1]).toBe(bodies[0]);
-    release();await page.locator('a[href="/innovation"]:visible').first().click();await expect(page).toHaveURL(/\/innovation$/);await page.goBack();await expect(editor(page).getByLabel('自我介绍',{exact:true})).toHaveValue('迟到回执不能覆盖的新输入');
+    release();await leaveWorkspaceViaPrimaryNav(page);await page.goBack();await expect(editor(page).getByLabel('自我介绍',{exact:true})).toHaveValue('迟到回执不能覆盖的新输入');
   }finally{release();await page.unroute(path);}
 });
 
@@ -192,7 +200,7 @@ test('R4: conflicting_save_preserves_input_and_explicitly_rebases',async({page})
 
 test('R4: active_staff_can_browse_but_not_edit_student_talent',async({page})=>{
   await staffLogin(page, process.env.CQ_E2E_STAFF!);
-  await page.goto(`${BASE_URL}/innovation/talents`);await expect(page.getByRole('form',{name:'人才筛选'})).toBeVisible();
+  await page.goto(`${BASE_URL}/innovation/talents`);await page.locator('summary',{hasText:'高级筛选'}).click();await expect(page.getByRole('form',{name:'人才筛选'})).toBeVisible();
   await expect(page.getByRole('link',{name:'建立或管理我的人才档案',exact:true})).toHaveCount(0);
   // Main's role-blind (student) group routes a staff session away from
   // the profile pages to the staff workspace: the editor being absent

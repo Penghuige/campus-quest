@@ -25,6 +25,25 @@ const BASE = process.env.CQ_E2E_BASE_URL ?? "https://localhost:3000";
 
 test.skip(!E2E_ENABLED, "set CQ_E2E=1 (and the CQ_E2E_* env) to run this suite.");
 
+/** Student login typed through the keyboard path (see the webkit note).
+ * The session anchor waits for the authenticated shell's navigation chrome
+ * instead of the retired sidebar landmark. */
+async function studentLoginTyped(
+  page: import("@playwright/test").Page,
+  accountRaw: string,
+): Promise<void> {
+  const [username, password] = accountRaw.split(":");
+  await page.goto(`${BASE}/login`);
+  await page.getByRole("button", { name: "使用密码登录" }).click();
+  await page.getByLabel("账号", { exact: true }).pressSequentially(username, { delay: 2 });
+  await page.getByLabel("密码").pressSequentially(password, { delay: 2 });
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page.locator(".app-tabbar, .app-bottomnav").first()).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
 test.describe("cross-browser smoke (firefox + webkit subset)", () => {
   test("login → task square renders cards → one task detail loads", async ({ page }) => {
     await studentLoginTyped(page, process.env.CQ_E2E_STUDENT ?? "");

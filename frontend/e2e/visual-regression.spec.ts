@@ -117,8 +117,14 @@ for (const shot of SHOTS) {
     // (the admin table's username column). Pin BOTH stacks to families
     // both environments carry (Liberation Mono ships with every Ubuntu
     // image) so baselines compare identical rendering everywhere.
+    // --poster-serif is pinned to the same fonts-noto-cjk package's
+    // Noto Serif CJK SC: without it, the dev box's Windows fallback
+    // (Georgia/SimSun) diverged from the CI runner's generic serif.
     await page.addStyleTag({
-      content: `:root { --font-sans: "Noto Sans CJK SC", sans-serif; }
+      content: `:root {
+          --font-sans: "Noto Sans CJK SC", sans-serif;
+          --poster-serif: "Noto Serif CJK SC", serif;
+        }
         .mono { font-family: "Liberation Mono", monospace !important; }`,
     });
     // The capture harness's wrong-artifact guard: the shot is only valid

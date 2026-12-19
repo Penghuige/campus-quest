@@ -253,7 +253,7 @@ BACKEND_UNIT_WORKER_CMD = cd backend && $(TEST_STACK_ENV) uv run pytest tests/un
         backend-unit-worker-cov backend-integration-cov \
         migration-verify frontend-typecheck frontend-lint frontend-css-guard \
         frontend-unit frontend-build playwright-e2e release-test-db release-gate \
-        reset-test-db release-evidence-scanner innovation-visual \
+        reset-test-db release-evidence-scanner release-e2e-minio innovation-visual \
         coverage-clean coverage-baseline coverage-ratchet pip-audit npm-audit \
         pre-push-full test-report report-smoke explore-round stack stack-down
 
@@ -464,7 +464,7 @@ explore-round:
 		npx playwright test e2e/exploratory-probe.spec.ts --project=chromium
 	$(MAKE) test-report
 
-playwright-e2e:
+playwright-e2e: release-e2e-minio
 	# Prerequisite dedup means a reset listed twice in the chain runs once —
 	# recurse so EVERY browser leg opens from the pristine database.
 	@$(MAKE) --no-print-directory reset-test-db
@@ -495,6 +495,23 @@ playwright-e2e:
 release-evidence-scanner:
 	docker compose -p $(EVIDENCE_PROJECT) -f infra/docker-compose.clamav.yml up -d --wait --wait-timeout 360
 
+# The browser legs speak https, so their presigned uploads need the
+# TLS e2e MinIO on :9002 (the base compose stack only publishes the
+# http :9000 instance). This target self-bootstraps the e2e profile:
+# generate the repo cert if absent, start minio-e2e + its bucket init,
+# and wait for both the TLS health endpoint and the init job exit.
+release-e2e-minio:
+	bash infra/scripts/gen-e2e-minio-cert.sh
+	docker compose -p $(COMPOSE_PROJECT) -f infra/docker-compose.yml --profile e2e up -d minio-e2e minio-e2e-init
+	@for _ in $$(seq 1 90); do \
+		if curl -skf "https://localhost:$${CQ_E2E_MINIO_PORT:-9002}/minio/health/live" >/dev/null 2>&1 \
+			&& docker compose -p $(COMPOSE_PROJECT) -f infra/docker-compose.yml ps --status exited --services 2>/dev/null | grep -qx 'minio-e2e-init'; then \
+			echo "e2e MinIO ready on https://localhost:$${CQ_E2E_MINIO_PORT:-9002}"; exit 0; \
+		fi; \
+		sleep 2; \
+	done; \
+	echo "e2e MinIO did not become ready on https://localhost:$${CQ_E2E_MINIO_PORT:-9002}" >&2; exit 1
+
 # Every browser leg opens from the pristine precondition: the battery
 # seeds its own world, and its teardown cannot be trusted to leave the
 # shared database pixel-exact for the NEXT stage (admin directory
@@ -504,7 +521,7 @@ release-gate: arch-lint coverage-clean release-test-db release-evidence-scanner 
               backend-unit-worker-cov backend-integration-cov \
               backend-e2e migration-verify frontend-typecheck frontend-lint \
               frontend-css-guard frontend-unit frontend-build \
-              playwright-e2e visual-regression innovation-visual pip-audit \
+              release-e2e-minio playwright-e2e visual-regression innovation-visual pip-audit \
               npm-audit coverage-ratchet
 
 # The innovation visual battery runs in its own pinned-font Linux stage
@@ -514,7 +531,7 @@ release-gate: arch-lint coverage-clean release-test-db release-evidence-scanner 
 # project workspace (batch 2). The relief+API_URL pair matches
 # playwright-e2e: the gate runs its legs against ONE shared stack, so the
 # login buckets the battery filled must not bleed into this stage.
-innovation-visual:
+innovation-visual: release-e2e-minio
 	@$(MAKE) --no-print-directory reset-test-db
 	cd frontend && CQ_E2E=1 CQ_VISUAL=1 CQ_E2E_FIXED_LABELS=1 CQ_E2E_LOGIN_RATELIMIT=1 CQ_E2E_API_URL=$${CQ_E2E_API_URL:-http://localhost:8000/api/v1} npx playwright test innovation-talents-visual.spec.ts innovation-navigation-visual.spec.ts innovation-review-visual.spec.ts innovation-recruitment-visual.spec.ts --project=chromium
 
@@ -529,7 +546,7 @@ innovation-visual:
 # both dev servers (override CQ_E2E_BASE_URL / CQ_E2E_API_URL together
 # when 3000/8000 are occupied — same rule as playwright-e2e).
 .PHONY: visual-regression
-visual-regression:
+visual-regression: release-e2e-minio
 	@$(MAKE) --no-print-directory reset-test-db
 	# Same relief+API_URL pair as playwright-e2e — the gate's legs share
 	# one stack, so the battery's login volume must not rate-limit the

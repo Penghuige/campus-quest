@@ -105,6 +105,12 @@ test.describe("teacher workspace (brief: create -> import -> publish)", () => {
     // ONLY the business questions; every advanced field arrives with a
     // working default. The edit surface gets exercised below.
     await page.goto(`${BASE_URL}/teacher/tasks`);
+    // Wait for the session-gated list to settle before opening the dialog:
+    // clicking during the shell's loading→workspace swap can lose the
+    // dialog when the page tree settles.
+    await expect(
+      page.getByRole("table", { name: "我的任务（含协作）" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "新建任务" }).first().click();
     const dialog = page.getByRole("dialog", { name: "新建任务" });
     await expect(dialog).toBeVisible();
