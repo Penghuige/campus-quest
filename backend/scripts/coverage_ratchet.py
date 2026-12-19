@@ -114,6 +114,19 @@ _CROSSTALK_WAIVERS: tuple[dict[str, object], ...] = (
         ),
     },
     {
+        # Full local release-gate run on main 8a9e29b (2026-12-19): the
+        # greenlet cross-talk misfiled this three-arc set onto the
+        # 110-line audit/service.py host. Registered as an exact set per
+        # the waiver policy; any further drift fails the gate red again.
+        "beyond": frozenset({1954, 2018, 2035}),
+        "seen_in": ("app/modules/audit/service.py",),
+        "reason": (
+            "a new full-suite greenlet cross-talk fingerprint measured by "
+            "make release-gate on main 8a9e29b (2026-12-19) — exact-set "
+            "entry with provenance; one partial-branch cost at most"
+        ),
+    },
+    {
         # The workers-job host, waived BY HOST (reviewer ruling C,
         # 2026-10-24): three CI runs measured THREE DIFFERENT endpoint
         # sets on this one file —
