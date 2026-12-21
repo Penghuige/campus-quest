@@ -151,6 +151,131 @@ html:has(.overview-poster) {
   height: 1.25rem;
 }
 
+/* Direct account actions: returning users reach login from the sticky bar,
+ * new visitors get registration beside the hero CTAs. */
+.ov-top-login,
+.ov-top-signup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--poster-ink);
+  border-radius: 999px;
+  color: var(--poster-ink);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-top-login {
+  background: var(--poster-ochre);
+  box-shadow: 2px 2px 0 var(--poster-ink);
+}
+
+.ov-top-login:hover {
+  background: var(--poster-ochre-hover);
+}
+
+.ov-top-signup {
+  background: var(--poster-paper);
+}
+
+.ov-top-signup:hover {
+  background: var(--poster-mint);
+}
+
+/* Preview disclosure: the poster is a static interface mockup, so the notice
+ * sits directly under the sticky header and before any demo content. */
+.ov-preview-banner {
+  border-bottom: 1px solid rgba(26, 25, 23, 0.12);
+  background: var(--poster-mint);
+  color: var(--poster-ink);
+}
+
+.ov-preview-banner-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.6rem;
+}
+
+.ov-preview-banner-inner p {
+  margin: 0;
+  color: rgba(26, 25, 23, 0.82);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.ov-preview-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--poster-ink);
+  color: var(--poster-paper);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.ov-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ov-hero-ctas .ov-cta--login {
+  border: 2px solid var(--poster-ink);
+  box-shadow: 3px 3px 0 var(--poster-ink);
+}
+
+.ov-hero-ctas .ov-cta--login:hover {
+  background: var(--poster-ochre-hover);
+}
+
+.ov-hero-signup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0.5rem 1.25rem;
+  border: 1.5px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-paper);
+  color: var(--poster-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 2px 2px 0 var(--poster-ink);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.ov-hero-signup:hover {
+  background: var(--poster-mint);
+}
+
+@media (max-width: 39.9375rem) {
+  .ov-top-signup {
+    display: none;
+  }
+
+  .ov-topbar-actions {
+    gap: 0.4rem;
+  }
+
+  .ov-top-login {
+    padding: 0 0.75rem;
+  }
+}
+
 /* --- 4-quadrant poster menu ---------------------------------------------- */
 .ov-mega {
   position: fixed;
@@ -208,6 +333,18 @@ html:has(.overview-poster) {
   max-width: 80rem;
   min-height: 100%;
   margin-inline: auto;
+}
+
+.ov-mega-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(250, 248, 243, 0.92);
+  color: var(--poster-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: center;
 }
 
 @media (min-width: 48rem) {
@@ -1484,6 +1621,9 @@ html:has(.overview-poster) {
   .overview-poster .ov-photo-frame,
   .overview-poster .ov-circle-arrow,
   .overview-poster .ov-cta,
+  .overview-poster .ov-top-login,
+  .overview-poster .ov-top-signup,
+  .overview-poster .ov-hero-signup,
   .overview-poster .ov-chip,
   .overview-poster .ov-glass,
   .overview-poster .ov-tile,

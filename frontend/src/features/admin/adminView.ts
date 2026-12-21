@@ -19,8 +19,8 @@
 import { COPY_NETWORK_FAIL, isApiError } from "@/lib/errors";
 
 import type {
+  AdminRewardItemDto,
   AdminUserDto,
-  RewardCatalogueDto,
   RewardCreateBody,
   RewardUpdateBody,
 } from "@/lib/api/admin";
@@ -209,7 +209,19 @@ export interface SettingKeyView {
   key: string;
   title: string;
   hint: string;
+  /** Section the card renders under (grouped settings, one save per card). */
+  group: string;
+  /** Contextual save button label (never a wall of identical 保存修改). */
+  saveLabel: string;
 }
+
+/** Ordered setting sections (design-system §8 Admin: grouped operational scanability). */
+export const SETTING_GROUPS: readonly { id: string; title: string }[] = [
+  { id: "academic", title: "学业周期" },
+  { id: "points", title: "积分与任务" },
+  { id: "content", title: "内容与互动" },
+  { id: "security", title: "安全管理" },
+];
 
 /** The five registered keys, registry order (the GET /admin/settings order). */
 export const SETTING_KEY_VIEWS: readonly SettingKeyView[] = [
@@ -217,26 +229,36 @@ export const SETTING_KEY_VIEWS: readonly SettingKeyView[] = [
     key: SETTING_KEY_CURRENT_ACADEMIC_TERM,
     title: "当前学期",
     hint: "兑换记录创建时会快照该学期；已创建的兑换保持原学期不变。",
+    group: "学业周期",
+    saveLabel: "保存学期设置",
   },
   {
     key: SETTING_KEY_EMOJI_WHITELIST,
     title: "表情白名单",
     hint: "每行一个表情（1-8 个码点）；清空表示禁用全部表情。",
+    group: "内容与互动",
+    saveLabel: "保存表情设置",
   },
   {
     key: SETTING_KEY_ABANDON_DAILY_LIMIT,
     title: "每日放弃上限",
     hint: "每个自然日最多可放弃的领取数；0 表示禁止放弃。",
+    group: "积分与任务",
+    saveLabel: "保存放弃上限",
   },
   {
     key: SETTING_KEY_MANAGEMENT_NETWORK_ENABLED,
     title: "管理网络限制",
     hint: "开启后，管理端操作只允许来自下方 CIDR 列表内的地址。",
+    group: "安全管理",
+    saveLabel: "保存网络限制",
   },
   {
     key: SETTING_KEY_MANAGEMENT_NETWORK_CIDRS,
     title: "管理网络 CIDR 列表",
     hint: "每行一个 CIDR（如 10.0.0.0/8）；限制开启时列表不能为空。",
+    group: "安全管理",
+    saveLabel: "保存网络白名单",
   },
 ];
 
@@ -393,9 +415,9 @@ export const EMPTY_REWARD_FORM: RewardFormValues = {
   reason: "",
 };
 
-/** Field set shared by the catalogue row and the admin verdict row (structural). */
+/** Field set shared by the admin catalogue rows (GET /admin/rewards carries every field). */
 export type RewardEditSource = Pick<
-  RewardCatalogueDto,
+  AdminRewardItemDto,
   | "id"
   | "name"
   | "point_cost"
@@ -404,9 +426,15 @@ export type RewardEditSource = Pick<
   | "per_user_term_limit"
   | "available_from"
   | "available_until"
+  | "requires_manual_review"
+  | "fulfillment_instructions"
 >;
 
-/** Prefill from a catalogue or verdict row (instructions/review-flag stay create-only). */
+/**
+ * Prefill from an admin catalogue row. Since the admin listing carries
+ * the full row (review flag + fulfillment instructions included), edit
+ * can prefill and diff every managed field.
+ */
 export function rewardFormFromCatalogue(
   row: RewardEditSource,
   toLocalValue: (ms: number) => string,
@@ -423,6 +451,8 @@ export function rewardFormFromCatalogue(
       row.available_from === null ? "" : toLocalValue(Date.parse(row.available_from)),
     availableUntilLocal:
       row.available_until === null ? "" : toLocalValue(Date.parse(row.available_until)),
+    requiresManualReview: row.requires_manual_review,
+    fulfillmentInstructions: row.fulfillment_instructions ?? "",
   };
 }
 
@@ -527,9 +557,9 @@ export function rewardFormToCreateBody(
  * unchanged, explicit null clears a nullable bound). An empty input for
  * a bound the row HELD means "clear it"; for a bound the row never had,
  * empty stays absent. name/point_cost always ride (non-nullable).
- * fulfillment_instructions / requires_manual_review are deliberately
- * NOT manageable on edit: the student-listing read cannot prefill them,
- * and sending a blind value would clobber the stored one.
+ * The admin listing carries requires_manual_review and
+ * fulfillment_instructions too, so both are prefilled and diffed —
+ * unchanged values stay absent like every other field.
  */
 export function rewardFormToUpdateBody(
   values: RewardFormValues,
@@ -593,11 +623,175 @@ export function rewardFormToUpdateBody(
   } else if (row.available_until === null || untilMs !== Date.parse(row.available_until)) {
     body.available_until = new Date(untilMs).toISOString();
   }
+  if (values.requiresManualReview !== row.requires_manual_review) {
+    body.requires_manual_review = values.requiresManualReview;
+  }
+  const instructions = values.fulfillmentInstructions.trim();
+  if (instructions !== (row.fulfillment_instructions ?? "")) {
+    body.fulfillment_instructions =
+      instructions.length > 0 ? instructions : null;
+  }
   if (!adminReasonReady(values.reason)) {
     return { ok: false, errors };
   }
   body.reason = values.reason.trim();
   return { ok: true, errors: {}, body };
+}
+
+// --- audit log presentation (operator-friendly labels over the raw action) --------------------
+
+/** Well-known audit action -> friendly Chinese label. Unknown actions degrade to the raw code. */
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  USER_SUSPENDED: "停用账号",
+  AUDIT_USER_SUSPENDED: "停用账号",
+  USER_BANNED: "封禁账号",
+  AUDIT_USER_BANNED: "封禁账号",
+  USER_REACTIVATED: "恢复账号",
+  AUDIT_USER_REACTIVATED: "恢复账号",
+  USER_APPROVED: "通过注册",
+  AUDIT_USER_APPROVED: "通过注册",
+  USER_REJECTED: "拒绝注册",
+  AUDIT_USER_REJECTED: "拒绝注册",
+  ROLE_CHANGED: "调整角色",
+  ADMIN_PASSWORD_RESET_ISSUED: "签发重置密码链接",
+  ADMIN_PASSWORD_RESET_CONSUMED: "使用重置密码链接",
+  ADMIN_SESSIONS_REVOKED: "撤销全部会话",
+  ADMIN_POINTS_ADJUSTED: "调整积分",
+  AUDIT_ADMIN_POINTS_ADJUSTED: "调整积分",
+  ADMIN_USERS_LIST_READ: "查看用户列表",
+  ADMIN_USER_PANORAMA_READ: "查看用户全景",
+  ADMIN_USER_SESSIONS_READ: "查看会话状态",
+  AUDIT_LOGS_READ: "查看审计日志",
+  SYSTEM_SETTING_UPDATED: "修改系统设置",
+  NOTIFICATION_TEMPLATE_UPSERTED: "保存通知模板",
+  AUDIT_NOTIFICATION_TEMPLATE_UPSERTED: "保存通知模板",
+  NOTIFICATION_TEMPLATE_TOGGLED: "启停通知模板",
+  AUDIT_NOTIFICATION_TEMPLATE_TOGGLED: "启停通知模板",
+  REWARD_ITEM_CREATED: "新建奖励",
+  AUDIT_REWARD_ITEM_CREATED: "新建奖励",
+  REWARD_ITEM_UPDATED: "修改奖励",
+  AUDIT_REWARD_ITEM_UPDATED: "修改奖励",
+  REWARD_ITEM_DISABLED: "下架奖励",
+  AUDIT_REWARD_ITEM_DISABLED: "下架奖励",
+  REWARD_REVIEW_GRANTED: "授予兑换审阅权限",
+  AUDIT_REWARD_REVIEW_GRANTED: "授予兑换审阅权限",
+  REWARD_REVIEW_REVOKED: "撤销兑换审阅权限",
+  AUDIT_REWARD_REVIEW_REVOKED: "撤销兑换审阅权限",
+  REDEMPTION_APPROVE: "通过兑换",
+  REDEMPTION_REJECT: "拒绝兑换",
+  REDEMPTION_FULFILL: "标记兑换已发放",
+  TASK_PUBLISHED: "发布任务",
+  TASK_PAUSED: "暂停任务",
+  TASK_RESUMED: "恢复任务",
+  TASK_CLOSED: "关闭任务",
+  TASK_ARCHIVED: "归档任务",
+  TASK_ASSIGNMENTS_IMPORTED: "导入任务单元",
+  TASK_COLLABORATOR_ADDED: "添加任务协作者",
+  TASK_COLLABORATOR_REMOVED: "移除任务协作者",
+  SUBMISSION_APPROVED: "通过提交",
+  AUDIT_ACTION_SUBMISSION_APPROVED: "通过提交",
+  SUBMISSION_REVISION_REQUIRED: "退回修改",
+  AUDIT_ACTION_SUBMISSION_REVISION_REQUIRED: "退回修改",
+  REWARD_LOCK_INVALIDATED: "判无效并取消奖励锁定",
+  AUDIT_ACTION_REWARD_LOCK_INVALIDATED: "判无效并取消奖励锁定",
+  COMMENT_IDENTITY_REVEALED: "揭示匿名身份",
+  COMMENT_MODERATE_DELETED: "删除评论",
+  COMMENT_MODERATION_DELETED: "删除评论",
+  AUDIT_ACTION_COMMENT_MODERATE_DELETED: "删除评论",
+  COMMENT_ADMIN_HARD_HIDDEN: "强制隐藏评论",
+  AUDIT_ACTION_COMMENT_ADMIN_HARD_HIDDEN: "强制隐藏评论",
+  REPORT_HANDLED: "处理举报",
+  REPORT_DISMISSED: "驳回举报",
+  STAFF_INVITATION_CREATED: "创建员工邀请",
+  STAFF_INVITATION_RESENT: "重发员工邀请",
+  STAFF_INVITATION_REVOKED: "撤销员工邀请",
+  STAFF_INVITATION_ACCEPTED: "接受员工邀请",
+  PLATFORM_CREATED: "新增平台",
+  PLATFORM_UPDATED: "修改平台",
+  AUDIT_STATE_REPAIR_RELEASED_ASSIGNMENT: "释放占用任务单元",
+  AUDIT_STATE_REPAIR_FAILED_DELIVERY: "强制失败通知投递",
+  IE_OPERATIONS_GRANT_CHANGED: "变更双创运营授权",
+  IE_OPERATIONS_GRANT_READ: "查看双创运营授权",
+  IE_OWNER_QUALIFICATION_APPLY: "提交负责人资格申请",
+  IE_OWNER_QUALIFICATION_APPROVE: "通过负责人资格申请",
+  IE_OWNER_QUALIFICATION_QUEUE: "查看负责人资格队列",
+  IE_OWNER_QUALIFICATION_REVEAL: "揭示负责人申请身份",
+  IE_MENTOR_APPLICATION_SUBMIT: "提交导师认定申请",
+  IE_MENTOR_APPLICATION_APPROVE: "通过导师认定",
+  IE_MENTOR_APPLICATION_REJECT: "驳回导师认定",
+  IE_MENTOR_APPLICATION_QUEUE: "查看导师认定队列",
+  IE_MENTOR_APPLICATION_REVEAL: "揭示导师申请身份",
+  IE_MENTOR_PROFILE_SAVE: "保存导师档案",
+  IE_OWNER_PROFILE_SAVE: "保存负责人档案",
+  IE_OWNER_PROFILE_READ: "查看负责人档案",
+};
+
+/** Friendly Chinese operation name for an audit action (falls back to the raw code). */
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABELS[action] ?? action;
+}
+
+/** Read-only audit noise predicate: actions ending `_READ` are list/detail reads. */
+export function isReadOnlyAuditAction(action: string): boolean {
+  return action.endsWith("_READ");
+}
+
+const AUDIT_TARGET_TYPE_LABELS: Record<string, string> = {
+  user: "用户",
+  USER: "用户",
+  task: "任务",
+  assignment: "任务单元",
+  delivery: "通知投递",
+  system_setting: "系统设置",
+  reward_item: "奖励",
+  redemption: "兑换",
+  notification_template: "通知模板",
+  audit_log: "审计日志",
+  platform: "平台",
+  staff_invitation: "员工邀请",
+  comment: "评论",
+  ie_project_draft: "双创项目",
+  ie_mentor_application: "导师认定",
+  ie_mentor_profile: "导师档案",
+  ie_owner_profile: "负责人档案",
+  ie_owner_qualification: "负责人资格",
+  ie_operations_grant: "双创运营授权",
+  ie_recruitment: "招聘信息",
+  ie_talent: "人才",
+  ie_talent_tag_suggestion: "人才标签建议",
+  ie_review_case: "双创评审",
+  ie_achievement_workflow: "成果认定",
+  ie_achievement_evidence: "成果材料",
+};
+
+/** Friendly Chinese target-type label; unknown values degrade to the raw type. */
+export function auditTargetTypeLabel(targetType: string): string {
+  return AUDIT_TARGET_TYPE_LABELS[targetType] ?? targetType;
+}
+
+const UUID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Only valid UUIDs are linkable; malformed legacy ids stay plain text. */
+export function isUuidShape(value: string): boolean {
+  return UUID_SHAPE.test(value);
+}
+
+/**
+ * The safe internal jump for a target reference: only user targets with a
+ * valid UUID jump to the account detail page; everything else stays text.
+ */
+export function auditTargetHref(
+  targetType: string,
+  targetId: string,
+): string | null {
+  if (!isUuidShape(targetId)) {
+    return null;
+  }
+  if (targetType === "user" || targetType === "USER") {
+    return `/admin/users/${encodeURIComponent(targetId)}`;
+  }
+  return null;
 }
 
 // --- misc copy ------------------------------------------------------------------------------

@@ -6,22 +6,30 @@ Three queries, one write — all scoped so the transport layer can never
 leak another user's data:
 
 - **Inbox listing** reads ONLY the caller's own `Notification` rows
-  (the logical per-user messages, newest first) that have actually been
-  DELIVERED in-app: the row lists iff its IN_APP `NotificationDelivery`
-  reached terminal SENT through a real send — status SENT without a
-  "skipped:" last_error marker. This is spec §25.2's timing and
-  cancellation semantics enforced on the read side: a deadline reminder
-  scheduled for a future instant stays invisible before dispatch (a
-  Notification row commits with the claim transaction, but the message
-  only enters the inbox when its IN_APP delivery completes — the
-  delivery_service module contract), and a policy skip (e.g. the claim
-  moved to UNDER_REVIEW, "未发送的普通 DDL 提醒必须取消/跳过") resolves
-  the delivery SENT WITH the marker, so the cancelled message never
-  lists. Rows with no IN_APP delivery at all (the task's channel set
-  dropped IN_APP, or the account cannot receive) are not inbox
-  messages. Provider and delivery state stays invisible here by
-  construction — it is operational data, not inbox content; the staff
-  failures surface below is its only API projection.
+  (the logical per-user messages, newest first) that are visible as
+  in-app messages: either their IN_APP `NotificationDelivery` completed
+  a real send (terminal SENT without a "skipped:" marker), OR the
+  delivery is a due-now critical-event fan-out (PENDING / RETRYABLE /
+  SENDING with `scheduled_at <= now`) that carries no dispatch-time
+  suppression path. The second arm removes the up-to-60s beat dependency
+  for newly recorded critical notifications (a fresh approval/rejection/
+  security/validation message must show immediately after commit, not
+  only after the next due-delivery scan): the committed Notification row
+  IS the message, and the delivery row still records the worker's
+  eventual SENT transition. Deadline reminders and the recruitment
+  confirmation nudge are deliberately excluded from the immediate arm —
+  they have dispatch-time cancellation/suppression rules (spec §25.2
+  "未发送的普通 DDL 提醒必须取消/跳过"; obsolete recruitment cycles), so
+  they list only after dispatch resolves them SENT without a skip
+  marker. A future-scheduled pending reminder stays invisible before
+  its `scheduled_at` (the Notification row commits with the claim
+  transaction, but the message only enters the inbox when due and
+  dispatched), and a policy skip resolves SENT WITH the marker, so the
+  cancelled message never lists. Rows with no IN_APP delivery at all
+  (the task's channel set dropped IN_APP, or the account cannot receive)
+  are not inbox messages. Provider and delivery state stays invisible
+  here by construction — it is operational data, not inbox content; the
+  staff failures surface below is its only API projection.
 - **Mark-read** is idempotent per message: read state is a property of
   the logical Notification (models.py), so re-marking returns the row
   with its FIRST read_at unchanged rather than bumping the timestamp.
@@ -40,9 +48,10 @@ on the success path, after mutating rows.
 
 from __future__ import annotations
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Exists, func, or_, select
+from sqlalchemy import Exists, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
@@ -52,37 +61,67 @@ from app.modules.notifications.enums import (
     SKIPPED_LAST_ERROR_PREFIX,
     DeliveryStatus,
     NotificationChannel,
+    NotificationEventType,
 )
 from app.modules.notifications.models import Notification, NotificationDelivery
+from app.modules.notifications.service import DEADLINE_REMINDER_EVENTS
 
 _NOTIFICATION_NOT_FOUND_MESSAGE = "通知不存在"
 _NOTIFICATION_NOT_OWNED_MESSAGE = "不能操作他人的通知"
 
+#: Event types with dispatch-time suppression/cancellation semantics:
+#: deadline reminders (spec §25.2 claim-status cancellation) and the
+#: recruitment confirmation nudge (obsolete-cycle finalize check). These
+#: wait for dispatch to resolve SENT (or SENT-with-skip) before listing.
+_DISPATCH_GATED_EVENT_TYPES = frozenset(
+    {event.value for event in DEADLINE_REMINDER_EVENTS}
+    | {NotificationEventType.IE_RECRUITMENT_CONFIRMATION_DUE.value}
+)
 
-def _in_app_delivery_completed() -> Exists:
-    """EXISTS criterion: the notification's IN_APP delivery completed a
-    REAL send — terminal SENT WITHOUT a policy-skip "skipped:" marker.
+_DUE_IN_FLIGHT_STATUSES = (
+    DeliveryStatus.PENDING.value,
+    DeliveryStatus.RETRYABLE.value,
+    DeliveryStatus.SENDING.value,
+)
 
-    This is the §25.2 visibility gate (see module docstring): PENDING /
-    RETRYABLE / SENDING rows (not yet dispatched — a future-scheduled
-    reminder) and SENT-by-skip rows (a cancelled reminder) fail it, as
-    does a notification with no IN_APP delivery at all. Correlated
-    against `Notification.id`, so it drops into both the page query and
-    the count; the delivery-side `ix_notification_deliveries_
-    notification_id` index carries the probe.
+
+def _in_app_delivery_visible(now: datetime) -> Exists:
+    """EXISTS criterion: the notification's IN_APP delivery is visible.
+
+    Two arms (see module docstring):
+    1. terminal SENT WITHOUT a policy-skip "skipped:" marker (the
+       original §25.2 completed-send gate); or
+    2. due-now (``scheduled_at <= now``) PENDING / RETRYABLE / SENDING on
+       a critical-event type with no dispatch-time cancellation path —
+       the immediate-visibility arm that removes the 60s beat delay for
+       freshly recorded critical notifications.
+
+    Future-scheduled reminders, dispatch-gated event types before their
+    SENT resolution, SENT-by-skip rows, and rows with no IN_APP delivery
+    all fail it. Correlated against `Notification.id`, so it drops into
+    both the page query and the count; the delivery-side
+    `ix_notification_deliveries_notification_id` index carries the probe.
     """
 
     skip_marker = f"{SKIPPED_LAST_ERROR_PREFIX}%"
+    completed = and_(
+        NotificationDelivery.status == DeliveryStatus.SENT.value,
+        or_(
+            NotificationDelivery.last_error.is_(None),
+            ~NotificationDelivery.last_error.like(skip_marker),
+        ),
+    )
+    due_critical = and_(
+        NotificationDelivery.status.in_(_DUE_IN_FLIGHT_STATUSES),
+        NotificationDelivery.scheduled_at <= now,
+        ~Notification.event_type.in_(_DISPATCH_GATED_EVENT_TYPES),
+    )
     return (
         select(NotificationDelivery.id)
         .where(
             NotificationDelivery.notification_id == Notification.id,
             NotificationDelivery.channel == NotificationChannel.IN_APP.value,
-            NotificationDelivery.status == DeliveryStatus.SENT.value,
-            or_(
-                NotificationDelivery.last_error.is_(None),
-                ~NotificationDelivery.last_error.like(skip_marker),
-            ),
+            or_(completed, due_critical),
         )
         .exists()
     )
@@ -136,16 +175,17 @@ class InboxService:
         """The user's own delivered notifications, newest first, plus
         the total matching the filter (the page metadata).
 
-        Only rows whose IN_APP delivery completed a real send list
-        (`_in_app_delivery_completed`, the §25.2 timing/cancellation
-        gate); the same predicate bounds `total` and the `unread_only`
-        variant, so counts and pages can never disagree about what an
-        inbox message is.
+        Only rows whose IN_APP delivery completed a real send — or a
+        due-now critical-event delivery awaiting dispatch
+        (`_in_app_delivery_visible`, the §25.2 timing/cancellation gate
+        plus the immediate critical-event arm) — list; the same predicate
+        bounds `total` and the `unread_only` variant, so counts and pages
+        can never disagree about what an inbox message is.
         """
 
         conditions = [
             Notification.user_id == user_id,
-            _in_app_delivery_completed(),
+            _in_app_delivery_visible(self._clock.now()),
         ]
         if unread_only:
             conditions.append(Notification.read_at.is_(None))

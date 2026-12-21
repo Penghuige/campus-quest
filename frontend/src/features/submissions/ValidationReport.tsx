@@ -63,6 +63,7 @@ export function ValidationReport({ report }: { report: ValidationReportDto }) {
         typeErrors={view.columns.typeErrors}
         duplicates={view.columns.duplicates}
         nullHeavy={view.columns.nullHeavy}
+        reportedCodes={new Set(report.errors.map((finding) => finding.code))}
       />
 
       {view.preview.rows.length > 0 ? <PreviewTable report={report} /> : null}
@@ -94,19 +95,32 @@ function ColumnStats({
   typeErrors,
   duplicates,
   nullHeavy,
+  reportedCodes,
 }: {
   missing: string[];
   extra: string[];
   typeErrors: Array<{ column: string; count: number }>;
   duplicates: Array<{ column: string; count: number }>;
   nullHeavy: Array<{ column: string; ratio: string }>;
+  reportedCodes: Set<string>;
 }) {
+  // The findings list already spells out each concrete problem (with row
+  // and sample). Repeating the same class as a second aggregate row made
+  // failed reports read twice; only show aggregates not covered above.
+  const showMissing = missing.length > 0 && !reportedCodes.has("MISSING_REQUIRED_COLUMN");
+  const showExtra = extra.length > 0 && !reportedCodes.has("EXTRA_COLUMN");
+  const showTypeErrors = typeErrors.length > 0 && !reportedCodes.has("TYPE_ERROR");
+  const showDuplicates = duplicates.length > 0 && !reportedCodes.has("DUPLICATE_VALUE");
+  const showNullHeavy =
+    nullHeavy.length > 0 &&
+    !reportedCodes.has("NULL_RATIO_EXCEEDED") &&
+    !reportedCodes.has("NULL_VIOLATION");
   if (
-    missing.length === 0 &&
-    extra.length === 0 &&
-    typeErrors.length === 0 &&
-    duplicates.length === 0 &&
-    nullHeavy.length === 0
+    !showMissing &&
+    !showExtra &&
+    !showTypeErrors &&
+    !showDuplicates &&
+    !showNullHeavy
   ) {
     return null;
   }
@@ -114,42 +128,42 @@ function ColumnStats({
     <div className="report-group">
       <h4 className="report-group-title">列检查</h4>
       <dl className="report-column-facts">
-        {missing.length > 0 ? (
+        {showMissing ? (
           <div className="fact-row">
             <dt className="fact-label">缺少必需列</dt>
             <dd className="fact-value mono">{missing.join("、")}</dd>
           </div>
         ) : null}
-        {extra.length > 0 ? (
+        {showExtra ? (
           <div className="fact-row">
             <dt className="fact-label">多余列</dt>
             <dd className="fact-value mono">{extra.join("、")}</dd>
           </div>
         ) : null}
-        {typeErrors.map((item) => (
+        {showTypeErrors ? typeErrors.map((item) => (
           <div className="fact-row" key={`type-${item.column}`}>
             <dt className="fact-label">类型不匹配</dt>
             <dd className="fact-value">
               列「{item.column}」共 {item.count} 处
             </dd>
           </div>
-        ))}
-        {duplicates.map((item) => (
+        )) : null}
+        {showDuplicates ? duplicates.map((item) => (
           <div className="fact-row" key={`dup-${item.column}`}>
             <dt className="fact-label">重复值</dt>
             <dd className="fact-value">
               列「{item.column}」共 {item.count} 处
             </dd>
           </div>
-        ))}
-        {nullHeavy.map((item) => (
+        )) : null}
+        {showNullHeavy ? nullHeavy.map((item) => (
           <div className="fact-row" key={`null-${item.column}`}>
             <dt className="fact-label">空值比例较高</dt>
             <dd className="fact-value">
               列「{item.column}」约 {item.ratio}
             </dd>
           </div>
-        ))}
+        )) : null}
       </dl>
     </div>
   );

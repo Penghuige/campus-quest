@@ -16,17 +16,15 @@
  * T9) — branch through `describeAdminMutationError` in `adminView`.
  *
  * Listing-surface honesty (frozen contract, UI mirrors it):
- * - the reward catalogue READ the rewards page mounts is still the
- *   student listing `GET /rewards` (enabled items only); the admin
- *   listing `GET /admin/rewards` (disabled rows included) and the
- *   template listing `GET /admin/notification-templates` exist in the
- *   generated contract (T10 gap-fill) but no page consumes them yet —
- *   wiring them is a separately-scoped UI change; disable responses
- *   are held client-side so a just-disabled row keeps rendering its
- *   verdict;
- * - NotificationTemplates gained an admin listing in the contract
- *   (T10); the template panel still edits by id from the create
- *   response / audit trail until a page consumes the listing.
+ * - the admin reward catalogue reads `GET /admin/rewards` (all rows,
+ *   disabled included, paginated); the student `GET /rewards`
+ *   (enabled-only shelf) is never used by the admin surface;
+ * - notification templates read `GET /admin/notification-templates`
+ *   (all rows, disabled included, paginated) so operators select a
+ *   template from a list/search instead of typing an id;
+ * - reward-review grants read `GET /admin/reward-review-grants`
+ *   (newest-first live grant page) so the admin page shows the current
+ *   grants before offering revoke.
  */
 import { apiRequest } from "@/lib/api";
 import type { components } from "@/lib/api/schema";
@@ -42,10 +40,10 @@ export type AdminUserPageDto = Schemas["AdminUserListResponse"];
 export type AccountStatusDto = Schemas["AccountStatusResponse"];
 
 
-/** The student-view catalogue row the admin listing reads (see module note). */
-export type RewardCatalogueDto = Schemas["RewardItemResponse"];
 /** The full admin row every admin mutation answers with. */
 export type AdminRewardItemDto = Schemas["AdminRewardItemResponse"];
+/** One offset page of the full admin catalogue (disabled rows included). */
+export type AdminRewardItemPageDto = Schemas["AdminRewardItemListResponse"];
 export type RewardCreateBody = Schemas["RewardItemCreateRequest"];
 export type RewardUpdateBody = Schemas["RewardItemUpdateRequest"];
 
@@ -174,16 +172,18 @@ export function createStaffInvitation(
 // --- reward catalogue + review grants (spec §16) -------------------------------------------
 
 /**
- * The catalogue listing (GET /rewards — the STUDENT surface; enabled
- * items only, server-computed window verdict). The admin catalogue view
- * does not exist in the frozen contract; this is its read surface.
+ * The full admin catalogue page (GET /admin/rewards; disabled rows
+ * included, name-ordered, offset-paginated). This is the admin read
+ * surface — it returns every AdminRewardItemResponse field (enabled,
+ * requires_manual_review, fulfillment_instructions).
  */
-export function listRewardCatalogue(
-  init: { signal?: AbortSignal } = {},
-): Promise<Schemas["RewardsListResponse"]> {
-  return apiRequest<Schemas["RewardsListResponse"]>("/api/v1/rewards", {
-    signal: init.signal,
-  });
+export function listAdminRewardItems(
+  query: PageQuery = {},
+): Promise<AdminRewardItemPageDto> {
+  return apiRequest<AdminRewardItemPageDto>(
+    `/api/v1/admin/rewards${pagination(query)}`,
+    { signal: query.signal },
+  );
 }
 
 /** Create one ENABLED catalogue row (POST /admin/rewards; reason rides the audit). */
@@ -217,6 +217,19 @@ export function disableRewardItem(
   return apiRequest<AdminRewardItemDto>(
     `/api/v1/admin/rewards/${encodeId(rewardItemId)}/disable`,
     { method: "POST", body: { reason } },
+  );
+}
+
+/** The live REWARD_REVIEW grant page (GET /admin/reward-review-grants; newest first). */
+export type RewardReviewGrantDto = Schemas["RewardReviewGrantResponse"];
+export type RewardReviewGrantPageDto = Schemas["RewardReviewGrantListResponse"];
+
+export function listRewardReviewGrants(
+  query: PageQuery = {},
+): Promise<RewardReviewGrantPageDto> {
+  return apiRequest<RewardReviewGrantPageDto>(
+    `/api/v1/admin/reward-review-grants${pagination(query)}`,
+    { signal: query.signal },
   );
 }
 
@@ -292,12 +305,19 @@ export function fulfillRedemption(
 
 // --- audit search ---------------------------------------------------------------------------
 
-/** The read-only audit page (GET /admin/audit-logs; equality filters, newest first). */
+/**
+ * The read-only audit page (GET /admin/audit-logs; equality filters,
+ * fuzzy keyword `q`, half-open [created_from, created_to) range, newest
+ * first).
+ */
 export function listAuditLogs(
   query: PageQuery & {
     action?: string;
     actorUserId?: string;
     targetType?: string;
+    q?: string;
+    createdFrom?: string;
+    createdTo?: string;
   } = {},
 ): Promise<AuditLogPageDto> {
   const params = new URLSearchParams();
@@ -315,6 +335,15 @@ export function listAuditLogs(
   }
   if (query.targetType !== undefined && query.targetType !== "") {
     params.set("target_type", query.targetType);
+  }
+  if (query.q !== undefined && query.q.trim() !== "") {
+    params.set("q", query.q.trim());
+  }
+  if (query.createdFrom !== undefined && query.createdFrom !== "") {
+    params.set("created_from", query.createdFrom);
+  }
+  if (query.createdTo !== undefined && query.createdTo !== "") {
+    params.set("created_to", query.createdTo);
   }
   const encoded = params.toString();
   return apiRequest<AuditLogPageDto>(
@@ -429,6 +458,19 @@ export function listNotificationFailures(
   );
 }
 
+/** One offset page of every notification template (disabled rows included). */
+export type AdminNotificationTemplatePageDto =
+  Schemas["AdminNotificationTemplateListResponse"];
+
+export function listNotificationTemplates(
+  query: PageQuery = {},
+): Promise<AdminNotificationTemplatePageDto> {
+  return apiRequest<AdminNotificationTemplatePageDto>(
+    `/api/v1/admin/notification-templates${pagination(query)}`,
+    { signal: query.signal },
+  );
+}
+
 /** Create the (event_type, channel) template at version 1 (typed 409 when it exists). */
 export function createNotificationTemplate(payload: {
   event_type: TemplateEventTypeDto;
@@ -519,9 +561,9 @@ export function revealCommentIdentity(
   );
 }
 
-// --- registration approval queue (auth-extension-II spec §5) ---------------------------
+// --- legacy registration approval queue (disabled: new registrations activate) ----------
 
-/** The pending-approval row shape (the admin users listing DTO). */
+/** Legacy PENDING_APPROVAL row shape (no admin page calls these today). */
 export type PendingStudentDto = Schemas["AdminUserResponse"];
 
 /** The pending-approval queue (the admin users list, status-filtered). */

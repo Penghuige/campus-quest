@@ -83,6 +83,24 @@ export const SHOTS: Shot[] = [
     ],
   },
   {
+    name: "student-claims",
+    path: "/claims",
+    auth: "student",
+    masks: [
+      {
+        id: ".claims-history-meta",
+        why: "relative deadline and terminal timestamps (ClaimsHistoryView.tsx)",
+        locate: (page) => page.locator(".claims-history-meta"),
+      },
+    ],
+    ready: async (page) => {
+      await page
+        .locator(".claims-history-card")
+        .first()
+        .waitFor({ state: "visible", timeout: 15_000 });
+    },
+  },
+  {
     name: "student-tasks",
     path: "/tasks",
     auth: "student",
@@ -99,7 +117,7 @@ export const SHOTS: Shot[] = [
     envPath: "CQ_E2E_TASK_OPEN_PATH",
     auth: "student",
     // Probe proof (follow-up run): the page's only candidate, its
-    // .deadline-line, renders "领取后 4320 分钟内提交" — derived from the
+    // .deadline-line, renders "领取后 3 天内提交" — derived from the
     // seeded task's fixed RELATIVE duration, deterministic across runs.
     masks: [],
   },
@@ -107,6 +125,11 @@ export const SHOTS: Shot[] = [
     name: "student-claim",
     envPath: "CQ_E2E_CLAIM_PATH",
     auth: "student",
+    ready: async (page) => {
+      await page
+        .locator(".claim-panel")
+        .waitFor({ state: "visible", timeout: 15_000 });
+    },
     masks: [
       {
         id: ".assignment-item~领取时间 .assignment-value",
@@ -176,11 +199,6 @@ export const SHOTS: Shot[] = [
         why: "row created_at — absolute clock (AdminUserAccounts.tsx)",
         locate: (page) => page.locator("time"),
       },
-      {
-        id: "span.mono[title]",
-        why: "run-unique user UUIDs (the username .mono cell carries no title attr, so this selects only the id cells)",
-        locate: (page) => page.locator("span.mono[title]"),
-      },
     ],
   },
   {
@@ -211,10 +229,10 @@ export const SHOTS: Shot[] = [
     masks: [],
   },
   {
-    // The approvals queue pins the PRISTINE world's face: the EMPTY
-    // state (the world seeds no PENDING_APPROVAL students — every
-    // pending row in a battery is a test's own creation, teardown
-    // residue). No masks: the empty state carries no clock content.
+    // Registration approval is retired (new registrations activate
+    // directly; owner decision 2026-12-18). The legacy route renders a
+    // static retirement notice pointing admins at /admin/users — no
+    // fetch, no volatile content.
     name: "admin-approvals",
     path: "/admin/approvals",
     auth: "admin",

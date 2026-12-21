@@ -104,7 +104,7 @@ test.describe("staff on student routes: redirect, not a card (audit item A)", ()
   test("anonymous lands on the welcome landing (root rewrite, URL unchanged)", async ({ page }) => {
     await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
     await expect(page.locator(".welcome-stage")).toBeVisible();
-    await expect(page.getByRole("button", { name: "直接进入" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "预览平台" })).toBeVisible();
     await expect(page.getByText("正在前往工作台")).toHaveCount(0);
   });
 

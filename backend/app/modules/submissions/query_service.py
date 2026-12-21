@@ -58,6 +58,7 @@ from app.modules.identity.events import Actor
 from app.modules.submissions.enums import ReviewStatus, ValidationStatus
 from app.modules.submissions.models import Submission
 from app.modules.submissions.validation_service import SubmissionNotFoundError
+from app.modules.tasks.abandon_service import ClaimNotFoundError, ClaimNotOwnedError
 from app.modules.tasks.collaborator_service import CollaboratorPermission
 from app.modules.tasks.models import (
     Assignment,
@@ -67,6 +68,7 @@ from app.modules.tasks.models import (
 )
 
 __all__ = [
+    "ClaimSubmissionView",
     "ReviewQueueItem",
     "SubmissionNotOwnedError",
     "SubmissionQueryService",
@@ -110,6 +112,25 @@ class SubmissionValidationView:
     review_status: str
     detected_type: str | None
     report: dict[str, Any] | None
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimSubmissionView:
+    """One row of a claim's own submission version history (newest
+    first) — explicit owner-safe fields, never ``object_key`` or
+    retention internals."""
+
+    submission_id: UUID
+    version: int
+    original_filename: str
+    declared_type: str
+    file_size: int
+    submitted_at: datetime
+    validation_status: str
+    review_status: str
+    review_note: str | None
+    reviewed_at: datetime | None
+    created_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +201,69 @@ class SubmissionQueryService:
         # (or one provider round trip), acceptable inside the handler.
         return storage.create_download_url(
             object_key=submission.object_key, expires_in=expires_in
+        )
+
+    async def list_claim_submissions(
+        self,
+        db: AsyncSession,
+        actor: Actor,
+        claim_id: UUID,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[ClaimSubmissionView], int]:
+        """One offset page of the caller's OWN claim submission versions,
+        newest version first.
+
+        Owner-only (matching the existing claim ownership semantics): an
+        unknown claim answers 404 ``NOT_FOUND``, a claim owned by another
+        user answers 403 ``PERMISSION_DENIED``. Never selects object
+        storage keys into the public view.
+        """
+        claim = await db.get(AssignmentClaim, claim_id)
+        if claim is None:
+            raise ClaimNotFoundError(claim_id)
+        if claim.user_id != actor.user_id:
+            raise ClaimNotOwnedError(claim_id, actor.user_id)
+
+        total = int(
+            await db.scalar(
+                select(func.count())
+                .select_from(Submission)
+                .where(Submission.claim_id == claim_id)
+            )
+            or 0
+        )
+        if total == 0 or offset >= total:
+            return [], total
+
+        submissions = (
+            await db.scalars(
+                select(Submission)
+                .where(Submission.claim_id == claim_id)
+                .order_by(Submission.version.desc(), Submission.id.desc())
+                .limit(limit)
+                .offset(offset)
+            )
+        ).all()
+        return (
+            [
+                ClaimSubmissionView(
+                    submission_id=submission.id,
+                    version=submission.version,
+                    original_filename=submission.original_filename,
+                    declared_type=submission.declared_type,
+                    file_size=submission.file_size,
+                    submitted_at=submission.submitted_at,
+                    validation_status=submission.validation_status,
+                    review_status=submission.review_status,
+                    review_note=submission.review_note,
+                    reviewed_at=submission.reviewed_at,
+                    created_at=submission.created_at,
+                )
+                for submission in submissions
+            ],
+            total,
         )
 
     # -- teacher surfaces ------------------------------------------------------

@@ -2283,6 +2283,53 @@
         }
       }
     },
+    "/api/v1/teacher/collaborator-candidates": {
+      "get": {
+        "summary": "List Collaborator Candidates",
+        "description": "Directory search for the task collaborator picker: ACTIVE Teacher\naccounts matching ``q`` across username/nickname/email, newest-free\nbounded to 20 rows with id/nickname/username only (no contact PII).\n\nStaff management gate (TEACHER/ADMIN + ACTIVE): teachers need this to\nfind colleague ids without typing raw UUIDs; students are 403.",
+        "operationId": "list_collaborator_candidates_api_v1_teacher_collaborator_candidates_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaboratorCandidatesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teacher/tasks/{task_id}/statistics": {
       "get": {
         "summary": "Get Task Statistics",
@@ -2415,6 +2462,75 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/claims/{claim_id}/submissions": {
+      "get": {
+        "summary": "List Claim Submissions",
+        "description": "The caller's own claim submission version history, newest first.\n\nOwner-only: an unknown claim answers 404 NOT_FOUND; a claim owned by\nanother user answers 403 PERMISSION_DENIED (the existing claim\nownership semantics). Rows are explicit owner-safe fields — the\nobject storage key never enters the DTO; ``download_url`` is the\nauthorized API path that mints the presigned link on demand.",
+        "operationId": "list_claim_submissions_api_v1_claims__claim_id__submissions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "claim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Claim Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimSubmissionListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/submissions/{submission_id}/validation": {
@@ -2748,6 +2864,65 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/me/redemptions": {
+      "get": {
+        "summary": "List My Redemptions",
+        "description": "The caller's own redemption history, newest first, offset-paginated.\n\nA Student reading surface matching ``GET /points/me``; the service\nscopes the query to ``actor.user_id`` so another user's rows are\nunreachable by construction. Each row carries the reward item name\nplus the request-time snapshot and decision/fulfillment instants.",
+        "operationId": "list_my_redemptions_api_v1_me_redemptions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRedemptionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/rewards": {
@@ -4601,7 +4776,7 @@
     "/api/v1/admin/audit-logs": {
       "get": {
         "summary": "List Audit Logs",
-        "description": "The audit-log page: newest first, equality filters, half-open\n[created_from, created_to) time range (read-only listing built\ninline — the community-router listing precedent).",
+        "description": "The audit-log page: newest first, equality filters, optional fuzzy\nkeyword search ``q`` (literal substring across action/target/reason/\nactor id), and half-open [created_from, created_to) time range\n(read-only listing built inline — the community-router listing\nprecedent).",
         "operationId": "list_audit_logs_api_v1_admin_audit_logs_get",
         "security": [
           {
@@ -4658,6 +4833,23 @@
                 }
               ],
               "title": "Target Type"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
             }
           },
           {
@@ -10756,6 +10948,23 @@
           }
         }
       }
+    },
+    "/health/workers": {
+      "get": {
+        "summary": "Workers Health",
+        "description": "Diagnostic: Celery worker ping + beat heartbeat. Not part of\n/health/ready's required-component contract (spec §34 stays\nPostgreSQL + Redis only); 200 when both signals are healthy, 503\notherwise, with the per-signal detail in the body.",
+        "operationId": "workers_health_health_workers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12199,6 +12408,56 @@
           "base_reward_points_snapshot": {
             "type": "integer",
             "title": "Base Reward Points Snapshot"
+          },
+          "revision_deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Deadline At"
+          },
+          "reward_lock_status": {
+            "type": "string",
+            "title": "Reward Lock Status"
+          },
+          "reward_tier_locked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Tier Locked"
+          },
+          "locked_reward_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reward Points"
+          },
+          "terminal_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminal At"
           }
         },
         "type": "object",
@@ -12211,10 +12470,134 @@
           "claimed_at",
           "deadline_at",
           "grace_deadline_at",
-          "base_reward_points_snapshot"
+          "base_reward_points_snapshot",
+          "revision_deadline_at",
+          "reward_lock_status",
+          "reward_tier_locked",
+          "locked_reward_points",
+          "terminal_at"
         ],
         "title": "ClaimResponse",
         "description": "A claim on the owner's own surface (spec §8, §42): the assigned\nunit's platform/keyword appear here and nowhere else student-facing."
+      },
+      "ClaimSubmissionListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimSubmissionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "ClaimSubmissionListResponse",
+        "description": "Offset-paginated claim submission version history, newest first."
+      },
+      "ClaimSubmissionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "original_filename": {
+            "type": "string",
+            "title": "Original Filename"
+          },
+          "declared_type": {
+            "type": "string",
+            "title": "Declared Type"
+          },
+          "file_size": {
+            "type": "integer",
+            "title": "File Size"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          },
+          "validation_status": {
+            "type": "string",
+            "title": "Validation Status"
+          },
+          "review_status": {
+            "type": "string",
+            "title": "Review Status"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "download_url": {
+            "type": "string",
+            "title": "Download Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "original_filename",
+          "declared_type",
+          "file_size",
+          "submitted_at",
+          "validation_status",
+          "review_status",
+          "review_note",
+          "reviewed_at",
+          "created_at",
+          "download_url"
+        ],
+        "title": "ClaimSubmissionResponse",
+        "description": "One claim submission version in the owner's history list. No\n``object_key`` (spec §40); ``download_url`` is the authorized API\npath that mints a short-lived presigned URL on demand."
       },
       "CollaboratorAddRequest": {
         "properties": {
@@ -12232,6 +12615,48 @@
         ],
         "title": "CollaboratorAddRequest",
         "description": "Grant a capability set to a Teacher on a task (spec §4.2)."
+      },
+      "CollaboratorCandidateResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nickname",
+          "username"
+        ],
+        "title": "CollaboratorCandidateResponse",
+        "description": "One active Teacher account for the collaborator picker."
+      },
+      "CollaboratorCandidatesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CollaboratorCandidateResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "CollaboratorCandidatesResponse",
+        "description": "Bounded collaborator-candidate directory search result."
       },
       "CollaboratorResponse": {
         "properties": {
@@ -14429,6 +14854,56 @@
             "type": "integer",
             "title": "Base Reward Points Snapshot"
           },
+          "revision_deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Deadline At"
+          },
+          "reward_lock_status": {
+            "type": "string",
+            "title": "Reward Lock Status"
+          },
+          "reward_tier_locked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Tier Locked"
+          },
+          "locked_reward_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reward Points"
+          },
+          "terminal_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminal At"
+          },
           "task_title": {
             "type": "string",
             "title": "Task Title"
@@ -14464,6 +14939,11 @@
           "deadline_at",
           "grace_deadline_at",
           "base_reward_points_snapshot",
+          "revision_deadline_at",
+          "reward_lock_status",
+          "reward_tier_locked",
+          "locked_reward_points",
+          "terminal_at",
           "task_title",
           "latest_submission_id",
           "allowed_file_types"
@@ -14502,6 +14982,113 @@
         ],
         "title": "MyClaimsResponse",
         "description": "Offset-paginated own-claim history (current first)."
+      },
+      "MyRedemptionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reward_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reward Item Id"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "term_key": {
+            "type": "string",
+            "title": "Term Key"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "fulfilled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "reward_item_id",
+          "item_name",
+          "status",
+          "points",
+          "term_key",
+          "created_at",
+          "decided_at",
+          "fulfilled_at"
+        ],
+        "title": "MyRedemptionResponse",
+        "description": "One row of the student's own redemption history (spec §16.1):\nthe request-time snapshot plus the item name and lifecycle\ntimestamps. Staff-only fields (``rejection_reason``, requester\nidentity) are deliberately absent."
+      },
+      "MyRedemptionsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyRedemptionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "MyRedemptionsResponse",
+        "description": "Offset-paginated own-redemption history, newest first."
       },
       "NicknameUpdateRequest": {
         "properties": {
@@ -18685,6 +19272,47 @@
         "title": "StaffSessionResponse",
         "description": "A staff session plus the legacy onboarding branch flag (V1.1 §2.3).\n\n``totp_required`` is always False now (TOTP 2FA is disabled, owner\ndecision 2026-12-18) — kept so older clients keep parsing the\nresponse; every accepted invitation is a complete login."
       },
+      "SubmissionColumnResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "nullable": {
+            "type": "boolean",
+            "title": "Nullable"
+          },
+          "unique": {
+            "type": "boolean",
+            "title": "Unique"
+          },
+          "max_null_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Null Ratio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "nullable",
+          "unique",
+          "max_null_ratio"
+        ],
+        "title": "SubmissionColumnResponse",
+        "description": "One human-renderable submission-schema column requirement\n(spec §12): explicit fields only — never the raw schema JSON."
+      },
       "SubmissionPublic": {
         "properties": {
           "id": {
@@ -19897,6 +20525,42 @@
                 "type": "null"
               }
             ]
+          },
+          "allowed_file_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed File Types"
+          },
+          "max_file_size_bytes": {
+            "type": "integer",
+            "title": "Max File Size Bytes"
+          },
+          "submission_schema_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Schema Version"
+          },
+          "required_columns": {
+            "items": {
+              "$ref": "#/components/schemas/SubmissionColumnResponse"
+            },
+            "type": "array",
+            "title": "Required Columns"
+          },
+          "optional_columns": {
+            "items": {
+              "$ref": "#/components/schemas/SubmissionColumnResponse"
+            },
+            "type": "array",
+            "title": "Optional Columns"
           }
         },
         "type": "object",
@@ -19914,10 +20578,15 @@
           "published_at",
           "assignments_available",
           "rating",
-          "my_claim"
+          "my_claim",
+          "allowed_file_types",
+          "max_file_size_bytes",
+          "submission_schema_version",
+          "required_columns",
+          "optional_columns"
         ],
         "title": "TaskDetailResponse",
-        "description": "Public detail of one PUBLISHED task plus the viewer's own claim."
+        "description": "Public detail of one PUBLISHED task plus the viewer's own claim\nand the pre-claim submission requirements (upload gate + safe\nschema column projection)."
       },
       "TaskListResponse": {
         "properties": {

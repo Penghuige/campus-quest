@@ -111,7 +111,7 @@ function ReviewEditor({ id, detail, onReload, onBack }: { id: string; detail: Re
     <p className="alert">{updateReview ? "更新复审：通过后才替换公开版本；退回保留旧通过版本。" : "首次核实：通过后该版本向校内登录用户公开。"}</p>
     <ContentFields title="已提交项目概况" content={detail.project_content} labels={{ title: "项目名称", summary: "项目简介", direction: "研究方向", stage: "项目阶段", team_status: "团队情况" }} />
     <ContentFields title="已提交成果内容" content={detail.achievement_content} labels={{ title: "成果名称", description: "作品与阶段成果说明", award_text: "立项或获奖说明", work_url: "作品链接" }} />
-    <ContentFields title="核实用负责人资料" content={detail.owner_profile} labels={{ name: "姓名", student_no: "学号", major: "专业", grade: "年级" }} />
+    <ContentFields title="核实所用负责人资料" content={detail.owner_profile} labels={{ name: "姓名", student_no: "学号", major: "专业", grade: "年级" }} />
     <div className="panel"><h3 className="section-title">提交证明</h3><div className="ie-draft-actions">{detail.evidence.map((evidence, index) => <Button key={evidence} variant="secondary" disabled={busy || uncertain} onClick={() => void download(evidence)}>下载核实证明 {index + 1}</Button>)}</div></div>
     <div className="field"><label className="field-label" htmlFor="review-reason">核实备注／退回原因</label><textarea className="input ie-draft-textarea" id="review-reason" rows={4} maxLength={1000} value={reason} disabled={busy || uncertain} onChange={(event) => setReason(event.target.value)} aria-describedby="review-reason-hint" /><p id="review-reason-hint" className="field-hint">退回须说明具体修改要求，最多 1000 字；负责人将收到结果通知。</p></div>
     {error ? <p className="alert alert-error" role="alert">{error}</p> : null}

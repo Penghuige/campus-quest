@@ -10,14 +10,15 @@
  * fire (the plan's step-1 privilege test; the backend's
  * `require_admin_actor` stays the authority, this gate is the
  * no-wasted-requests mirror). Anonymous visitors get the staff-login
- * CTA; ACTIVE-account and confirmed-TOTP enforcement stays server-side.
+ * CTA; ACTIVE-account enforcement stays server-side (TOTP 2FA is disabled).
  *
- * The nav lists the seven operational pages (users/invitations/
- * platforms/rewards/redemptions/audit/system; the whitelist entry
- * retired with auth extension II, the approvals entry follows); the
- * anonymous-reveal entry deliberately does NOT live here — it hangs off
- * the teacher workspace's community moderation context where the
- * comment rows are.
+ * The nav lists the operational pages (users/invitations/platforms/
+ * innovation operations/owner qualifications/mentor applications/
+ * rewards/redemptions/audit/system). The registration-approval entry is
+ * retired: new registrations auto-activate, and the legacy route renders
+ * a calm notice pointing at user management. The anonymous-reveal entry
+ * deliberately does NOT live here — it hangs off the teacher
+ * workspace's community moderation context where the comment rows are.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -49,7 +50,6 @@ const NAV_ITEMS = [
   { href: "/admin/users", label: "用户与账户", icon: <UserIcon /> },
   { href: "/admin/invitations", label: "员工邀请", icon: <InboxIcon /> },
   { href: "/admin/platforms", label: "平台管理", icon: <TasksIcon /> },
-  { href: "/admin/approvals", label: "注册审批", icon: <ReviewIcon /> },
   // Innovation batch 2: the two owner-side administration pages.
   { href: "/admin/innovation-operations", label: "双创运营授权", icon: <UserIcon /> },
   { href: "/admin/owner-qualifications", label: "负责人资格", icon: <UserIcon /> },

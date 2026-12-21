@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { SectionError, SectionSkeleton } from "@/components/ui/sectionStates";
@@ -13,6 +13,20 @@ import { getAuthEpoch } from "@/lib/accessToken";
 import { getOperationsGrant, saveOperationsGrant, type OperationsGrantDto } from "./operationsApi";
 import { operationsMutationError } from "./operationsForm";
 
+/** Safe directory cap: enough for a realistic campus roster without unbounded loops. */
+const ACCOUNT_PAGE_LIMIT = 50;
+const ACCOUNT_CAP = 2000;
+const RESULT_DISPLAY_CAP = 60;
+
+function accountDisplayName(user: Pick<AdminUserDto, "nickname" | "username">): string {
+  const nickname = user.nickname.trim();
+  const username = user.username.trim();
+  if (nickname.length > 0 && nickname !== username) {
+    return `${nickname}（${username}）`;
+  }
+  return nickname.length > 0 ? nickname : username;
+}
+
 export function OperationsGrantAdmin() {
   const { state } = useSession();
   if (state.status !== "authenticated" || state.me.role !== "ADMIN" || state.me.status !== "ACTIVE") return null;
@@ -20,32 +34,171 @@ export function OperationsGrantAdmin() {
 }
 
 function Directory() {
-  const [offset, setOffset] = useState(0);
-  return <DirectoryPage key={offset} offset={offset} onPage={setOffset} />;
-}
-
-function DirectoryPage({ offset, onPage }: { offset: number; onPage: (offset: number) => void }) {
-  const { state, retry } = useSection(() => listAdminUsers({ limit: 50, offset }));
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [accounts, setAccounts] = useState<AdminUserDto[]>([]);
+  const [truncated, setTruncated] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [reloadSeed, setReloadSeed] = useState(0);
+  const [query, setQuery] = useState("");
+  const [onlyEligible, setOnlyEligible] = useState(false);
   const [selected, setSelected] = useState("");
-  if (state.status === "loading") return <SectionSkeleton />;
-  if (state.status === "error") return <SectionError error={state.error} onRetry={retry} />;
-  const user = state.data.items.find((item) => item.id === selected);
-  return <section className="section" aria-label="双创运营授权管理">
-    <div className="panel form ie-draft-form">
-      <label className="field-label" htmlFor="operations-account">授权对象</label>
-      <select id="operations-account" className="input" value={selected} onChange={(event) => setSelected(event.target.value)}>
-        <option value="">请选择账号</option>
-        {state.data.items.map((item) => <option key={item.id} value={item.id}>{item.username} · {item.nickname} · {roleLabel(item.role)} / {userStatusView(item.status).label}</option>)}
-      </select>
-      <p className="field-hint">仅正常状态的学生可被授予。所有账号均可查询已有授权，以便撤回已停用或身份改变的账号。</p>
-      <nav className="ie-draft-actions" aria-label="授权账号分页">
-        <Button variant="secondary" disabled={offset === 0} onClick={() => onPage(Math.max(0, offset - 50))}>上一页账号</Button>
-        <span>第 {offset / 50 + 1} 页，共 {state.data.total} 个账号</span>
-        <Button variant="secondary" disabled={offset + 50 >= state.data.total} onClick={() => onPage(offset + 50)}>下一页账号</Button>
-      </nav>
-    </div>
-    {user ? <GrantLoader key={user.id} user={user} /> : <p className="field-hint">选择账号后读取其当前授权。</p>}
-  </section>;
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const collected: AdminUserDto[] = [];
+        const seen = new Set<string>();
+        let offset = 0;
+        let total = 0;
+        for (;;) {
+          const page = await listAdminUsers({
+            limit: ACCOUNT_PAGE_LIMIT,
+            offset,
+          });
+          total = page.total;
+          for (const row of page.items) {
+            if (!seen.has(row.id)) {
+              seen.add(row.id);
+              collected.push(row);
+            }
+          }
+          offset += page.items.length;
+          if (
+            page.items.length === 0 ||
+            offset >= total ||
+            collected.length >= ACCOUNT_CAP
+          ) {
+            break;
+          }
+        }
+        if (!cancelled) {
+          setAccounts(collected);
+          setTruncated(collected.length < total);
+          setPhase("ready");
+        }
+      } catch (cause) {
+        if (!cancelled) {
+          setError(cause);
+          setPhase("error");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadSeed]);
+
+  const retry = useCallback(() => {
+    setPhase("loading");
+    setReloadSeed((seed) => seed + 1);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return accounts.filter((account) => {
+      const eligible = account.role === "STUDENT" && account.status === "ACTIVE";
+      if (onlyEligible && !eligible) {
+        return false;
+      }
+      if (normalized.length === 0) {
+        return true;
+      }
+      const haystack = [
+        account.nickname,
+        account.username,
+        roleLabel(account.role),
+        userStatusView(account.status).label,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(normalized);
+    });
+  }, [accounts, onlyEligible, query]);
+
+  const visible = filtered.slice(0, RESULT_DISPLAY_CAP);
+  const user = accounts.find((item) => item.id === selected) ?? null;
+
+  if (phase === "loading") return <SectionSkeleton />;
+  if (phase === "error") return <SectionError error={error} onRetry={retry} />;
+
+  return (
+    <section className="section" aria-label="双创运营授权管理">
+      <div className="panel form ie-draft-form">
+        <label className="field-label" htmlFor="operations-account-search">
+          授权对象
+        </label>
+        <input
+          id="operations-account-search"
+          className="input"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="输入昵称、学号或用户名搜索"
+          autoComplete="off"
+        />
+        <p className="field-hint">
+          仅「正常」状态的学生可被授予；其他账号仍可查询已有授权，以便撤回已停用或身份改变的账号。
+          {truncated ? ` 账号较多，已加载前 ${ACCOUNT_CAP} 个，请用搜索缩小范围。` : ""}
+        </p>
+        <label className="field-hint">
+          <input
+            type="checkbox"
+            checked={onlyEligible}
+            onChange={(event) => setOnlyEligible(event.target.checked)}
+          />{" "}
+          只看可授予账号（正常状态的学生）
+        </label>
+        {user !== null ? (
+          <p className="picker-selected" role="status">
+            已选择：{accountDisplayName(user)}
+            <span className="picker-selected-meta">
+              {" "}
+              · {roleLabel(user.role)} / {userStatusView(user.status).label}
+            </span>
+          </p>
+        ) : (
+          <p className="field-hint">搜索并选择账号后读取其当前授权。</p>
+        )}
+        {accounts.length === 0 ? (
+          <p className="field-hint">账号目录为空。</p>
+        ) : filtered.length === 0 ? (
+          <p className="field-hint">没有匹配的账号，请调整搜索关键词或筛选条件。</p>
+        ) : (
+          <ul className="picker-list" aria-label="账号候选列表">
+            {visible.map((account) => {
+              const active = account.id === selected;
+              const eligible = account.role === "STUDENT" && account.status === "ACTIVE";
+              return (
+                <li key={account.id}>
+                  <button
+                    type="button"
+                    className="picker-option"
+                    aria-pressed={active}
+                    onClick={() => setSelected(account.id)}
+                  >
+                    <span className="picker-option-name">
+                      {accountDisplayName(account)}
+                    </span>
+                    <span className="picker-option-meta">
+                      {roleLabel(account.role)} / {userStatusView(account.status).label}
+                      {eligible ? " · 可授予" : ""}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {filtered.length > visible.length ? (
+          <p className="field-hint">
+            共匹配 {filtered.length} 个账号，当前显示前 {visible.length} 个；请用搜索缩小范围。
+          </p>
+        ) : null}
+      </div>
+      {user ? <GrantLoader key={user.id} user={user} /> : <p className="field-hint">选择账号后读取其当前授权。</p>}
+    </section>
+  );
 }
 
 function GrantLoader({ user }: { user: AdminUserDto }) {
@@ -105,7 +258,7 @@ function GrantEditor({ user, initial }: { user: AdminUserDto; initial: Operation
     <form method="post" onSubmit={submit} noValidate>
       <AuthField name="operations-reason" label="操作原因" error={fieldError} hint="必填，最多 500 个字符；会记入审计日志。" inputProps={{ ref: reasonInput, type: "text", value: reason, required: true, disabled: busy, onChange: (event) => { setReason(event.target.value); setFieldError(undefined); } }} />
       {error ? <div className="alert alert-error" role="alert"><p>{error.message}</p>{error.requestId ? <p className="req-id">请求 ID：{error.requestId}</p> : null}</div> : null}
-      {!eligible && !record.enabled ? <p className="field-hint">该账号当前不符合授予条件。</p> : null}
+      {!eligible && !record.enabled ? <p className="field-hint">该账号当前不符合授予条件（仅正常状态的学生可被授予）。</p> : null}
       {message ? <p role="status" className="alert alert-success">{message}</p> : null}
       <div className="ie-draft-actions">
         <Button ref={mutationButton} type="submit" variant={record.enabled ? "danger" : "primary"} disabled={busy || error?.reload === true || (!eligible && !record.enabled)} aria-busy={busy}>{record.enabled ? "撤回运营身份" : "授予运营身份"}</Button>

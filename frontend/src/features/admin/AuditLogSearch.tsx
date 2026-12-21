@@ -1,17 +1,20 @@
 "use client";
 /**
  * AuditLogSearch — the read-only audit检索 page (spec §30; plan Task
- * 10 step 3): action / actor / target equality filters over the
- * newest-first offset page. No mutations exist on this surface, and the
- * anonymous-identity reveal deliberately does NOT live here — it stays
- * in the community-governance context's explicit dialog.
+ * 10 step 3): action / actor / target equality filters, fuzzy keyword
+ * (`q`), half-open [created_from, created_to) time range, and a
+ * default-hidden read-only noise filter (actions ending `_READ`) over
+ * the newest-first offset page. No mutations exist on this surface, and
+ * the anonymous-identity reveal deliberately does NOT live here — it
+ * stays in the community-governance context's explicit dialog.
  *
  * Rows are admin-domain data (actor ids, reasons, §30 snapshots); the
  * details/before/after snapshots render collapsed (they can be large)
  * as pretty-printed JSON, verbatim — write-side redaction is the
  * backend's invariant, the reader adds and removes nothing.
  */
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import {
   EmptyState,
@@ -22,28 +25,72 @@ import { hasMorePages, mergeOffsetPage } from "@/lib/offsetPages";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 
 import { listAuditLogs, type AuditLogDto } from "@/lib/api/admin";
-import { roleLabel } from "./adminView";
+import {
+  auditActionLabel,
+  auditTargetHref,
+  auditTargetTypeLabel,
+  isReadOnlyAuditAction,
+  roleLabel,
+} from "./adminView";
 import { Button } from "@/components/ui/button";
 
 const PAGE_LIMIT = 20;
 
+interface AuditFilters {
+  action: string;
+  actor: string;
+  targetType: string;
+  q: string;
+  createdFromLocal: string;
+  createdToLocal: string;
+}
+
+const EMPTY_FILTERS: AuditFilters = {
+  action: "",
+  actor: "",
+  targetType: "",
+  q: "",
+  createdFromLocal: "",
+  createdToLocal: "",
+};
+
+/** datetime-local wall time -> an ISO instant (empty/invalid -> undefined). */
+function localToIso(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+  const ms = new Date(trimmed).getTime();
+  return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
+}
+
+function queryFor(filters: AuditFilters) {
+  return {
+    action: filters.action,
+    actorUserId: filters.actor,
+    targetType: filters.targetType,
+    q: filters.q,
+    createdFrom: localToIso(filters.createdFromLocal),
+    createdTo: localToIso(filters.createdToLocal),
+  };
+}
+
 export function AuditLogSearch() {
-  const [filters, setFilters] = useState({ action: "", actor: "", targetType: "" });
+  const [filters, setFilters] = useState<AuditFilters>(EMPTY_FILTERS);
   const [items, setItems] = useState<AuditLogDto[]>([]);
   const [total, setTotal] = useState(0);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<unknown>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<unknown>(null);
-  const [applied, setApplied] = useState(filters);
+  const [applied, setApplied] = useState<AuditFilters>(EMPTY_FILTERS);
+  const [showReadOnly, setShowReadOnly] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     listAuditLogs({
       limit: PAGE_LIMIT,
-      action: applied.action,
-      actorUserId: applied.actor,
-      targetType: applied.targetType,
+      ...queryFor(applied),
     }).then(
       (page) => {
         if (!cancelled) {
@@ -74,9 +121,7 @@ export function AuditLogSearch() {
       const page = await listAuditLogs({
         limit: PAGE_LIMIT,
         offset: items.length,
-        action: applied.action,
-        actorUserId: applied.actor,
-        targetType: applied.targetType,
+        ...queryFor(applied),
       });
       setItems((previous) => mergeOffsetPage(previous, page.items, (row) => row.id));
       setTotal(page.total);
@@ -86,6 +131,15 @@ export function AuditLogSearch() {
       setLoadingMore(false);
     }
   }, [applied, items.length, loadingMore]);
+
+  const visibleItems = useMemo(
+    () =>
+      showReadOnly
+        ? items
+        : items.filter((row) => !isReadOnlyAuditAction(row.action)),
+    [items, showReadOnly],
+  );
+  const hiddenReadCount = items.length - visibleItems.length;
 
   function onSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,10 +153,26 @@ export function AuditLogSearch() {
         <h2 className="section-title">审计日志</h2>
       </div>
       <p className="field-hint">
-        只读检索，按操作名 / 操作者 / 目标类型精确过滤（均需完整匹配）。
+        只读检索。操作名 / 操作者用户 ID / 目标类型为精确匹配；关键词为模糊匹配；
+        时间范围按记录创建时间筛选（包含开始时间、不包含结束时间）。默认隐藏读取类日志。
       </p>
       <form className="panel" onSubmit={onSearch}>
         <div className="form-grid">
+          <div className="field">
+            <label className="field-label" htmlFor="audit-filter-q">
+              关键词（模糊匹配）
+            </label>
+            <input
+              id="audit-filter-q"
+              className="input"
+              value={filters.q}
+              onChange={(event) =>
+                setFilters((previous) => ({ ...previous, q: event.target.value }))
+              }
+              placeholder="如 停用、2026、教师"
+              maxLength={100}
+            />
+          </div>
           <div className="field">
             <label className="field-label" htmlFor="audit-filter-action">
               操作名（如 USER_SUSPENDED）
@@ -145,6 +215,50 @@ export function AuditLogSearch() {
               placeholder="system_setting"
             />
           </div>
+          <div className="field">
+            <label className="field-label" htmlFor="audit-filter-from">
+              开始时间（含）
+            </label>
+            <input
+              id="audit-filter-from"
+              className="input"
+              type="datetime-local"
+              value={filters.createdFromLocal}
+              onChange={(event) =>
+                setFilters((previous) => ({
+                  ...previous,
+                  createdFromLocal: event.target.value,
+                }))
+              }
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="audit-filter-to">
+              结束时间（不含）
+            </label>
+            <input
+              id="audit-filter-to"
+              className="input"
+              type="datetime-local"
+              value={filters.createdToLocal}
+              onChange={(event) =>
+                setFilters((previous) => ({
+                  ...previous,
+                  createdToLocal: event.target.value,
+                }))
+              }
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label className="field-hint">
+            <input
+              type="checkbox"
+              checked={showReadOnly}
+              onChange={(event) => setShowReadOnly(event.target.checked)}
+            />{" "}
+            显示读取类日志
+          </label>
         </div>
         <div className="dialog-actions">
           <Button type="submit" variant="primary" disabled={phase === "loading"}>
@@ -153,9 +267,10 @@ export function AuditLogSearch() {
           <Button
             variant="secondary"
             onClick={() => {
-              setFilters({ action: "", actor: "", targetType: "" });
+              setFilters(EMPTY_FILTERS);
+              setShowReadOnly(false);
               setPhase("loading");
-              setApplied({ action: "", actor: "", targetType: "" });
+              setApplied(EMPTY_FILTERS);
             }}
           >
             清空条件
@@ -177,31 +292,45 @@ export function AuditLogSearch() {
       ) : items.length === 0 ? (
         <EmptyState
           title="没有匹配的审计记录"
-          hint="调整过滤条件后重新检索；操作名与目标类型需完整匹配"
+          hint="调整过滤条件或时间范围后重新检索"
         />
       ) : (
         <>
-          <div className="table-scroll">
-            <table className="staff-table" aria-label="审计日志列表">
-              <thead>
-                <tr>
-                  <th scope="col">时间</th>
-                  <th scope="col">操作</th>
-                  <th scope="col">操作者</th>
-                  <th scope="col">目标</th>
-                  <th scope="col">原因</th>
-                  <th scope="col">快照</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((row) => (
-                  <AuditRow key={row.id} row={row} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {visibleItems.length === 0 ? (
+            <EmptyState
+              title="当前结果均为读取类日志"
+              hint="勾选「显示读取类日志」可查看这些读操作记录，或调整过滤条件"
+            />
+          ) : (
+            <>
+              <p className="table-scroll-hint">左右滑动查看完整表格</p>
+              <div className="table-scroll">
+                <table className="staff-table" aria-label="审计日志列表">
+                  <thead>
+                    <tr>
+                      <th scope="col">时间</th>
+                      <th scope="col">操作</th>
+                      <th scope="col">操作者</th>
+                      <th scope="col">目标</th>
+                      <th scope="col">原因</th>
+                      <th scope="col">快照</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleItems.map((row) => (
+                      <AuditRow key={row.id} row={row} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
           <p className="list-footer">
-            共 {total} 条{hasMorePages(items.length, total) ? "" : "（已全部加载）"}
+            共 {total} 条
+            {hiddenReadCount > 0
+              ? `（当前已加载 ${hiddenReadCount} 条读取类日志已隐藏）`
+              : ""}
+            {hasMorePages(items.length, total) ? "" : "（已全部加载）"}
           </p>
           {hasMorePages(items.length, total) ? (
             <div className="load-more">
@@ -230,6 +359,11 @@ function AuditRow({ row }: { row: AuditLogDto }) {
     (row.details !== null && Object.keys(row.details).length > 0) ||
     row.before_snapshot !== null ||
     row.after_snapshot !== null;
+  const targetHref = auditTargetHref(row.target_type, row.target_id);
+  const targetTypeText = auditTargetTypeLabel(row.target_type);
+  const shortTargetId = `${row.target_id.slice(0, 8)}${
+    row.target_id.length > 8 ? "…" : ""
+  }`;
   return (
     <tr>
       <td>
@@ -237,17 +371,27 @@ function AuditRow({ row }: { row: AuditLogDto }) {
           {formatDeadlineDateTime(parseServerInstant(row.created_at))}
         </time>
       </td>
-      <td className="mono">{row.action}</td>
+      <td>
+        <span title={row.action}>{auditActionLabel(row.action)}</span>
+        <span className="mono audit-action-raw" title={row.action}>
+          {row.action}
+        </span>
+      </td>
       <td>
         <span className="mono" title={row.actor_user_id}>
           {roleLabel(row.actor_role)} {row.actor_user_id.slice(0, 8)}…
         </span>
       </td>
       <td>
-        <span className="mono">
-          {row.target_type} {row.target_id.slice(0, 8)}
-          {row.target_id.length > 8 ? "…" : ""}
-        </span>
+        {targetHref !== null ? (
+          <Link className="link mono" href={targetHref} title={row.target_id}>
+            {targetTypeText} {shortTargetId}
+          </Link>
+        ) : (
+          <span className="mono" title={row.target_id}>
+            {targetTypeText} {shortTargetId}
+          </span>
+        )}
       </td>
       <td>{row.reason ?? "—"}</td>
       <td>

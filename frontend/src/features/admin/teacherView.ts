@@ -16,6 +16,7 @@
  * one (the Object.keys shape is pinned by unit test).
  */
 import { formatFileSize } from "@/lib/api/submissions";
+import { claimStatusView } from "@/lib/tasks/display";
 import type { AuthErrorView } from "@/features/auth/errors";
 import { COPY_GENERIC_FAIL, COPY_NETWORK_FAIL, isApiError } from "@/lib/errors";
 
@@ -981,14 +982,19 @@ const REVIEW_STATUS_VIEWS: Record<string, ReviewStatusView> = {
   PENDING_REVIEW: { label: "待审核", tone: "info" },
   UNDER_REVIEW: { label: "审核中", tone: "info" },
   APPROVED: { label: "已通过", tone: "success" },
-  REVISION_REQUIRED: { label: "已退回", tone: "warning" },
+  REVISION_REQUIRED: { label: "待修改", tone: "warning" },
 };
 
 export function reviewStatusView(status: string): ReviewStatusView {
   return REVIEW_STATUS_VIEWS[status] ?? { label: "待处理", tone: "info" };
 }
 
-/** The locked-tier line for a queue row / detail ("档位 T1 · 160 积分"). */
+/**
+ * The locked-tier line for a queue row / detail. The persisted tier is a
+ * percentage of the base reward (100/80/50/20) — render the human
+ * meaning first and keep the legacy code in parentheses for precision
+ * ("100% 奖励档（原档位 T100） · 160 积分").
+ */
 export function lockedTierText(item: {
   reward_tier_locked: number | null;
   locked_reward_points: number | null;
@@ -1000,12 +1006,34 @@ export function lockedTierText(item: {
   }
   const parts: string[] = [];
   if (tier !== null) {
-    parts.push(`档位 T${tier}`);
+    parts.push(`${tier}% 奖励档（原档位 T${tier}）`);
   }
   if (points !== null) {
     parts.push(`${points} 积分`);
   }
   return parts.join(" · ");
+}
+
+/**
+ * Queue-row status badges, deduplicated: the claim status and review
+ * status often share the same label (e.g. 待审核), and rendering the
+ * same badge twice reads as a duplicated state. Returns the claim badge
+ * plus the review badge only when its label differs.
+ */
+export function reviewQueueStatusBadges(item: {
+  claim_status: string;
+  review_status: string;
+}): { label: string; tone: StaffTone }[] {
+  const claim = claimStatusView(item.claim_status);
+  const claimTone: StaffTone = claim.tone === "muted" ? "info" : claim.tone;
+  const badges: { label: string; tone: StaffTone }[] = [
+    { label: claim.label, tone: claimTone },
+  ];
+  const review = reviewStatusView(item.review_status);
+  if (review.label !== claim.label) {
+    badges.push(review);
+  }
+  return badges;
 }
 
 /** Version copy ("第 2 版") — versions are separate queue rows on one claim. */
@@ -1094,6 +1122,102 @@ export function reportStatusView(status: string): { label: string; tone: StaffTo
     default:
       return { label: "待处理", tone: "warning" };
   }
+}
+
+// --- submission schema summary (readable detail view; raw JSON stays behind details) ----
+
+export interface SubmissionSchemaColumnView {
+  name: string;
+  type: string;
+  unique: boolean;
+  nullable: boolean;
+}
+
+export interface SubmissionSchemaSummaryView {
+  versionText: string;
+  required: SubmissionSchemaColumnView[];
+  optional: SubmissionSchemaColumnView[];
+  selectors: string[];
+  rowRange: string | null;
+  allowExtraColumns: boolean | null;
+  unknownKeys: string[];
+}
+
+const SCHEMA_KNOWN_KEYS = new Set([
+  "allowed_formats",
+  "source_selector",
+  "min_rows",
+  "max_rows",
+  "required_columns",
+  "optional_columns",
+  "allow_extra_columns",
+]);
+
+function parseSchemaColumns(value: unknown): SubmissionSchemaColumnView[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const columns: SubmissionSchemaColumnView[] = [];
+  for (const raw of value) {
+    if (typeof raw !== "object" || raw === null) {
+      continue;
+    }
+    const row = raw as Record<string, unknown>;
+    columns.push({
+      name: typeof row.name === "string" && row.name.length > 0 ? row.name : "未命名列",
+      type: typeof row.type === "string" ? row.type : "未知类型",
+      unique: row.unique === true,
+      nullable: row.nullable === true,
+    });
+  }
+  return columns;
+}
+
+function parseSchemaSelectors(value: unknown): string[] {
+  if (typeof value !== "object" || value === null) {
+    return [];
+  }
+  const row = value as Record<string, unknown>;
+  const selectors: string[] = [];
+  if (typeof row.sheet_name === "string" && row.sheet_name.length > 0) {
+    selectors.push(`工作表：${row.sheet_name}`);
+  }
+  if (typeof row.table_name === "string" && row.table_name.length > 0) {
+    selectors.push(`数据表：${row.table_name}`);
+  }
+  return selectors;
+}
+
+/** Human-readable summary of a task's submission validation schema. */
+export function submissionSchemaSummary(
+  schema: Record<string, unknown> | null,
+  version: number | null,
+): SubmissionSchemaSummaryView | null {
+  if (schema === null) {
+    return null;
+  }
+  const minRows = typeof schema.min_rows === "number" ? schema.min_rows : null;
+  const maxRows = typeof schema.max_rows === "number" ? schema.max_rows : null;
+  let rowRange: string | null = null;
+  if (minRows !== null && maxRows !== null) {
+    rowRange = `${minRows}–${maxRows} 行`;
+  } else if (minRows !== null) {
+    rowRange = `至少 ${minRows} 行`;
+  } else if (maxRows !== null) {
+    rowRange = `最多 ${maxRows} 行`;
+  }
+  return {
+    versionText: `版本 v${version ?? "—"}`,
+    required: parseSchemaColumns(schema.required_columns),
+    optional: parseSchemaColumns(schema.optional_columns),
+    selectors: parseSchemaSelectors(schema.source_selector),
+    rowRange,
+    allowExtraColumns:
+      typeof schema.allow_extra_columns === "boolean"
+        ? schema.allow_extra_columns
+        : null,
+    unknownKeys: Object.keys(schema).filter((key) => !SCHEMA_KNOWN_KEYS.has(key)),
+  };
 }
 
 // --- collaborator permissions (spec §4.2; closed set, canonical labels) ----------------

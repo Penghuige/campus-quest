@@ -23,21 +23,16 @@ async function openAdmin(page: Page) {
 async function chooseStudent(page: Page) {
   const username = process.env.CQ_E2E_STUDENT?.split(":")[0];
   if (!username) throw new Error("browser world must export student credentials");
-  const select = page.getByLabel("授权对象", { exact: true });
-  await expect(select).toBeVisible();
-  for (let pageNumber = 0; pageNumber < 20; pageNumber += 1) {
-    const option = select.getByRole("option").filter({ hasText: `${username} ·` });
-    if (await option.count()) {
-      await select.selectOption(await option.getAttribute("value") as string);
-      await expect(page.getByRole("region", { name: "当前账号运营授权" })).toBeVisible();
-      return;
-    }
-    const next = page.getByRole("button", { name: "下一页账号", exact: true });
-    await expect(next).toBeEnabled();
-    await next.click();
-    await expect(select).toBeVisible();
-  }
-  throw new Error("seeded student missing from account directory");
+  const search = page.getByLabel("授权对象", { exact: true });
+  await expect(search).toBeVisible();
+  await search.fill(username);
+  const option = page
+    .getByRole("list", { name: "账号候选列表" })
+    .getByRole("button", { name: new RegExp(username) })
+    .first();
+  await expect(option).toBeVisible();
+  await option.click();
+  await expect(page.getByRole("region", { name: "当前账号运营授权" })).toBeVisible();
 }
 
 async function grant(page: Page, reason = "演示授权运营") {

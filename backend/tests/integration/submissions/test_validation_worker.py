@@ -1674,6 +1674,11 @@ def test_validation_failure_records_notification_and_re_arms_reminders() -> None
                     == NotificationEventType.SUBMISSION_VALIDATION_FAILED.value
                 )
                 assert "小红书考研经验帖数据采集" in failed_notification.body
+                # User-facing copy never carries internal validation enum
+                # code tokens (e.g. DUPLICATE_VALUE); messages are human.
+                assert "DUPLICATE_VALUE" not in failed_notification.body
+                assert "MISSING_REQUIRED_COLUMN" not in failed_notification.body
+                assert "TYPE_ERROR" not in failed_notification.body
                 delivery = await session.scalar(
                     select(NotificationDelivery).where(
                         NotificationDelivery.notification_id == failed_notification.id,

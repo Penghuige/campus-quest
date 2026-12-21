@@ -53,13 +53,16 @@
  *   time / span.mono[title] match ONLY on:
  *   student-dashboard (.progress-note=1 deterministic, .claim-deadline=1,
  *   .hero-line~截止=1), teacher-reviews (time=1: submitted_at),
- *   admin-users (time=10: created_at; span.mono[title]=10: user UUIDs).
+ *   admin-users (time=10: created_at; UUIDs are no longer rendered).
  * Follow-up probe (claim + task-detail shots, same discipline):
  *   student-claim — .deadline-line=1 (volatile countdown), .progress-note=1
  *   (volatile grace timestamp), .assignment-item~领取时间 .assignment-value=1
  *   (claimed_at); student-task-detail — .deadline-line=1 but its text is
- *   "领取后 4320 分钟内提交" (derived from the seeded task's FIXED RELATIVE
+ *   "领取后 3 天内提交" (derived from the seeded task's FIXED RELATIVE
  *   duration → deterministic, deliberately unmasked); all other candidates 0.
+ * Projection probe (student-claims): .claims-history-meta=2 on the seeded
+ *   student's two open claims — relative deadline text and any terminal
+ *   timestamps are masked; card titles/status badges stay unmasked.
  * Plan-13 T4 probe (student-notifications): the thin world seeds ZERO
  *   notifications (backend tests/e2e/browser_world.py grows no
  *   notification rows), so /notifications renders the deterministic

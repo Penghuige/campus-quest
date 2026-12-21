@@ -6,8 +6,9 @@
  * reason-mandatory confirm dialog.
  *
  * G11 note: the directory DTO is governance-facts-only by construction
- * (username/nickname/role/status/created_at — no phone/email); the id
- * column renders so grants and audit filters have something to copy.
+ * (username/nickname/role/status/created_at — no phone/email); the
+ * operator-facing table keeps human facts (account, nickname, role,
+ * status, join time) and never exposes raw UUIDs as primary text.
  * Every decision updates the row from the SERVER verdict (patterns §3);
  * a 409 CONFLICT (state flowed on elsewhere) renders through
  * `describeAdminMutationError` and suggests a refresh.
@@ -68,6 +69,7 @@ const STATUS_FILTERS: readonly { value: UserStatusDto | ""; label: string }[] = 
   { value: "ACTIVE", label: "正常" },
   { value: "SUSPENDED", label: "已停用" },
   { value: "BANNED", label: "已封禁" },
+  { value: "PENDING_APPROVAL", label: "待审核（历史状态）" },
 ];
 
 type Filters = { role: RoleDto | ""; status: UserStatusDto | "" };
@@ -198,11 +200,15 @@ export function AdminUserAccounts() {
         );
         const refused = results.filter((row) => !row.ok);
         const okCount = results.length - refused.length;
+        const nameOf = new Map(items.map((row) => [row.id, row.username]));
         setBatchNote(
           refused.length === 0
             ? `批量操作完成：${okCount} 项成功。`
             : `批量操作完成：${okCount} 项成功，${refused.length} 项被跳过（${refused
-                .map((row) => `${row.user_id}：${batchReasonCopy(row.reason ?? undefined)}`)
+                .map(
+                  (row) =>
+                    `${nameOf.get(row.user_id) ?? "未知账号"}：${batchReasonCopy(row.reason ?? undefined)}`,
+                )
                 .join("；")}）。`,
         );
         setSelected(new Set());
@@ -328,6 +334,7 @@ export function AdminUserAccounts() {
               {batchNote}
             </p>
           ) : null}
+          <p className="table-scroll-hint">左右滑动查看完整表格</p>
           <div className="table-scroll">
             <table className="staff-table" aria-label="账号列表">
               <thead>
@@ -338,7 +345,6 @@ export function AdminUserAccounts() {
                   <th scope="col">角色</th>
                   <th scope="col">状态</th>
                   <th scope="col">注册时间</th>
-                  <th scope="col">用户 ID</th>
                   <th scope="col">操作</th>
                 </tr>
               </thead>
@@ -457,11 +463,6 @@ function UserRow({
         <time className="notif-time" dateTime={user.created_at}>
           {formatDeadlineDateTime(parseServerInstant(user.created_at))}
         </time>
-      </td>
-      <td>
-        <span className="mono" title="用户 ID（可用于授权与审计检索）">
-          {user.id}
-        </span>
       </td>
       <td>
         <div className="row-actions">

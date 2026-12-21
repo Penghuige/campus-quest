@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AchievementDraftsView } from "@/features/innovation/AchievementDraftsView";
 
-export const metadata = { title: "我的成果草稿" };
+export const metadata = { title: "我的成果草稿 · 智汇华师" };
 
 export default async function AchievementDraftsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;

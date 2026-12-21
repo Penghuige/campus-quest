@@ -183,7 +183,8 @@ test.describe("teacher workspace (brief: create -> import -> publish)", () => {
     await editDialog.locator("#task-schema-version").fill("1");
     await editDialog.getByRole("button", { name: "保存修改" }).click();
     await expect(editDialog).not.toBeVisible();
-    await expect(page.getByText(/v1.*columns/)).toBeVisible();
+    await expect(page.getByText("版本 v1")).toBeVisible();
+    await expect(page.getByText("其他规则：columns")).toBeVisible();
 
     // Publish straight off the minted units: explicit confirm, badge flips.
     await page.getByRole("button", { name: "发布", exact: true }).click();
@@ -219,7 +220,7 @@ test.describe("teacher workspace (brief: create -> import -> publish)", () => {
     await expect(
       other.getByText("任务不存在，或您不是该任务的所有者 / 协作者，无法访问。"),
     ).toBeVisible();
-    await expect(other.getByRole("link", { name: "返回项目管理" })).toBeVisible();
+    await expect(other.getByRole("link", { name: "返回任务管理" })).toBeVisible();
     await context.close();
 
     // The import path keeps its coverage on a UNITS-LESS draft (minted

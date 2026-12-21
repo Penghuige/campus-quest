@@ -21,6 +21,12 @@ export type RewardsListDto = Schemas["RewardsListResponse"];
 /** `RedemptionResponse` — the student's view of one redemption (§16.1). */
 export type RedemptionDto = Schemas["RedemptionResponse"];
 
+/** `MyRedemptionResponse` — one row in the student's own redemption history. */
+export type MyRedemptionDto = Schemas["MyRedemptionResponse"];
+
+/** `MyRedemptionsResponse` — offset page of own redemptions. */
+export type MyRedemptionsPageDto = Schemas["MyRedemptionsResponse"];
+
 export interface FetchInit {
   signal?: AbortSignal;
 }
@@ -33,6 +39,24 @@ export function myWallet(init: FetchInit = {}): Promise<WalletDto> {
 /** The enabled reward catalogue (GET /api/v1/rewards). */
 export function listRewards(init: FetchInit = {}): Promise<RewardsListDto> {
   return apiRequest<RewardsListDto>("/api/v1/rewards", { signal: init.signal });
+}
+
+/** The caller's own redemption history, newest first. */
+export function listMyRedemptions(
+  query: { limit?: number; offset?: number; signal?: AbortSignal } = {},
+): Promise<MyRedemptionsPageDto> {
+  const params = new URLSearchParams();
+  if (query.limit !== undefined) {
+    params.set("limit", String(query.limit));
+  }
+  if (query.offset !== undefined) {
+    params.set("offset", String(query.offset));
+  }
+  const suffix = params.toString();
+  return apiRequest<MyRedemptionsPageDto>(
+    `/api/v1/me/redemptions${suffix ? `?${suffix}` : ""}`,
+    { signal: query.signal },
+  );
 }
 
 /**

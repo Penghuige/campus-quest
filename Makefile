@@ -3,6 +3,7 @@
 # so `uv run` never drifts; frontend tooling is committed in frontend/package.json.
 
 .PHONY: test-backend test-integration lint-backend verify dev-doctor \
+        dev-backend dev-frontend dev-worker dev-beat seed-demo \
         worktree-prune arch-lint-backend arch-lint-frontend arch-lint arch-map
 # Plan 10 task 11's release steps are individually runnable and composed
 # by `release-gate` below; .NOTPARALLEL keeps prerequisite order
@@ -14,6 +15,29 @@ test-backend:
 
 dev-doctor:
 	bash scripts/dev-doctor.sh
+
+# Local development processes (each in its own terminal; backend reads
+# backend/.env). The Celery worker executes async submission validation and
+# notification delivery; Celery beat schedules the periodic scans (deadline
+# reminders, claim expiry, file cleanup, recruitment scheduling).
+dev-backend:
+	cd backend && uv run uvicorn app.main:create_app --factory --port 8100
+
+dev-frontend:
+	cd frontend && CQ_DEV_API_PROXY=http://localhost:8100 npm run dev
+
+dev-worker:
+	cd backend && uv run celery -A app.workers.celery_app:celery_app worker --loglevel=INFO
+
+dev-beat:
+	cd backend && uv run celery -A app.workers.celery_app:celery_app beat --loglevel=INFO
+
+# Seed the full curated demo world (accounts first, then content/innovation).
+seed-demo:
+	cd backend && uv run python scripts/seed_demo_accounts.py
+	cd backend && uv run python scripts/seed_demo_content.py
+	cd backend && uv run python scripts/seed_demo_mentors.py
+	cd backend && uv run python scripts/seed_demo_innovation.py
 
 # Worktree/branch hygiene helper: default is a dry-run review of clean,
 # merged worktrees and merged local branches. `make worktree-prune APPLY=1`

@@ -982,6 +982,44 @@ class RedemptionService:
         stmt = stmt.order_by(RewardItem.name, RewardItem.id)
         return list((await db.scalars(stmt)).all())
 
+    async def list_my_redemptions(
+        self,
+        db: AsyncSession,
+        *,
+        user_id: UUID,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[tuple[RewardRedemption, str]], int]:
+        """The caller's own redemption history, newest first, as
+        ``(redemption, item_name)`` pairs with offset pagination.
+
+        Caller-scoped by construction: the only filter is the
+        authenticated ``user_id`` — another user's redemptions are
+        unrepresentable in the query (privacy by construction, spec §40).
+        Read-only; no commit."""
+        filters = (RewardRedemption.user_id == user_id,)
+        total = int(
+            await db.scalar(
+                select(func.count()).select_from(RewardRedemption).where(*filters)
+            )
+            or 0
+        )
+        if total == 0 or offset >= total:
+            return [], total
+        rows = (
+            await db.execute(
+                select(RewardRedemption, RewardItem.name)
+                .join(RewardItem, RewardRedemption.reward_item_id == RewardItem.id)
+                .where(*filters)
+                .order_by(
+                    RewardRedemption.created_at.desc(), RewardRedemption.id.desc()
+                )
+                .limit(limit)
+                .offset(offset)
+            )
+        ).all()
+        return [(redemption, item_name) for redemption, item_name in rows], total
+
     async def list_redemptions(
         self,
         db: AsyncSession,

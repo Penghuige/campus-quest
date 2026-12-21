@@ -6,9 +6,9 @@
  * cache) with a STAFF rule: TEACHER/ADMIN pass, a STUDENT session gets
  * the permission-denied panel (design §10: explain + navigate back, not a
  * page of failing sections), anonymous visitors get the staff-login CTA.
- * ACTIVE-account and confirmed-TOTP enforcement stays with the backend's
- * `require_staff_management_actor` — a 403 surfaces through each
- * section's error state, never a client-side guess.
+ * ACTIVE-account enforcement stays with the backend's
+ * `require_staff_management_actor` (TOTP 2FA is disabled) — a 403
+ * surfaces through each section's error state, never a client-side guess.
  *
  * The nav is deliberately distinct from the student shell: review queue
  * first (the workbench's primary loop), then task management. Per-task
@@ -57,7 +57,7 @@ const NAV_ITEMS = [
     label: "人才库",
     icon: <SlotsIcon width="20" height="20" strokeWidth="1.8" />,
   },
-  { href: "/teacher/tasks", label: "实践管理", icon: <TasksIcon /> },
+  { href: "/teacher/tasks", label: "任务管理", icon: <TasksIcon /> },
   // Defect #17 (QA 2026-10-03): the workspace's own profile page — a
   // first-class nav entry so the page is discoverable post-login.
   { href: "/teacher/profile", label: "个人信息", icon: <UserIcon /> },
@@ -132,7 +132,7 @@ export function TeacherShell({
           <div className="auth-card">
             <div className="auth-head">
               <h1 className="auth-title">员工工作台</h1>
-              <p className="auth-subtitle">实践管理与提交审核需要员工账号登录</p>
+              <p className="auth-subtitle">任务管理与提交审核需要员工账号登录</p>
             </div>
             <Button asChild variant="primary" block>
               <Link href="/login">前往员工登录</Link>

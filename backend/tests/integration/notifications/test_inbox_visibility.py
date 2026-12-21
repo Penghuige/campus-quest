@@ -102,9 +102,12 @@ async def _seed_in_app_reminder(
     *,
     event_key: str | None = None,
     scheduled_at: datetime,
+    event_type: NotificationEventType = NotificationEventType.ASSIGNMENT_DEADLINE_4H,
+    title: str = "任务将于4小时后截止",
+    body: str = "您领取的任务将于4小时后截止，请尽快提交。",
 ) -> tuple[User, Notification, NotificationDelivery]:
-    """Commit a student + deadline-reminder Notification + its PENDING
-    IN_APP delivery due at `scheduled_at`, and return the rows."""
+    """Commit a student + one Notification + its PENDING IN_APP delivery
+    due at `scheduled_at`, and return the rows."""
     maker = async_sessionmaker(engine, expire_on_commit=False)
     user = User(
         username=f"stu-{uuid4().hex[:12]}",
@@ -120,9 +123,9 @@ async def _seed_in_app_reminder(
         notification = Notification(
             user_id=user.id,
             event_key=key,
-            event_type=NotificationEventType.ASSIGNMENT_DEADLINE_4H.value,
-            title="任务将于4小时后截止",
-            body="您领取的任务将于4小时后截止，请尽快提交。",
+            event_type=event_type.value,
+            title=title,
+            body=body,
         )
         session.add(notification)
         await session.flush()
@@ -324,3 +327,79 @@ async def test_actionable_claim_reminder_lists_after_dispatch(
         assert [row.id for row in rows] == [notification.id]
     finally:
         await _cleanup(db_engine, user, notification, delivery)
+
+
+# --- immediate visibility for due-now critical events (no 60s beat wait) ------------
+
+
+async def test_due_now_critical_in_app_pending_lists_before_dispatch(
+    db_engine: AsyncEngine,
+) -> None:
+    """A freshly recorded critical event (due now, IN_APP PENDING before
+    the worker runs) is visible immediately after commit, while a due
+    deadline reminder stays dispatch-gated and a future-scheduled
+    critical message stays hidden until its due instant."""
+    critical_user, critical_note, critical_delivery = await _seed_in_app_reminder(
+        db_engine,
+        event_key=f"submission:{uuid4()}:approved",
+        scheduled_at=_T0,
+        event_type=NotificationEventType.SUBMISSION_APPROVED,
+        title="任务审核通过",
+        body="您的提交已通过审核，获得 100 积分。",
+    )
+    reminder_user, reminder_note, reminder_delivery = await _seed_in_app_reminder(
+        db_engine,
+        event_key=f"claim:{uuid4()}:deadline_4h",
+        scheduled_at=_T0 - timedelta(minutes=1),
+    )
+    future_user, future_note, future_delivery = await _seed_in_app_reminder(
+        db_engine,
+        event_key=f"submission:{uuid4()}:approved",
+        scheduled_at=_T0 + _FOUR_HOURS,
+        event_type=NotificationEventType.SUBMISSION_APPROVED,
+        title="任务审核通过",
+        body="稍后才应显示的审核通知。",
+    )
+    try:
+        rows, total = await _list_inbox(db_engine, critical_user, FrozenClock(_T0))
+        assert total == 1
+        assert [row.id for row in rows] == [critical_note.id]
+        assert rows[0].read_at is None
+        unread_rows, unread_total = await _list_inbox(
+            db_engine, critical_user, FrozenClock(_T0), unread_only=True
+        )
+        assert unread_total == 1
+        assert [row.id for row in unread_rows] == [critical_note.id]
+
+        # Dispatch-gated deadline reminders and future-scheduled messages
+        # remain hidden before any dispatch completes them.
+        reminder_rows, reminder_total = await _list_inbox(
+            db_engine, reminder_user, FrozenClock(_T0)
+        )
+        assert (reminder_rows, reminder_total) == ([], 0)
+        future_rows, future_total = await _list_inbox(
+            db_engine, future_user, FrozenClock(_T0)
+        )
+        assert (future_rows, future_total) == ([], 0)
+
+        # The worker's real IN_APP send keeps it visible (SENT, no skip).
+        result = await _delivery_service(db_engine, clock=FrozenClock(_T0)).send(
+            critical_delivery.id, "req-immediate-critical"
+        )
+        assert result.outcome is SendOutcome.SENT
+        rows, total = await _list_inbox(db_engine, critical_user, FrozenClock(_T0))
+        assert total == 1
+        assert [row.id for row in rows] == [critical_note.id]
+
+        # At the future boundary the second critical message becomes due
+        # and visible, still before its dispatch runs.
+        boundary = _T0 + _FOUR_HOURS
+        future_rows, future_total = await _list_inbox(
+            db_engine, future_user, FrozenClock(boundary)
+        )
+        assert future_total == 1
+        assert [row.id for row in future_rows] == [future_note.id]
+    finally:
+        await _cleanup(db_engine, critical_user, critical_note, critical_delivery)
+        await _cleanup(db_engine, reminder_user, reminder_note, reminder_delivery)
+        await _cleanup(db_engine, future_user, future_note, future_delivery)

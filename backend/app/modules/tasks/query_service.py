@@ -99,6 +99,7 @@ from app.modules.tasks.schemas import (
     PublishedTaskDetail,
     RatingSummary,
     TaskCard,
+    extract_submission_columns,
 )
 from app.modules.tasks.service import TaskNotFoundError
 
@@ -332,6 +333,9 @@ class TaskQueryService:
             .order_by(AssignmentClaim.claimed_at.desc())
             .limit(1)
         )
+        required_columns, optional_columns = extract_submission_columns(
+            task.submission_schema
+        )
         return PublishedTaskDetail(
             id=task.id,
             title=task.title,
@@ -350,6 +354,11 @@ class TaskQueryService:
                 if active_claim is not None
                 else None
             ),
+            allowed_file_types=tuple(task.allowed_file_types),
+            max_file_size_bytes=task.max_file_size_bytes,
+            submission_schema_version=task.submission_schema_version,
+            required_columns=required_columns,
+            optional_columns=optional_columns,
         )
 
     async def list_own_claims(
@@ -416,6 +425,11 @@ class TaskQueryService:
             base_reward_points_snapshot=claim.base_reward_points_snapshot,
             latest_submission_id=claim.latest_submission_id,
             allowed_file_types=tuple(allowed_file_types),
+            revision_deadline_at=claim.revision_deadline_at,
+            reward_lock_status=claim.reward_lock_status,
+            reward_tier_locked=claim.reward_tier_locked,
+            locked_reward_points=claim.locked_reward_points,
+            terminal_at=claim.terminal_at,
         )
 
     @staticmethod

@@ -58,47 +58,114 @@
   user-select: none;
 }
 
-.welcome-entry {
-  position: absolute;
-  z-index: 3;
+/* Persistent entry cluster: visible on every scene so preview and login are
+ * always one click away without guessing the scene controls. */
+.welcome-quick-nav {
+  position: fixed;
+  z-index: 30;
   top: 1.75rem;
   right: 2rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
+}
+
+.welcome-entry,
+.welcome-quick-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   min-height: 44px;
-  padding: 0 0.25rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--welcome-entry);
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-paper);
+  color: var(--poster-ink);
   font-family: "HeroSerif", "Noto Serif SC", SimSun, serif;
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--poster-ink);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .welcome-entry:hover {
-  color: var(--welcome-entry-hover);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
+  background: var(--poster-mint);
+  color: var(--poster-ink);
+}
+
+.welcome-quick-login {
+  padding: 0 1rem;
+  background: var(--poster-ochre);
+  font-weight: 800;
+}
+
+.welcome-quick-login:hover {
+  background: var(--poster-ochre-hover);
+}
+
+.welcome-quick-login:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 var(--poster-ink);
 }
 
 .welcome-entry svg {
   display: block;
   flex: none;
-  width: 28px;
-  height: 10px;
+  width: 22px;
+  height: 9px;
+}
+
+.welcome-quick-nav :is(button, a):focus-visible {
+  outline: 2px solid var(--poster-mint-deep);
+  outline-offset: 2px;
 }
 
 .welcome-stage :is(button, a):focus-visible {
   border-radius: 3px;
   outline: 2px solid var(--welcome-focus);
   outline-offset: 3px;
+}
+
+/* Final-scene fallback: the stamp only appears after the scroll journey, so
+ * this fixed CTA guarantees a visible, keyboard-reachable login path from
+ * the first frame of the seal scene (and when WebGL fails to load). */
+.welcome-landing .seal-fallback {
+  position: fixed;
+  z-index: 20;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  min-height: 44px;
+  padding: 0.45rem 1.1rem;
+  border: 2px solid var(--poster-ink);
+  border-radius: 999px;
+  background: var(--poster-ochre);
+  color: var(--poster-ink);
+  font-family: "IntroSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 3px 3px 0 var(--poster-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.welcome-landing .seal-fallback:hover {
+  background: var(--poster-ochre-hover);
+}
+
+.welcome-landing .seal-fallback:active {
+  transform: translateY(2px);
+  box-shadow: 1px 1px 0 var(--poster-ink);
+}
+
+.welcome-landing .seal-fallback:focus-visible {
+  outline: 2px solid var(--poster-mint-deep);
+  outline-offset: 2px;
 }
 
 @media (max-width: 47.9375rem) {
@@ -112,15 +179,33 @@
     height: auto;
   }
 
-  .welcome-entry {
-    top: 1.125rem;
+  .welcome-quick-nav {
+    top: 1rem;
     right: 1rem;
-    padding: 0 2px;
+    gap: 0.4rem;
+  }
+
+  .welcome-entry,
+  .welcome-quick-login {
+    min-height: 44px;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  .welcome-entry svg {
+    width: 16px;
+    height: 8px;
   }
 
   .welcome-title {
     top: 36%;
     font-size: clamp(2.75rem, 13vw, 3.5rem);
+  }
+
+  .welcome-landing .seal-fallback {
+    right: 1rem;
+    bottom: 1rem;
   }
 }
 
@@ -216,14 +301,21 @@
   margin: 0;
   color: var(--welcome-hint);
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.25;
+  letter-spacing: 0.08em;
   pointer-events: none;
   display: none;
 }
 
 .welcome-hero[data-mode="animated"] .welcome-cursor-hint {
   display: block;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .welcome-hero[data-mode="animated"] .welcome-cursor-hint {
+    display: none;
+  }
 }
 
 /* --- scene swap chrome --------------------------------------------------- */
@@ -322,14 +414,13 @@ html.welcome-doc[data-scene-phase="in"] #scene-shade {
   position: fixed;
   inset: 0;
   z-index: 101;
-  background: var(--surface-1) url("/auth/login-background.png") center / cover no-repeat;
+  background-color: var(--poster-paper);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--poster-ink) 5%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 16px 16px;
   pointer-events: none;
-}
-
-@media (orientation: portrait) {
-  .welcome-login-cover {
-    background-position: left center;
-  }
 }
 
 /* --- intro: photo carousel + promise + WebGL photo-card trail ------------ */
@@ -829,6 +920,13 @@ html.welcome-doc[data-inspect="true"] .welcome-landing #seal-ui #tools {
 @media (max-width: 47.9375rem) {
   .welcome-cursor-hint {
     right: 1.125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-quick-login:active,
+  .welcome-landing .seal-fallback:active {
+    transform: none;
   }
 }
 

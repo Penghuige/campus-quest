@@ -272,6 +272,66 @@ export function addCollaborator(
   );
 }
 
+/**
+ * One active-teacher candidate for a task collaborator grant:
+ * `{ items: [{ id, nickname, username }] }` from
+ * `GET /teacher/collaborator-candidates?q=` (max 20, username-ordered,
+ * not yet part of the generated snapshot — parsed defensively).
+ */
+export interface CollaboratorCandidateDto {
+  id: string;
+  nickname: string;
+  username: string;
+}
+
+export interface CollaboratorCandidatePageDto {
+  items: CollaboratorCandidateDto[];
+}
+
+function normalizeCollaboratorCandidates(payload: unknown): CollaboratorCandidatePageDto {
+  if (typeof payload !== "object" || payload === null) {
+    return { items: [] };
+  }
+  const rawItems = (payload as { items?: unknown }).items;
+  if (!Array.isArray(rawItems)) {
+    return { items: [] };
+  }
+  const items: CollaboratorCandidateDto[] = [];
+  for (const raw of rawItems) {
+    if (typeof raw !== "object" || raw === null) {
+      continue;
+    }
+    const row = raw as Record<string, unknown>;
+    if (typeof row.id !== "string" || row.id.length === 0) {
+      continue;
+    }
+    items.push({
+      id: row.id,
+      nickname: typeof row.nickname === "string" ? row.nickname : "",
+      username: typeof row.username === "string" ? row.username : "",
+    });
+  }
+  return { items };
+}
+
+/**
+ * Active-teacher collaborator candidates (GET /teacher/collaborator-candidates;
+ * optional keyword `q`; server caps at 20, username-ordered).
+ */
+export function listCollaboratorCandidates(
+  query: { q?: string; signal?: AbortSignal } = {},
+): Promise<CollaboratorCandidatePageDto> {
+  const params = new URLSearchParams();
+  if (query.q !== undefined && query.q.trim() !== "") {
+    params.set("q", query.q.trim());
+  }
+  const encoded = params.toString();
+  return apiRequest<unknown>(
+    `/api/v1/teacher/collaborator-candidates${encoded.length > 0 ? `?${encoded}` : ""}`,
+    { signal: query.signal },
+  ).then(normalizeCollaboratorCandidates);
+}
+
 /** Remove a collaborator (DELETE, 204; owner/Admin only — the server decides). */
 export function removeCollaborator(
   taskId: string,

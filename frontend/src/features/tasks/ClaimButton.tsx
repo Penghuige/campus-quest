@@ -13,6 +13,7 @@
  * the sole verdict. On success the owning view refetches server state at
  * this boundary (availability, my_claim; patterns §3).
  */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -25,7 +26,13 @@ import {
 
 import { claimTask, type ClaimDto } from "@/lib/api/tasks";
 import { describeClaimError } from "./claimErrors";
-import { claimCtaView, claimRewardLine, claimStatusView, NEAR_CUTOFF_MS } from "@/lib/tasks/display";
+import {
+  claimActionLabel,
+  claimCtaView,
+  claimRewardLine,
+  claimStatusView,
+  NEAR_CUTOFF_MS,
+} from "@/lib/tasks/display";
 import { useNow } from "@/lib/useNow";
 
 export interface ClaimButtonProps {
@@ -168,6 +175,11 @@ function AssignedClaimPanel({ claim, nowMs }: { claim: ClaimDto; nowMs: number }
       </p>
       <p className="progress-note" suppressHydrationWarning>
         超过截止时间后至 {formatDeadlineDateTime(graceMs)} 仍可提交，积分按实际提交时间结算。
+      </p>
+      <p>
+        <Link className="btn btn-primary" href={`/claims/${claim.claim_id}`}>
+          {claimActionLabel(claim.status)}
+        </Link>
       </p>
     </section>
   );

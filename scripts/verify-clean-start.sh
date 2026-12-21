@@ -15,8 +15,9 @@
 #   4. seed the demo admin/teacher/students (backend/scripts/seed_demo_accounts.py);
 #   5. start uvicorn (background) and poll /health/ready until 200;
 #   6. start the celery worker (background) and wait for its ready banner;
-#   7. start the frontend (next dev, background) and poll it until ready;
-#   8. tear down every process this script started (trap).
+#   7. start celery beat (background) and verify it stays alive;
+#   8. start the frontend (next dev, background) and poll it until ready;
+#   9. tear down every process this script started (trap).
 #
 # DESTRUCTIVE: step 1 deletes the compose volumes — the dev PostgreSQL
 # database AND the MinIO bucket data. It never runs implicitly: the script
@@ -229,7 +230,28 @@ if grep -qE 'Traceback|CRITICAL' "$LOG_DIR/worker.log"; then
 fi
 echo "ok: celery worker up (pid $WORKER_PID)"
 
-# --- 7. Frontend (next dev) + readiness -------------------------------------
+# --- 7. Celery beat ---------------------------------------------------------
+(
+  cd "$BACKEND" &&
+    exec setsid env "${DEV_ENV[@]}" uv run celery \
+      -A app.workers.celery_app:celery_app beat --loglevel=INFO
+) >"$LOG_DIR/beat.log" 2>&1 &
+BEAT_PID=$!
+PIDS+=("$BEAT_PID")
+sleep 2
+if ! kill -0 "$BEAT_PID" 2>/dev/null; then
+  echo "FAIL: celery beat exited early; last log lines:" >&2
+  tail -n 40 "$LOG_DIR/beat.log" >&2 || true
+  exit 1
+fi
+if grep -qE 'Traceback|CRITICAL' "$LOG_DIR/beat.log"; then
+  echo "FAIL: celery beat logged a traceback/critical:" >&2
+  grep -nE 'Traceback|CRITICAL' "$LOG_DIR/beat.log" | head >&2 || true
+  exit 1
+fi
+echo "ok: celery beat up (pid $BEAT_PID)"
+
+# --- 8. Frontend (next dev) + readiness -------------------------------------
 (
   cd "$FRONTEND" &&
     exec setsid env CQ_DEV_API_PROXY="$API_ORIGIN" \

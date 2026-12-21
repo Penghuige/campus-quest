@@ -36,6 +36,9 @@ export type ValidationReportDto = Schemas["ValidationReportPayload"];
 /** `ValidationFindingPayload` — one bounded error/warning sample. */
 export type ValidationFindingDto = Schemas["ValidationFindingPayload"];
 
+/** `DownloadUrlResponse` — a short-lived presigned download grant. */
+export type DownloadUrlDto = Schemas["DownloadUrlResponse"];
+
 // --- file-type universe (backend submissions `FileType`; spec §10/§12) ------------
 
 /** The closed upload file-type universe (never a task-specific subset list). */
@@ -154,6 +157,15 @@ export function completeUpload(intentId: string): Promise<SubmissionDto> {
     method: "POST",
     body: { intent_id: intentId },
   });
+}
+
+/** Mint a short-lived download grant for one submission the caller may read. */
+export function getSubmissionDownloadUrl(
+  submissionId: string,
+): Promise<DownloadUrlDto> {
+  return apiRequest<DownloadUrlDto>(
+    `/api/v1/submissions/${encodeURIComponent(submissionId)}/download`,
+  );
 }
 
 /** The owner's validation view (GET /submissions/{id}/validation). */

@@ -34,19 +34,12 @@ import {
   type AdminUserDetailDto,
 } from "./adminPowersApi";
 import { buildAdminResetLink } from "./staffInvitationView";
-
-const ROLE_LABELS: Record<string, string> = {
-  STUDENT: "学生",
-  TEACHER: "教师",
-  ADMIN: "管理员",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  ACTIVE: "正常",
-  PENDING_APPROVAL: "待审核",
-  SUSPENDED: "已停用",
-  BANNED: "已封禁",
-};
+import {
+  roleLabel,
+  submissionReviewStatusView,
+  userStatusView,
+  validationStatusView,
+} from "@/lib/userLabels";
 
 type Phase = "loading" | "ready" | "error";
 
@@ -141,7 +134,7 @@ export function AdminUserDetail({ userId }: { userId: string }) {
     void run(async () => {
       const user = await changeAdminUserRole(userId, nextRole);
       setNote({
-        text: `角色已调整为${ROLE_LABELS[user.role] ?? user.role}。`,
+        text: `角色已调整为${roleLabel(user.role)}。`,
         tone: "ok",
       });
       load();
@@ -178,11 +171,20 @@ export function AdminUserDetail({ userId }: { userId: string }) {
             </div>
             <div className="fact-row">
               <dt className="fact-label">角色</dt>
-              <dd className="fact-value">{ROLE_LABELS[detail.user.role] ?? detail.user.role}</dd>
+              <dd className="fact-value">{roleLabel(detail.user.role)}</dd>
             </div>
             <div className="fact-row">
               <dt className="fact-label">状态</dt>
-              <dd className="fact-value">{STATUS_LABELS[detail.user.status] ?? detail.user.status}</dd>
+              <dd className="fact-value">
+                {(() => {
+                  const status = userStatusView(detail.user.status);
+                  return (
+                    <span className={`badge badge-${status.tone}`}>
+                      {status.label}
+                    </span>
+                  );
+                })()}
+              </dd>
             </div>
             <div className="fact-row">
               <dt className="fact-label">钱包余额</dt>
@@ -207,22 +209,36 @@ export function AdminUserDetail({ userId }: { userId: string }) {
                 <thead>
                   <tr>
                     <th>任务</th>
-                    <th>状态</th>
+                    <th>校验状态</th>
+                    <th>人工审核状态</th>
                     <th>提交时间</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {detail.recent_submissions.map((row) => (
-                    <tr key={row.id}>
-                      <td>{row.task_title}</td>
-                      <td>{row.validation_status}</td>
-                      <td>
-                        <time className="notif-time" dateTime={row.submitted_at}>
-                          {formatDeadlineDateTime(parseServerInstant(row.submitted_at))}
-                        </time>
-                      </td>
-                    </tr>
-                  ))}
+                  {detail.recent_submissions.map((row) => {
+                    const validation = validationStatusView(row.validation_status);
+                    const review = submissionReviewStatusView(row.review_status);
+                    return (
+                      <tr key={row.id}>
+                        <td>{row.task_title}</td>
+                        <td>
+                          <span className={`badge badge-${validation.tone}`}>
+                            {validation.label}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge badge-${review.tone}`}>
+                            {review.label}
+                          </span>
+                        </td>
+                        <td>
+                          <time className="notif-time" dateTime={row.submitted_at}>
+                            {formatDeadlineDateTime(parseServerInstant(row.submitted_at))}
+                          </time>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

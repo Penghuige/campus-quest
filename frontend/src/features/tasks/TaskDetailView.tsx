@@ -20,6 +20,7 @@ import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 
 import { getTask, type TaskDetailDto } from "@/lib/api/tasks";
 import { ClaimButton } from "./ClaimButton";
+import { SubmissionRequirements } from "./SubmissionRequirements";
 import { availabilityText, deadlineView, ratingText, rarityView } from "@/lib/tasks/display";
 import { useNow } from "@/lib/useNow";
 
@@ -99,9 +100,14 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
     return (
       <div className="task-detail">
         <SectionError error={error} onRetry={retry} retryLabel="重新加载" />
-        <Link className="link back-link" href="/tasks">
-          返回协作广场
-        </Link>
+        <div className="task-head-links">
+          <Link className="link back-link" href="/claims">
+            我的任务
+          </Link>
+          <Link className="link back-link" href="/tasks">
+            返回协作广场
+          </Link>
+        </div>
       </div>
     );
   }
@@ -133,19 +139,28 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
             ) : null}
           </div>
         </div>
-        <Link className="link back-link" href="/tasks">
-          返回协作广场
-        </Link>
+        <div className="task-head-links">
+          <Link className="link back-link" href="/claims">
+            我的任务
+          </Link>
+          <Link className="link back-link" href="/tasks">
+            返回协作广场
+          </Link>
+        </div>
       </div>
       {/* Plan 11 mid-pass review P1: the decision information comes
           BEFORE the claim action (patterns §8 archetype). Source order
-          is the narrow reading order — 说明 → 事实 → CTA; the wide grid
-          places the decision column beside the description. */}
+          is the narrow reading order — 说明 → 事实 → CTA → 提交要求 (the CTA
+          stays above the fold without scrolling); the wide grid places
+          the decision column beside the description and the requirements
+          beneath it. */}
       <div className="task-detail-body">
-        <section className="section" aria-label="任务说明">
-          <h2 className="section-title">任务说明</h2>
-          <p className="task-description">{detail.description}</p>
-        </section>
+        <div className="task-detail-main">
+          <section className="section" aria-label="任务说明">
+            <h2 className="section-title">任务说明</h2>
+            <p className="task-description">{detail.description}</p>
+          </section>
+        </div>
         <div className="task-decision">
           <dl className="task-facts">
             <div className="fact-row">
@@ -182,6 +197,13 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
             onClaimed={refreshAfterClaim}
           />
         </div>
+        <SubmissionRequirements
+          taskId={detail.id}
+          allowedFileTypes={detail.allowed_file_types}
+          maxFileSizeBytes={detail.max_file_size_bytes}
+          requiredColumns={detail.required_columns}
+          optionalColumns={detail.optional_columns}
+        />
       </div>
     </div>
   );

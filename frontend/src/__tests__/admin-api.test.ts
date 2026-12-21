@@ -35,8 +35,10 @@ import {
   listAdminUsers,
   listAuditLogs,
   listNotificationFailures,
+  listAdminRewardItems,
+  listNotificationTemplates,
   listRedemptionQueue,
-  listRewardCatalogue,
+  listRewardReviewGrants,
   listSystemSettings,
   putAbandonDailyLimit,
   putCurrentAcademicTerm,
@@ -130,10 +132,18 @@ describe("account directory (spec §5.7)", () => {
 });
 
 describe("reward catalogue + grants (spec §16)", () => {
-  test("catalogue listing rides the STUDENT GET /rewards (enabled-only read surface)", async () => {
-    stubFetch(JSON.stringify({ items: [] }));
-    await listRewardCatalogue();
-    assert.equal(recorded?.url, "/api/v1/rewards");
+  test("admin catalogue listing rides GET /admin/rewards with offset pagination", async () => {
+    stubFetch(JSON.stringify({ items: [], total: 0, limit: 50, offset: 50 }));
+    await listAdminRewardItems({ limit: 50, offset: 50 });
+    assert.equal(recorded?.url, "/api/v1/admin/rewards?limit=50&offset=50");
+    assert.equal(recorded?.method, "GET");
+    assert.equal(recorded?.credentials, "include");
+  });
+
+  test("current reward-review grants ride GET /admin/reward-review-grants", async () => {
+    stubFetch(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }));
+    await listRewardReviewGrants({ limit: 50 });
+    assert.equal(recorded?.url, "/api/v1/admin/reward-review-grants?limit=50");
     assert.equal(recorded?.method, "GET");
   });
 
@@ -254,6 +264,32 @@ describe("audit search (spec §30)", () => {
     await listAuditLogs({ targetType: "" });
     assert.equal(recorded?.url, "/api/v1/admin/audit-logs");
   });
+
+  test("fuzzy q + half-open time range map to q/created_from/created_to", async () => {
+    stubFetch(emptyPage());
+    await listAuditLogs({
+      limit: 20,
+      action: "USER_SUSPENDED",
+      actorUserId: "u1",
+      targetType: "user",
+      q: "  停用  ",
+      createdFrom: "2026-09-01T00:00:00.000Z",
+      createdTo: "2026-09-02T00:00:00.000Z",
+    });
+    const params = new URLSearchParams({
+      limit: "20",
+      action: "USER_SUSPENDED",
+      actor_user_id: "u1",
+      target_type: "user",
+      q: "停用",
+      created_from: "2026-09-01T00:00:00.000Z",
+      created_to: "2026-09-02T00:00:00.000Z",
+    });
+    assert.equal(
+      recorded?.url,
+      `/api/v1/admin/audit-logs?${params.toString()}`,
+    );
+  });
 });
 
 describe("system settings (typed keys)", () => {
@@ -332,6 +368,16 @@ describe("system settings (typed keys)", () => {
 });
 
 describe("notification failures + templates (spec §25.4/§25.5)", () => {
+  test("template listing paginates over GET /admin/notification-templates", async () => {
+    stubFetch(emptyPage());
+    await listNotificationTemplates({ limit: 50, offset: 50 });
+    assert.equal(
+      recorded?.url,
+      "/api/v1/admin/notification-templates?limit=50&offset=50",
+    );
+    assert.equal(recorded?.method, "GET");
+  });
+
   test("failures paginate over GET /admin/notification-failures", async () => {
     stubFetch(emptyPage());
     await listNotificationFailures({ limit: 10 });

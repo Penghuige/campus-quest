@@ -52,14 +52,14 @@ export default function StudentHomePage() {
           <div className="quick-links">
             <span className="quick-links-label">本页快捷入口：</span>
             <Link className="quick-link" href="/tasks">
-              <span className="quick-dot quick-dot--ochre" aria-hidden="true" /> 启动第一个项目
+              <span className="quick-dot quick-dot--ochre" aria-hidden="true" /> 浏览项目
             </Link>
-            <a className="quick-link" href="#home-hero">
-              <span className="quick-dot quick-dot--cyan" aria-hidden="true" /> 进行中 · 最早截止
-            </a>
-            <a className="quick-link" href="#home-board">
-              <span className="quick-dot quick-dot--green" aria-hidden="true" /> 老师退回修改
-            </a>
+            <Link className="quick-link" href="/claims">
+              <span className="quick-dot quick-dot--cyan" aria-hidden="true" /> 我的任务
+            </Link>
+            <Link className="quick-link" href="/claims#claims-history">
+              <span className="quick-dot quick-dot--green" aria-hidden="true" /> 历史任务
+            </Link>
           </div>
         </div>
         <div className="collage-photo-frame" aria-hidden="true">

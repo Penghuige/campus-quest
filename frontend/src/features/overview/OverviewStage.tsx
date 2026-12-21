@@ -265,10 +265,16 @@ export function OverviewStage() {
             </span>
             <span className="ov-brand-text">
               <span className="ov-brand-name">智汇华师</span>
-              <span className="ov-brand-sub">SCNU · 校徽认证</span>
+              <span className="ov-brand-sub">SCNU · 功能预览</span>
             </span>
           </a>
           <div className="ov-topbar-actions">
+            <a className="ov-top-login" href="/login" onClick={onEntry}>
+              登录
+            </a>
+            <a className="ov-top-signup" href="/register">
+              注册学生账号
+            </a>
             <button
               ref={menuButtonRef}
               type="button"
@@ -297,10 +303,11 @@ export function OverviewStage() {
           className="ov-mega-close"
           onClick={closeMenu}
         >
-          <span>Close Menu</span>
+          <span>关闭菜单</span>
           <span aria-hidden="true">×</span>
         </button>
         <div className="ov-mega-inner">
+          <p className="ov-mega-note">功能预览：以下入口为界面示意，点击后前往登录</p>
           <MegaTile
             variant={1}
             tone="paper"
@@ -377,14 +384,20 @@ export function OverviewStage() {
       </div>
 
       <main inert={menuOpen} aria-hidden={menuOpen}>
-        <section className="ov-hero" aria-label="我的主页">
+        <div className="ov-preview-banner" role="note" aria-label="功能预览说明">
+          <div className="ov-container ov-preview-banner-inner">
+            <span className="ov-preview-badge">功能预览</span>
+            <p>以下为界面示意，数据为演示内容；内容入口点击后将前往登录，新用户可直接注册学生账号。</p>
+          </div>
+        </div>
+        <section className="ov-hero" aria-label="我的主页界面预览">
           <span className="ov-halftone" aria-hidden="true" />
           <div className="ov-container ov-hero-grid">
             <div className="ov-hero-copy">
               <p className="ov-breadcrumb">
                 <span className="ov-crumb-current">首页</span>
                 <span aria-hidden="true">|</span>
-                <span>我的主页</span>
+                <span>我的主页（预览）</span>
               </p>
               <h1 className="ov-title">
                 我的主页 <span className="ov-dot">•</span>{" "}
@@ -394,8 +407,17 @@ export function OverviewStage() {
                 <span className="ov-serif">积分进度与</span>
                 <em className="ov-italic">排名</em>
               </h1>
+              <div className="ov-hero-ctas">
+                <a className="ov-cta ov-cta--login" href="/login" onClick={onEntry}>
+                  登录平台
+                  <ArrowIcon />
+                </a>
+                <a className="ov-hero-signup" href="/register">
+                  注册学生账号
+                </a>
+              </div>
               <div className="ov-quick">
-                <span className="ov-quick-label">本页快捷入口：</span>
+                <span className="ov-quick-label">快捷入口（界面示意，点击前往登录）：</span>
                 <a className="ov-quick-link" href="/login" onClick={onEntry}>
                   <span className="ov-quick-dot" data-tone="ochre" aria-hidden="true" />
                   领取第一个项目

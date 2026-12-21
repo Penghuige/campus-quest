@@ -30,6 +30,7 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -373,6 +374,19 @@ async def _complete(
     world.earn(claim.user_id, points)
 
 
+def deadline_notification_copy(
+    task_title: str, deadline_at: datetime, timezone_name: str
+) -> tuple[str, str]:
+    """Human-readable deadline-reminder copy derived from the seeded
+    claim's ACTUAL deadline (never a hardcoded lead-time claim that could
+    contradict the seeded row)."""
+    local_deadline = deadline_at.astimezone(ZoneInfo(timezone_name))
+    return (
+        "任务即将截止",
+        f"「{task_title}」将于{local_deadline:%m月%d日 %H:%M}截止，请尽快完成提交。",
+    )
+
+
 async def _notify(
     session,
     student: User,
@@ -396,18 +410,22 @@ async def _notify(
     )
     session.add(notification)
     await session.flush()
-    session.add(
-        NotificationDelivery(
-            notification_id=notification.id,
-            user_id=student.id,
-            event_key=notification.event_key,
-            channel="SMS",
-            status="SENT",
-            scheduled_at=created_at,
-            sent_at=created_at,
-            created_at=created_at,
+    # Both channels are terminal SENT. The IN_APP delivery is what makes
+    # the row list under InboxService's visibility gate; the SMS row
+    # mirrors the historical multi-channel demo seed.
+    for channel in ("IN_APP", "SMS"):
+        session.add(
+            NotificationDelivery(
+                notification_id=notification.id,
+                user_id=student.id,
+                event_key=notification.event_key,
+                channel=channel,
+                status="SENT",
+                scheduled_at=created_at,
+                sent_at=created_at,
+                created_at=created_at,
+            )
         )
-    )
 
 
 async def main() -> None:
@@ -596,14 +614,16 @@ async def main() -> None:
         )
         await _complete(session, world, teacher.id, c, s, hours_ago=16)
 
-        # Pending teacher review: 20250004 on the observation task.
-        c = await _claim(
-            session, t_observe, 2, students["20250004"], claimed_hours_ago=8
+        # Pending teacher review: 20250004 on the observation task. The
+        # claim is timed so its snapshotted deadline is ~2h away (the
+        # deadline-4h reminder seeded below stays consistent with it).
+        c4 = await _claim(
+            session, t_observe, 2, students["20250004"], claimed_hours_ago=118
         )
         await _submit(
             session,
             settings,
-            c,
+            c4,
             hours_ago=4,
             validation_status="VALIDATED",
             review_status="PENDING_REVIEW",
@@ -800,13 +820,18 @@ async def main() -> None:
             hours_ago=18,
             read=False,
         )
+        deadline_title, deadline_body = deadline_notification_copy(
+            "图书馆自习区学习行为观察记录",
+            c4.deadline_at,
+            settings.business_timezone,
+        )
         await _notify(
             session,
             s4,
             NotificationEventType.ASSIGNMENT_DEADLINE_4H.value,
-            "任务即将截止",
-            "「图书馆自习区学习行为观察记录」距截止不足 4 小时，请尽快完成提交。",
-            hours_ago=2,
+            deadline_title,
+            deadline_body,
+            hours_ago=1,
             read=False,
         )
         await _notify(
@@ -822,8 +847,8 @@ async def main() -> None:
             session,
             s2,
             NotificationEventType.ACCOUNT_SECURITY.value,
-            "兑换申请已提交",
-            "「食堂奶茶券」兑换申请已提交，等待审核。30 积分已被冻结。",
+            "积分账户提醒",
+            "「食堂奶茶券」兑换申请已提交，等待审核，30 积分已冻结。",
             hours_ago=3,
             read=False,
         )

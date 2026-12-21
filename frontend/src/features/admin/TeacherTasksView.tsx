@@ -3,7 +3,8 @@
  * Teacher task workbench list (spec §41; patterns §8/§9; design §8
  * Teacher, §9 Tables): own + collaborated tasks, EVERY status including
  * DRAFT, one offset page at a time with load-more (server-backed
- * pagination; nothing filtered or counted client-side).
+ * pagination). A lightweight client-side search/status filter narrows
+ * the loaded rows (the list endpoint carries no query parameters).
  *
  * Rows carry the lifecycle verbs (the pure `lifecycleActions` model —
  * confirm-on-destructive/publish) and the create dialog is the only
@@ -12,13 +13,14 @@
  * guess; a created DRAFT is prepended from the create echo.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   EmptyState,
   SectionError,
   SectionSkeleton,
 } from "@/components/ui/sectionStates";
+import { formatDurationShort } from "@/lib/duration";
 import { hasMorePages, mergeOffsetPage } from "@/lib/offsetPages";
 import { formatDeadlineDateTime, parseServerInstant } from "@/lib/time";
 import { rarityView } from "@/lib/tasks/display";
@@ -36,6 +38,23 @@ import { Button } from "@/components/ui/button";
 
 const PAGE_SIZE = 20;
 
+const STATUS_FILTER_OPTIONS = [
+  { value: "all", label: "全部状态" },
+  { value: "DRAFT", label: "草稿" },
+  { value: "PUBLISHED", label: "已发布" },
+  { value: "PAUSED", label: "已暂停" },
+  { value: "CLOSED", label: "已关闭" },
+  { value: "ARCHIVED", label: "已归档" },
+] as const;
+
+function relativeDurationText(minutes: number | null): string {
+  if (minutes === null) {
+    return "领取后限时";
+  }
+  const text = formatDurationShort(minutes);
+  return text === "—" ? "领取后限时" : `领取后 ${text}`;
+}
+
 export function TeacherTasksView() {
   const [items, setItems] = useState<TeacherTaskListItemDto[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -45,6 +64,8 @@ export function TeacherTasksView() {
   const [moreError, setMoreError] = useState<unknown>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [reloadSeed, setReloadSeed] = useState(0);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
 
   useEffect(() => {
     // The effect only STARTS the fetch; setStates land in async callbacks.
@@ -111,6 +132,26 @@ export function TeacherTasksView() {
     setCreateOpen(false);
   }, []);
 
+  const filteredItems = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return items.filter((item) => {
+      if (statusFilter !== "all" && item.status !== statusFilter) {
+        return false;
+      }
+      if (normalized.length === 0) {
+        return true;
+      }
+      return item.title.toLowerCase().includes(normalized);
+    });
+  }, [items, query, statusFilter]);
+
+  const filtering = query.trim().length > 0 || statusFilter !== "all";
+
+  function clearFilters() {
+    setQuery("");
+    setStatusFilter("all");
+  }
+
   return (
     <>
       <div className="section-head">
@@ -143,35 +184,99 @@ export function TeacherTasksView() {
         </EmptyState>
       ) : (
         <>
-          <div className="table-scroll">
-            <table className="staff-table" aria-label="我的任务（含协作）">
-              <thead>
-                <tr>
-                  <th scope="col">标题</th>
-                  <th scope="col">状态</th>
-                  <th scope="col">稀有度</th>
-                  <th scope="col">基础积分</th>
-                  <th scope="col">截止</th>
-                  <th scope="col">创建时间</th>
-                  <th scope="col">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <TaskRow
-                    key={item.id}
-                    item={item}
-                    onTransitioned={onTransitioned}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <form
+            className="panel"
+            onSubmit={(event) => event.preventDefault()}
+            aria-label="任务筛选"
+          >
+            <div className="form-grid">
+              <div className="field">
+                <label className="field-label" htmlFor="teacher-task-search">
+                  搜索任务
+                </label>
+                <input
+                  id="teacher-task-search"
+                  className="input"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="输入任务标题关键词"
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="teacher-task-status">
+                  状态筛选
+                </label>
+                <select
+                  id="teacher-task-status"
+                  className="input"
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                >
+                  {STATUS_FILTER_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="row-actions">
+              <span className="field-hint" role="status">
+                已加载 {items.length} 个任务，当前显示 {filteredItems.length} 个
+              </span>
+              {filtering ? (
+                <Button variant="ghost" onClick={clearFilters}>
+                  清空筛选
+                </Button>
+              ) : null}
+            </div>
+          </form>
+
+          {filteredItems.length === 0 ? (
+            <EmptyState
+              title="没有匹配的任务"
+              hint="调整搜索关键词或状态筛选后重试"
+            >
+              <Button variant="secondary" onClick={clearFilters}>
+                清空筛选
+              </Button>
+            </EmptyState>
+          ) : (
+            <>
+              <p className="table-scroll-hint">左右滑动查看完整表格</p>
+              <div className="table-scroll">
+                <table className="staff-table" aria-label="我的任务（含协作）">
+                  <thead>
+                    <tr>
+                      <th scope="col">标题</th>
+                      <th scope="col">状态</th>
+                      <th scope="col">稀有度</th>
+                      <th scope="col">基础积分</th>
+                      <th scope="col">截止</th>
+                      <th scope="col">创建时间</th>
+                      <th scope="col">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredItems.map((item) => (
+                      <TaskRow
+                        key={item.id}
+                        item={item}
+                        onTransitioned={onTransitioned}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
 
           <div className="list-footer">
             {total !== null ? (
               <p className="list-count">
-                已显示 {items.length} / {total} 个任务
+                已加载 {items.length} / {total} 个任务
+                {filtering ? `（筛选后显示 ${filteredItems.length} 个）` : ""}
               </p>
             ) : null}
             {hasMorePages(items.length, total ?? 0) ? (
@@ -211,13 +316,11 @@ function TaskRow({
   const status = taskStatusView(item.status);
   const rarity = rarityView(item.rarity);
   const createdMs = parseServerInstant(item.created_at);
-  // A management list needs the absolute deadline, not a countdown
-  // (patterns §14); urgency hints live on the student surface.
+  // A management list needs the absolute deadline or a human duration,
+  // not raw minutes (patterns §14); urgency hints live on the student surface.
   const deadlineText =
     item.deadline_mode === "RELATIVE"
-      ? item.duration_minutes !== null
-        ? `领取后 ${item.duration_minutes} 分钟`
-        : "领取后限时"
+      ? relativeDurationText(item.duration_minutes)
       : item.fixed_deadline_at !== null
         ? formatDeadlineDateTime(parseServerInstant(item.fixed_deadline_at))
         : "截止时间待定";

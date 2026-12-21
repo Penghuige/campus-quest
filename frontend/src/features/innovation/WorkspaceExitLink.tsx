@@ -9,12 +9,12 @@ import Link from "next/link";
 import { useSession } from "@/lib/session";
 import { landingPathForRole } from "@/lib/workspace";
 
-export function WorkspaceExitLink() {
+export function WorkspaceExitLink({ className }: { className?: string }) {
   const { state } = useSession();
   if (state.status !== "authenticated") return null;
   return (
     <Link
-      className="back-link workspace-exit-link"
+      className={className ?? "back-link workspace-exit-link"}
       href={landingPathForRole(state.me.role)}
     >
       返回工作台

@@ -97,11 +97,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     flex: none;
-    min-width: 6.5rem;
+    min-width: 5.25rem;
     min-height: 2.75rem;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) 0.5rem;
     border: 1px solid var(--rail-border);
     border-bottom: 0;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
@@ -492,29 +492,6 @@
   flex-wrap: wrap;
 }
 
-/* The hidden input's absolute box anchors to its own label-button. */
-.avatar-actions .btn {
-  position: relative;
-}
-
-/* The native file input rides inside the label-button, off the canvas
-   but still the real focusable control (design-system §12:
-   keyboard-accessible file selection is the requirement, drag-and-drop
-   the enhancement) — the LABEL carries the visible focus ring. */
-.avatar-file-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.avatar-actions label:has(.avatar-file-input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 .side-nav {
   display: grid;
   gap: 2px;
@@ -829,3 +806,55 @@
   color: var(--muted-foreground);
 }
 
+
+/* --- UX sweep: narrow staff/admin/teacher topbar ---------------------------
+ * Narrow-band staff shells previously let the topbar actions wrap into a
+ * vertical stack and the brand lockup crowd them. Keep one compact row:
+ * brand wordmark only, identity cluster hidden, action buttons compact and
+ * non-wrapping; the menu sheet still carries the full staff navigation. */
+.app-topbar-actions:has(.staff-role-tag) {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.app-topbar-actions:has(.staff-role-tag) .switch-anchor {
+  flex: none;
+}
+
+.app-topbar-actions:has(.staff-role-tag) .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .app-topbar-inner {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .app-shell .app-topbar .app-brand {
+    flex: none;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .app-shell .app-topbar .app-brand .brand-crest,
+  .app-shell .app-topbar .app-brand .brand-sub {
+    display: none;
+  }
+
+  .app-topbar-actions:has(.staff-role-tag) .app-user {
+    display: none;
+  }
+
+  .app-topbar-actions:has(.staff-role-tag) .btn,
+  .app-topbar-actions:has(.staff-role-tag) .app-menubtn {
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+    min-height: 2.25rem;
+    white-space: nowrap;
+  }
+}

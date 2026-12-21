@@ -115,8 +115,9 @@ The script refuses to run without the confirmation (or `--yes`), resolves
 the exact container/volume set the compose file would remove, and requires
 every name to be campusquest-prefixed before issuing `down -v`. It then
 brings the stack up, migrates the dev database, seeds demo accounts
-(`backend/scripts/seed_demo_accounts.py`), starts API/worker/frontend with
-readiness polls, and tears down everything it started (trap).
+(`backend/scripts/seed_demo_accounts.py`), starts API/worker/beat/frontend
+with readiness polls (beat is verified alive so the periodic scans run),
+and tears down everything it started (trap).
 
 Migration-only verification is non-destructive and uses its own database
 (`campusquest_migrate_test`, dropped on exit):

@@ -77,7 +77,7 @@ test.describe("sidebar collapse + resize (defect #3)", () => {
     // …but the links keep their accessible names (clip-path, not
     // display:none) — the icon rail is not an unnamed icon cluster.
     await expect(rail.getByRole("link", { name: "用户与账户", exact: true })).toBeAttached();
-    await expect(rail.getByRole("link", { name: "注册审批", exact: true })).toBeAttached();
+    await expect(rail.getByRole("link", { name: "奖励目录", exact: true })).toBeAttached();
 
     // Toggle back: the rail returns to its expanded geometry.
     await page.locator(TOGGLE).click();

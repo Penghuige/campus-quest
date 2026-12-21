@@ -182,7 +182,7 @@ test.describe("admin workspace operations (brief: users / redemptions / settings
     const termCard = page.locator(".panel", { hasText: "当前学期" }).first();
     const termInput = termCard.getByLabel("新学期值");
     await termInput.fill("e2e-term-2026-2");
-    await termCard.getByRole("button", { name: "保存修改" }).click();
+    await termCard.getByRole("button", { name: "保存学期设置" }).click();
 
     const confirm = page.getByRole("dialog", { name: "修改当前学期" });
     await expect(confirm).toBeVisible();

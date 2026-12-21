@@ -14,10 +14,10 @@
  * Boundary rule (patterns §3/§7): a successful redemption NEVER mutates
  * local wallet/shelf figures — `onRedeemed` refetches both endpoints
  * and the display reflects the server's answer (frozen spendability
- * included). The "最近兑换" panel is session-local state because the
- * student surface has no my-redemptions LIST endpoint in this snapshot
- * (documented gap); its status row renders the server response's own
- * status verbatim through the lifecycle labels.
+ * included). The "最近兑换" panel is the immediate session receipt;
+ * the full server-owned history at the page foot reads GET /me/redemptions
+ * and renders lifecycle labels (no raw enum names) — keeping the reward
+ * shelf above the fold on mobile.
  */
 import { useState } from "react";
 
@@ -31,8 +31,10 @@ import {
 } from "@/components/ui/sectionStates";
 import { useSection } from "@/lib/useSection";
 import {
+  listMyRedemptions,
   listRewards,
   myWallet,
+  type MyRedemptionDto,
   type RedemptionDto,
   type RewardItemDto,
   type WalletDto,
@@ -57,6 +59,10 @@ import { Button } from "@/components/ui/button";
 export function RewardsView() {
   const wallet = useSection(() => myWallet(), "GET /api/v1/points/me");
   const shelf = useSection(() => listRewards(), "GET /api/v1/rewards");
+  const history = useSection(
+    () => listMyRedemptions({ limit: 50 }),
+    "GET /api/v1/me/redemptions?limit=50",
+  );
   const [dialogReward, setDialogReward] = useState<RewardItemDto | null>(null);
   const [latest, setLatest] = useState<LatestRedemption | null>(null);
 
@@ -81,6 +87,13 @@ export function RewardsView() {
         spendablePoints={spendablePoints}
         onRedeem={setDialogReward}
       />
+      <RedemptionHistorySection
+        status={history.state.status}
+        items={history.state.status === "ready" ? history.state.data.items : null}
+        error={history.state.status === "error" ? history.state.error : null}
+        retry={history.retry}
+        excludeId={latest?.redemption.id ?? null}
+      />
       {dialogReward !== null ? (
         <RedeemDialog
           key={dialogReward.id}
@@ -94,6 +107,7 @@ export function RewardsView() {
             // wallet shows the new freeze, the shelf the new stock.
             wallet.retry();
             shelf.retry();
+            history.retry();
           }}
         />
       ) : null}
@@ -213,9 +227,62 @@ function LatestRedemptionPanel({ latest }: { latest: LatestRedemption }) {
           )}
         </p>
         <p className="field-hint">
-          审核通过前积分保持冻结；如未通过将全额退回。历史兑换记录页面将在后续版本提供。
+          审核通过前积分保持冻结；如未通过将全额退回。
         </p>
       </div>
+    </section>
+  );
+}
+
+// --- redemption history --------------------------------------------------------------
+function RedemptionHistorySection({
+  status,
+  items,
+  error,
+  retry,
+  excludeId,
+}: {
+  status: "loading" | "ready" | "error";
+  items: MyRedemptionDto[] | null;
+  error: unknown;
+  retry: () => void;
+  excludeId: string | null;
+}) {
+  const visible = (items ?? []).filter((item) => item.id !== excludeId);
+  // When the only record is the session-local "最近兑换" receipt, the
+  // duplicate list adds nothing; hide it until there is more history.
+  if (status === "ready" && visible.length === 0 && excludeId !== null) {
+    return null;
+  }
+  return (
+    <section className="section" aria-label="兑换记录">
+      <SectionHeading title="兑换记录" />
+      {status === "loading" ? <SectionSkeleton lines={3} /> : null}
+      {status === "error" ? <SectionError error={error} onRetry={retry} /> : null}
+      {status === "ready" && items !== null ? (
+        items.length === 0 ? (
+          <EmptyState
+            title="还没有兑换记录"
+            hint="攒够积分后，在下方奖励货架兑换喜欢的奖励"
+          />
+        ) : (
+          <ul className="redemption-history-list">
+            {visible.map((item) => {
+              const view = redemptionStatusView(item.status);
+              return (
+                <li key={item.id} className="redemption-history-row">
+                  <span className="redemption-history-name">{item.item_name}</span>
+                  <span className={`badge badge-${view.tone}`}>{view.label}</span>
+                  <span className="redemption-history-meta">
+                    {item.points} 积分 ·{" "}
+                    {formatDeadlineDateTime(parseServerInstant(item.created_at))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : null}
     </section>
   );
 }
@@ -327,7 +394,7 @@ export function RewardCard({
             onClick={() => onRedeem(item)}
             disabled={cta.kind === "insufficient"}
           >
-            兑换
+            {cta.kind === "insufficient" ? "积分不足" : "兑换"}
           </Button>
           {cta.kind === "insufficient" ? (
             <p className="reward-cta-note">还差 {cta.missingPoints} 积分</p>

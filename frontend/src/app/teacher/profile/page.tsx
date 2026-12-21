@@ -14,5 +14,13 @@ export const metadata: Metadata = {
  * controls). 注册日期 rides MePublic.created_at (since PR #46).
  */
 export default function TeacherProfilePage() {
-  return <StaffProfileView />;
+  return (
+    <>
+      <div className="page-head">
+        <h1 className="page-title">个人信息</h1>
+        <p className="page-subtitle">当前登录员工账号的账号资料、手机绑定与设备管理</p>
+      </div>
+      <StaffProfileView />
+    </>
+  );
 }
