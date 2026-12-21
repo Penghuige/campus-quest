@@ -16,7 +16,7 @@ import {
 import {
   downloadSubmissionTemplate,
   templateFilenameFromDisposition,
-} from "../features/submissions/templateDownload";
+} from "../lib/api/templateDownload";
 
 type Recorded = {
   url: string;

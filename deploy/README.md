@@ -140,3 +140,19 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<host>/<prefix>/healthz    # 20
 
 Then check `logs-campusquest` for `Scheduler: Sending due task` lines — the
 beat schedule fires every minute.
+
+## Reverse-proxy requirements
+
+- Set `FORWARDED_ALLOW_IPS` on the `api` container to the platform gateway's
+  exact source IP/CIDR when it connects from a non-loopback address
+  (`/scnu-start` defaults to `127.0.0.1`). Without it, `X-Forwarded-For` is
+  ignored and every user collapses onto the gateway IP (breaking IP rate
+  limits, `management_network_cidrs`, and audit IP logs).
+- Ensure the gateway emits baseline security response headers on every
+  proxied response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`
+  (or equivalent `frame-ancestors`), `Referrer-Policy`,
+  `Strict-Transport-Security`, and `Content-Security-Policy`.
+- `GET /health/workers` is an Admin-only diagnostic endpoint (protected by
+  `require_admin_actor` + `require_management_network_from_store`); platform
+  probes keep using `GET /health/ready` (api), `GET /` + `/welcome` (web), and
+  `/scnu-check` + `/scnu-health` (worker).

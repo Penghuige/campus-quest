@@ -264,10 +264,15 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "core is a bottom layer (never imports modules)"
+name = "core is a bottom layer (never imports modules or workers)"
 type = "forbidden"
 source_modules = ["app.core"]
-forbidden_modules = ["app.modules", "app.modules.*"]
+forbidden_modules = [
+    "app.modules",
+    "app.modules.*",
+    "app.workers",
+    "app.workers.*",
+]
 
 [[tool.importlinter.contracts]]
 # Exact router modules; test_import_linter_config.py pins that every

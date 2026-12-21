@@ -162,6 +162,16 @@ RATE_LIMIT_RULES: dict[str, RateLimitRule] = {
             limit=IP_HOURLY_LIMIT,
             window_seconds=HOURLY_WINDOW_SECONDS,
         ),
+        RateLimitRule(
+            bucket="auth:challenge-verify",
+            limit=OTP_VERIFY_CHALLENGE_HOURLY_LIMIT,
+            window_seconds=HOURLY_WINDOW_SECONDS,
+        ),
+        RateLimitRule(
+            bucket="auth:challenge-verify-ip",
+            limit=IP_HOURLY_LIMIT,
+            window_seconds=HOURLY_WINDOW_SECONDS,
+        ),
         RateLimitRule(bucket="auth:register", limit=5, window_seconds=3600),
         RateLimitRule(bucket="auth:otp-send", limit=5, window_seconds=3600),
         RateLimitRule(
@@ -180,6 +190,27 @@ RATE_LIMIT_RULES: dict[str, RateLimitRule] = {
             window_seconds=HOURLY_WINDOW_SECONDS,
         ),
         RateLimitRule(bucket="auth:password-reset", limit=5, window_seconds=3600),
+        RateLimitRule(
+            bucket="auth:password-reset-ip",
+            limit=IP_HOURLY_LIMIT,
+            window_seconds=HOURLY_WINDOW_SECONDS,
+        ),
+        RateLimitRule(bucket="auth:password-reset-token", limit=10, window_seconds=300),
+        RateLimitRule(
+            bucket="auth:password-reset-token-ip",
+            limit=IP_HOURLY_LIMIT,
+            window_seconds=HOURLY_WINDOW_SECONDS,
+        ),
+        RateLimitRule(
+            bucket="auth:password-reset-confirm",
+            limit=OTP_VERIFY_CHALLENGE_HOURLY_LIMIT,
+            window_seconds=HOURLY_WINDOW_SECONDS,
+        ),
+        RateLimitRule(
+            bucket="auth:password-reset-confirm-ip",
+            limit=IP_HOURLY_LIMIT,
+            window_seconds=HOURLY_WINDOW_SECONDS,
+        ),
         RateLimitRule(bucket="me:email-verify", limit=5, window_seconds=3600),
         RateLimitRule(bucket="me:phone-change", limit=5, window_seconds=3600),
         # The staff mobile-code channel (V1.1 login iteration item 1):
@@ -311,6 +342,8 @@ LOGIN_FAMILY_BUCKETS: tuple[str, ...] = (
     "auth:staff-email-code-ip",
     "auth:challenge",
     "auth:challenge-ip",
+    "auth:challenge-verify",
+    "auth:challenge-verify-ip",
     "auth:challenge-totp",
     "auth:challenge-totp-ip",
 )

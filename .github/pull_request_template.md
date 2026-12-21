@@ -19,6 +19,12 @@ Walk this list before requesting review; every "yes" ships in this PR.
 - [ ] Coverage moved → ratchet floors updated via the documented `--update`/`coverage:update` path, with the reason stated in this PR; floors only move up — a deliberate DECREASE also needs the `[floor-adjust]` marker in the PR body (the direction gate blocks silent lowering)
 - [ ] API surface changed (router/endpoint docstring edits count) → regenerated OpenAPI snapshot (`dump_openapi.py`) + generated client types (`npm run api:types:snapshot`)
 
+## Security & deploy delta (fill only if touched)
+
+- [ ] **Auth / cookies / MFA downgrade**: remaining single-factor credentials, logout clearing behavior, CSRF posture, and explicit `path=` on every `set_cookie` are documented and tested
+- [ ] **Public routes / proxy / network allowlists**: rate limit bucket, auth guard (or explicit exemption), trusted `FORWARDED_ALLOW_IPS`, and gateway security headers are verified
+- [ ] **Docker / start scripts / dependencies**: `sh -n` on `scnu/*`, prod-only `node_modules`, and graceful `SIGTERM` (`wait`) are checked
+
 ## Verification
 
 <!-- Exact gate commands run on this head and their results. -->

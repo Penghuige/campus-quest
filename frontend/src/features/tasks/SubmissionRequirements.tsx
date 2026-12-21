@@ -12,7 +12,7 @@ import {
   formatFileSize,
   type FileTypeKey,
 } from "@/lib/api/submissions";
-import { downloadSubmissionTemplate } from "@/features/submissions/templateDownload";
+import { downloadSubmissionTemplate } from "@/lib/api/templateDownload";
 
 export interface ColumnRequirement {
   name: string;

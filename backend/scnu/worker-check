@@ -24,8 +24,11 @@ async def main() -> None:
         raise RuntimeError("no celery tasks registered")
     engine = create_async_engine(settings.database_url)
     try:
-        async with engine.connect() as connection:
-            await connection.execute(text("SELECT 1"))
+        async def _check_pg() -> None:
+            async with engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+
+        await asyncio.wait_for(_check_pg(), timeout=5.0)
     finally:
         await engine.dispose()
     client = aioredis.from_url(

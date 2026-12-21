@@ -63,6 +63,8 @@ from app.modules.identity.routing_common import (
     _enforce_rate_limit,
     _resolve_refresh_token,
     _token_pair_response,
+    auth_cookie_path,
+    clear_device_cookies,
     clear_session_cookies,
     require_csrf_when_cookie_bearer,
 )
@@ -276,6 +278,7 @@ def _unified_outcome_response(
             secure=True,
             httponly=True,
             samesite="lax",
+            path=auth_cookie_path(settings),
         )
     return UnifiedAuthOutcome(
         status=outcome.status,
@@ -317,6 +320,7 @@ async def unified_challenge_verify(
     response: Response,
     unified: Annotated[UnifiedLoginService, Depends(get_unified_login_service)],
     settings: AppSettings,
+    limiter: LimiterDep,
     db: DbSession,
 ) -> UnifiedAuthOutcome:
     """The code leg (or, with BOTH fields empty, the remembered-cookie
@@ -328,6 +332,11 @@ async def unified_challenge_verify(
     empty-body leg ``target`` names the slot handle from the probe's
     ``remembered[]`` entry — the popover pick; omitted takes the most
     recent slot."""
+    client_ip = _client_ip(request)
+    rate_key = (body.identifier or body.target or client_ip).strip().lower()
+    await _enforce_rate_limit(
+        limiter, "auth:challenge-verify", rate_key, client_ip=client_ip
+    )
     outcome = await unified.verify(
         db,
         identifier=body.identifier,
@@ -472,6 +481,11 @@ async def logout(
     )
     await sessions.revoke_session(db, refresh_token)
     clear_session_cookies(response, settings)
+    clear_device_cookies(
+        response,
+        settings,
+        [DEVICE_COOKIE_PREFIX + slot for slot in slots_from(request.cookies)],
+    )
 
 
 @router.post("/auth/password/forgot", response_model=ChallengeResponse)
@@ -489,7 +503,10 @@ async def request_password_reset(
     oracle; see ProfileService.request_password_reset).
     """
     await _enforce_rate_limit(
-        limiter, "auth:password-reset", body.username.strip().lower()
+        limiter,
+        "auth:password-reset",
+        body.username.strip().lower(),
+        client_ip=_client_ip(request),
     )
     challenge = await profile.request_password_reset(
         db, body.username, client_ip=_client_ip(request)
@@ -502,7 +519,9 @@ async def request_password_reset(
 @router.post("/auth/password/reset-token", status_code=204)
 async def spend_admin_reset_token(
     body: PasswordResetTokenSpendRequest,
+    request: Request,
     sessions: SessionsDep,
+    limiter: LimiterDep,
     clock: Annotated[Clock, Depends(get_business_clock)],
     redis: Annotated[aioredis.Redis, Depends(get_identity_redis_placeholder)],
     db: DbSession,
@@ -514,6 +533,10 @@ async def spend_admin_reset_token(
     invalid)."""
     from app.modules.identity import admin_power_service
 
+    client_ip = _client_ip(request)
+    await _enforce_rate_limit(
+        limiter, "auth:password-reset-token", client_ip, client_ip=client_ip
+    )
     await admin_power_service.consume_password_reset(
         db,
         redis=redis,
@@ -527,9 +550,17 @@ async def spend_admin_reset_token(
 @router.post("/auth/password/reset", status_code=204)
 async def confirm_password_reset(
     body: PasswordResetRequest,
+    request: Request,
     profile: Annotated[ProfileService, Depends(get_profile_service)],
+    limiter: LimiterDep,
     db: DbSession,
 ) -> None:
+    await _enforce_rate_limit(
+        limiter,
+        "auth:password-reset-confirm",
+        str(body.challenge_id),
+        client_ip=_client_ip(request),
+    )
     await profile.confirm_password_reset(
         db, body.challenge_id, body.code, body.new_password
     )

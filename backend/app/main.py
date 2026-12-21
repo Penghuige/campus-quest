@@ -7,11 +7,13 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
 from app.core import rbac
+from app.core.clock import SystemClock
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.observability import RequestIDMiddleware
 from app.core.readiness import ReadinessRegistry, get_readiness_registry
 from app.core.worker_health import (
+    WORKER_HEALTH_CACHE_TTL_SECONDS,
     WorkerHealthService,
     get_worker_health_service,
 )
@@ -34,7 +36,8 @@ from app.modules.identity import (
 from app.modules.identity import (
     users_router as identity_users_router,
 )
-from app.modules.identity.dependencies import get_actor
+from app.modules.identity.admin_router import require_management_network_from_store
+from app.modules.identity.dependencies import get_actor, require_admin_actor
 from app.modules.innovation import aggregated as innovation_aggregated
 from app.modules.innovation.privacy import InnovationPrivacyMiddleware
 from app.modules.notifications import router as notifications_router
@@ -45,6 +48,7 @@ from app.modules.submissions import router as submissions_router
 from app.modules.system import router as system_router
 from app.modules.tasks import router as tasks_router
 from app.workers.celery_app import get_celery_app
+from app.workers.health_probe import ping_celery_workers
 
 
 @asynccontextmanager
@@ -179,7 +183,20 @@ def create_app() -> FastAPI:
             status_code=200 if report.status == "available" else 503,
         )
 
-    @app.get("/health/workers")
+    worker_health_service = WorkerHealthService(
+        clock=SystemClock(),
+        ping_workers=ping_celery_workers,
+        cache_ttl_seconds=WORKER_HEALTH_CACHE_TTL_SECONDS,
+    )
+    app.dependency_overrides[get_worker_health_service] = lambda: worker_health_service
+
+    @app.get(
+        "/health/workers",
+        dependencies=[
+            Depends(require_admin_actor),
+            Depends(require_management_network_from_store),
+        ],
+    )
     async def workers_health(
         service: Annotated[WorkerHealthService, Depends(get_worker_health_service)],
     ) -> JSONResponse:

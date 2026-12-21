@@ -41,7 +41,7 @@ import {
   type UploadFlowState,
 } from "./uploadFlow";
 import { ValidationReport } from "./ValidationReport";
-import { downloadSubmissionTemplate } from "./templateDownload";
+import { downloadSubmissionTemplate } from "@/lib/api/templateDownload";
 
 const BUSY_PHASES: ReadonlySet<UploadFlowState["phase"]> = new Set([
   "preparing",

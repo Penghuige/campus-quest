@@ -242,6 +242,22 @@ def clear_session_cookies(response: Response, settings: Settings) -> None:
     response.delete_cookie(SHELL_COOKIE_NAME, path=csrf_cookie_path(settings))
 
 
+def clear_device_cookies(
+    response: Response, settings: Settings, cookie_names: list[str]
+) -> None:
+    """Expire presented remembered-device cookies on logout.
+
+    Clears the canonical ``auth_cookie_path`` and the legacy default
+    ``<auth_cookie_path>/challenge`` path that older ``/auth/challenge/verify``
+    responses emitted before ``path=`` was explicit.
+    """
+    canonical_path = auth_cookie_path(settings)
+    legacy_challenge_path = f"{canonical_path}/challenge"
+    for name in cookie_names:
+        response.delete_cookie(name, path=canonical_path)
+        response.delete_cookie(name, path=legacy_challenge_path)
+
+
 def _token_pair_response(
     response: Response, tokens: SessionTokens, settings: Settings
 ) -> TokenPairResponse:
