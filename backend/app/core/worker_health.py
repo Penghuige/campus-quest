@@ -19,13 +19,14 @@ Two signals:
   when Redis cannot be read).
 
 The service is injectable (ping/beat callables + clock) so unit tests can
-exercise every state without a broker or Redis.
+exercise every state without a broker or Redis. The Celery control-ping
+implementation lives in ``app.workers.health_probe`` and is injected at
+the composition root so ``app.core`` never imports ``app.workers``.
 """
 
 from __future__ import annotations
 
 import asyncio
-import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -35,8 +36,6 @@ import redis.asyncio as aioredis
 
 from app.core.clock import Clock, SystemClock
 from app.core.config import get_settings
-
-logger = logging.getLogger(__name__)
 
 #: Redis key holding the latest beat heartbeat ISO-8601 instant.
 BEAT_HEARTBEAT_KEY = "campusquest:beat:heartbeat"
@@ -48,6 +47,8 @@ BEAT_HEARTBEAT_STALE_SECONDS = 120.0
 BEAT_HEARTBEAT_TTL_SECONDS = 3600
 #: Short probe budget shared with readiness' boundedness philosophy.
 WORKER_PING_TIMEOUT_SECONDS = 1.0
+#: Short result cache TTL at the composition root to avoid ping storms.
+WORKER_HEALTH_CACHE_TTL_SECONDS = 5.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,41 +103,6 @@ class WorkerHealthReport:
                 "stale_after_seconds": BEAT_HEARTBEAT_STALE_SECONDS,
             },
         }
-
-
-async def ping_celery_workers(
-    timeout: float = WORKER_PING_TIMEOUT_SECONDS,
-) -> WorkerPingResult:
-    """Ping all Celery workers through the shared app (bounded)."""
-    from app.workers.celery_app import get_celery_app
-
-    def _ping() -> list[dict[str, Any]]:
-        replies = get_celery_app().control.ping(timeout=timeout)
-        return replies or []
-
-    try:
-        replies = await asyncio.wait_for(
-            asyncio.to_thread(_ping), timeout=timeout + 1.0
-        )
-    except TimeoutError:
-        return WorkerPingResult(ok=False, error="timeout")
-    except Exception as exc:  # noqa: BLE001 - diagnostic must fail closed
-        logger.warning(
-            "worker_health.ping_failed",
-            extra={"error_type": type(exc).__name__},
-        )
-        return WorkerPingResult(ok=False, error="unavailable")
-
-    names: set[str] = set()
-    for reply in replies:
-        if not isinstance(reply, dict):
-            continue
-        for name, body in reply.items():
-            if isinstance(body, dict) and body.get("ok") == "pong":
-                names.add(str(name))
-    if not names:
-        return WorkerPingResult(ok=False, error="no_workers")
-    return WorkerPingResult(ok=True, workers=tuple(sorted(names)))
 
 
 async def read_beat_heartbeat(
@@ -199,6 +165,10 @@ PingWorkers = Callable[[float], Awaitable[WorkerPingResult]]
 ReadBeat = Callable[[datetime], Awaitable[BeatHeartbeatResult]]
 
 
+async def _unconfigured_ping(_timeout: float) -> WorkerPingResult:
+    return WorkerPingResult(ok=False, error="unconfigured")
+
+
 class WorkerHealthService:
     """Composes the worker ping and beat heartbeat into one report."""
 
@@ -209,32 +179,58 @@ class WorkerHealthService:
         ping_workers: PingWorkers | None = None,
         read_beat: ReadBeat | None = None,
         ping_timeout: float = WORKER_PING_TIMEOUT_SECONDS,
+        cache_ttl_seconds: float = 0.0,
     ) -> None:
         self._clock = clock
         self._ping_workers = (
-            ping_workers if ping_workers is not None else ping_celery_workers
+            ping_workers if ping_workers is not None else _unconfigured_ping
         )
         self._read_beat = read_beat if read_beat is not None else read_beat_heartbeat
         self._ping_timeout = ping_timeout
+        self._cache_ttl_seconds = cache_ttl_seconds
+        self._lock = asyncio.Lock()
+        self._cached_at: datetime | None = None
+        self._cached_report: WorkerHealthReport | None = None
 
     async def check(self) -> WorkerHealthReport:
-        try:
-            workers = await self._ping_workers(self._ping_timeout)
-        except Exception:  # noqa: BLE001 - diagnostic must fail closed
-            workers = WorkerPingResult(ok=False, error="unavailable")
-        try:
-            beat = await self._read_beat(self._clock.now())
-        except Exception:  # noqa: BLE001 - diagnostic must fail closed
-            beat = BeatHeartbeatResult(status="unavailable")
-        status = "ok" if (workers.ok and beat.status == "ok") else "degraded"
-        return WorkerHealthReport(
-            status=status,
-            workers=workers,
-            beat=beat,
-            timeout_seconds=self._ping_timeout,
-        )
+        now = self._clock.now()
+        if (
+            self._cache_ttl_seconds > 0
+            and self._cached_report is not None
+            and self._cached_at is not None
+            and (now - self._cached_at).total_seconds() < self._cache_ttl_seconds
+        ):
+            return self._cached_report
+        async with self._lock:
+            now = self._clock.now()
+            if (
+                self._cache_ttl_seconds > 0
+                and self._cached_report is not None
+                and self._cached_at is not None
+                and (now - self._cached_at).total_seconds() < self._cache_ttl_seconds
+            ):
+                return self._cached_report
+            try:
+                workers = await self._ping_workers(self._ping_timeout)
+            except Exception:  # noqa: BLE001 - diagnostic must fail closed
+                workers = WorkerPingResult(ok=False, error="unavailable")
+            try:
+                beat = await self._read_beat(now)
+            except Exception:  # noqa: BLE001 - diagnostic must fail closed
+                beat = BeatHeartbeatResult(status="unavailable")
+            status = "ok" if (workers.ok and beat.status == "ok") else "degraded"
+            report = WorkerHealthReport(
+                status=status,
+                workers=workers,
+                beat=beat,
+                timeout_seconds=self._ping_timeout,
+            )
+            if self._cache_ttl_seconds > 0:
+                self._cached_at = now
+                self._cached_report = report
+            return report
 
 
 def get_worker_health_service() -> WorkerHealthService:
-    """FastAPI dependency provider (overridable in tests)."""
+    """FastAPI dependency seam (wired at composition root ``app.main``)."""
     return WorkerHealthService(clock=SystemClock())

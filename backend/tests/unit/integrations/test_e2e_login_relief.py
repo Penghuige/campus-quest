@@ -31,6 +31,8 @@ def test_relief_raises_every_login_family_bucket() -> None:
         "auth:staff-login-ip",
         "auth:staff-email-code",
         "auth:staff-email-code-ip",
+        "auth:challenge-verify",
+        "auth:challenge-verify-ip",
     }
     before = {bucket: rate_limit.RATE_LIMIT_RULES[bucket] for bucket in login_buckets}
     assert before["auth:staff-login"].limit == 10

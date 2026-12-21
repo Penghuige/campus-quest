@@ -1,5 +1,6 @@
 # backend/tests/unit/test_health.py
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -11,6 +12,10 @@ from app.core.worker_health import (
     get_worker_health_service,
 )
 from app.main import create_app
+from app.modules.identity.admin_router import require_management_network_from_store
+from app.modules.identity.dependencies import require_admin_actor
+from app.modules.identity.enums import Role
+from app.modules.identity.events import Actor
 
 
 def test_live_endpoint_returns_ok() -> None:
@@ -46,11 +51,28 @@ class _StubHealthService(WorkerHealthService):
         return self._report
 
 
-def test_workers_health_returns_200_when_workers_and_beat_ok() -> None:
+def _admin_app(report: WorkerHealthReport):
     app = create_app()
-    app.dependency_overrides[get_worker_health_service] = lambda: _StubHealthService(
-        _frozen_report(workers_ok=True)
+    app.dependency_overrides[require_admin_actor] = lambda: Actor(
+        user_id=uuid4(), role=Role.ADMIN
     )
+    app.dependency_overrides[require_management_network_from_store] = lambda: None
+    app.dependency_overrides[get_worker_health_service] = lambda: _StubHealthService(
+        report
+    )
+    return app
+
+
+def test_workers_health_requires_authentication() -> None:
+    app = create_app()
+    app.dependency_overrides[require_management_network_from_store] = lambda: None
+    client = TestClient(app)
+    response = client.get("/health/workers")
+    assert response.status_code == 401
+
+
+def test_workers_health_returns_200_when_workers_and_beat_ok() -> None:
+    app = _admin_app(_frozen_report(workers_ok=True))
     client = TestClient(app)
     response = client.get("/health/workers")
     assert response.status_code == 200
@@ -67,10 +89,7 @@ def test_workers_health_returns_200_when_workers_and_beat_ok() -> None:
 
 
 def test_workers_health_returns_503_when_degraded() -> None:
-    app = create_app()
-    app.dependency_overrides[get_worker_health_service] = lambda: _StubHealthService(
-        _frozen_report(workers_ok=False, beat_status="stale")
-    )
+    app = _admin_app(_frozen_report(workers_ok=False, beat_status="stale"))
     client = TestClient(app)
     response = client.get("/health/workers")
     assert response.status_code == 503

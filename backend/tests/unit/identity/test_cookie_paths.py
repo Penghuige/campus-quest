@@ -11,13 +11,16 @@ Default deployments (no prefix) keep the historical paths.
 from fastapi import Response
 
 from app.core.config import Settings, get_settings
+from app.modules.identity.auth_router import _unified_outcome_response
 from app.modules.identity.routing_common import (
     _issue_session_cookies,
     auth_cookie_path,
+    clear_device_cookies,
     clear_session_cookies,
     csrf_cookie_path,
 )
 from app.modules.identity.session_service import SessionTokens
+from app.modules.identity.unified_login_service import UnifiedOutcome
 
 
 def _tokens() -> SessionTokens:
@@ -89,3 +92,35 @@ def test_root_mount_emits_no_trailing_slash_expiry() -> None:
     cookies = _cookies(response)
     csrf = [c for c in cookies if c.startswith("csrf_token=")]
     assert len(csrf) == 1  # only the real one; no Max-Age=0 twin
+
+
+def test_device_cookie_uses_canonical_auth_path_and_logout_clears_both_paths() -> None:
+    settings = _settings("/campus")
+    response = Response()
+    outcome = UnifiedOutcome(
+        status="authenticated",
+        role="STUDENT",
+        tokens=_tokens(),
+        device_cookie="secret-device-value",
+        device_slot="ab12cd34ef",
+    )
+    _unified_outcome_response(response, outcome, settings)
+    device_headers = [
+        c for c in _cookies(response) if c.startswith("cq_dev_ab12cd34ef=")
+    ]
+    assert len(device_headers) == 1
+    assert "path=/campus/api/v1/auth" in device_headers[0]
+    assert "httponly" in device_headers[0]
+    assert "secure" in device_headers[0]
+
+    clear = Response()
+    clear_device_cookies(clear, settings, ["cq_dev_ab12cd34ef"])
+    cleared = _cookies(clear)
+    assert any(
+        c.startswith("cq_dev_ab12cd34ef=") and "path=/campus/api/v1/auth;" in c
+        for c in cleared
+    )
+    assert any(
+        c.startswith("cq_dev_ab12cd34ef=") and "path=/campus/api/v1/auth/challenge" in c
+        for c in cleared
+    )

@@ -4,5 +4,10 @@ for f in /tmp/scnu-worker.pid /tmp/scnu-beat.pid; do
   pid=$(cat "$f" 2>/dev/null) || exit 1
   [ -n "$pid" ] || exit 1
   kill -0 "$pid" 2>/dev/null || exit 1
+  # Reject zombie processes (kill -0 still succeeds on state Z).
+  if [ -r "/proc/$pid/stat" ]; then
+    state=$(awk '{print $3}' "/proc/$pid/stat" 2>/dev/null || true)
+    [ "$state" != "Z" ] || exit 1
+  fi
 done
 exit 0

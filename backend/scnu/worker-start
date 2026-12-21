@@ -9,10 +9,21 @@ echo "$worker_pid" > /tmp/scnu-worker.pid
   --loglevel=INFO --schedule=/tmp/scnu-beat.db &
 beat_pid=$!
 echo "$beat_pid" > /tmp/scnu-beat.pid
-trap 'kill "$worker_pid" "$beat_pid" 2>/dev/null; exit 0' TERM INT
+
+shutdown() {
+  trap '' TERM INT
+  kill -TERM "$worker_pid" "$beat_pid" 2>/dev/null || true
+  wait "$worker_pid" 2>/dev/null || true
+  wait "$beat_pid" 2>/dev/null || true
+  exit 0
+}
+trap shutdown TERM INT
+
 while kill -0 "$worker_pid" 2>/dev/null && kill -0 "$beat_pid" 2>/dev/null; do
   sleep 5
 done
 echo "worker or beat exited; stopping the other" >&2
-kill "$worker_pid" "$beat_pid" 2>/dev/null || true
+kill -TERM "$worker_pid" "$beat_pid" 2>/dev/null || true
+wait "$worker_pid" 2>/dev/null || true
+wait "$beat_pid" 2>/dev/null || true
 exit 1

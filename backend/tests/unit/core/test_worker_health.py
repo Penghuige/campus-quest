@@ -14,9 +14,10 @@ from app.core.worker_health import (
     BeatHeartbeatResult,
     WorkerHealthService,
     WorkerPingResult,
-    ping_celery_workers,
     read_beat_heartbeat,
 )
+from app.workers import health_probe
+from app.workers.health_probe import ping_celery_workers
 
 _T0 = datetime(2031, 1, 1, 12, 0, tzinfo=UTC)
 
@@ -210,13 +211,11 @@ class _PingControl:
 def _install_celery_control(
     monkeypatch: pytest.MonkeyPatch, control: _PingControl
 ) -> None:
-    from app.workers import celery_app as celery_module
-
     class _App:
         def __init__(self) -> None:
             self.control = control
 
-    monkeypatch.setattr(celery_module, "get_celery_app", lambda: _App())
+    monkeypatch.setattr(health_probe, "get_celery_app", lambda: _App())
 
 
 async def test_ping_celery_workers_collects_pong_workers_only(
@@ -265,10 +264,33 @@ async def test_ping_celery_workers_fails_closed_on_timeout(
         awaitable.close()  # type: ignore[attr-defined]
         raise TimeoutError
 
-    monkeypatch.setattr(worker_health.asyncio, "wait_for", _timeout)
+    monkeypatch.setattr(health_probe.asyncio, "wait_for", _timeout)
     result = await ping_celery_workers(timeout=0.01)
     assert result.ok is False
     assert result.error == "timeout"
+
+
+async def test_service_caches_report_within_ttl() -> None:
+    calls = 0
+
+    async def ping(timeout: float) -> WorkerPingResult:
+        nonlocal calls
+        calls += 1
+        return WorkerPingResult(ok=True, workers=("celery@w1",))
+
+    async def beat(now: datetime) -> BeatHeartbeatResult:
+        return BeatHeartbeatResult(status="ok", last_seen_at=now, age_seconds=0.0)
+
+    service = WorkerHealthService(
+        clock=FrozenClock(_T0),
+        ping_workers=ping,
+        read_beat=beat,
+        cache_ttl_seconds=5.0,
+    )
+    first = await service.check()
+    second = await service.check()
+    assert first is second
+    assert calls == 1
 
 
 def test_record_beat_heartbeat_writes_key_with_ttl(
