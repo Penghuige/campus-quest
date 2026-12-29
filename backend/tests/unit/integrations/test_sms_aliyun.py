@@ -40,7 +40,7 @@ from app.integrations.sms_aliyun import (
 )
 
 _T0 = datetime(2026, 10, 5, 8, 0, 0, tzinfo=UTC)
-_TO = "+8613530417625"
+_TO = "+8613800138000"
 _OTP_VARS = {"code": "482913", "ttl_minutes": "15"}
 _SECRET = "test-secret-that-must-never-leak"
 
@@ -97,7 +97,7 @@ def test_happy_path_wire_shape_and_receipt() -> None:
 
     # E.164 decomposed: +86 country, national number.
     assert query["CountryCode"] == "86"
-    assert query["PhoneNumber"] == "13530417625"
+    assert query["PhoneNumber"] == "13800138000"
     assert query["SignName"] == "恒创联众"
     assert query["TemplateCode"] == "100001"
     # Caller-supplied-code mode: OUR code, the TTL the user reads.
@@ -238,7 +238,7 @@ def test_unparseable_recipient_error_masks_the_phone() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise AssertionError("an invalid recipient must not reach the wire")
 
-    to = "+8613530417625#"  # '#' makes it unparseable; digits stay legible
+    to = "+8613800138000#"  # '#' makes it unparseable; digits stay legible
     with pytest.raises(PermanentProviderError) as exc_info:
         _sender(httpx.MockTransport(handler)).send(
             to=to, template=OTP_TEMPLATE_NAME, variables=_OTP_VARS
@@ -246,7 +246,7 @@ def test_unparseable_recipient_error_masks_the_phone() -> None:
 
     message = str(exc_info.value)
     assert to not in message
-    assert "13530417625" not in message
+    assert "13800138000" not in message
     assert mask_phone(to) in message
 
 
@@ -271,7 +271,7 @@ def test_credentials_and_code_never_leak_in_exceptions_or_logs(
     for secret_material in (_SECRET, "482913", "test-key-id"):
         assert secret_material not in log_text
     # The recipient appears masked only.
-    assert "13530417625" not in log_text
+    assert "13800138000" not in log_text
     assert mask_present(log_text)
 
 
@@ -307,7 +307,7 @@ def test_mapped_notification_template_dispatches_via_sendsms() -> None:
     assert req.url.host == "dysmsapi.aliyuncs.com"
     assert req.headers["x-acs-action"] == "SendSms"
     query = dict(req.url.params)
-    assert query["PhoneNumbers"] == "13530417625"
+    assert query["PhoneNumbers"] == "13800138000"
     assert query["TemplateCode"] == "SMS_998877"
     assert query["OutId"] == "idem-notif-1"
     assert "截止提醒" in query["TemplateParam"]
